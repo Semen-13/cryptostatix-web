@@ -286,7 +286,7 @@ const detailConfig = {
       { title: 'Market Overview', titleRus: 'Обзор рынка', titleEng: 'Market Overview', titleUkr: 'Огляд ринку', desc: 'Live crypto market data and TradingView charts.' }
     ]
   },
-  screeners: {
+screeners: {
     label: 'СКРИНЕРЫ',
     labelEng: 'SCREENERS',
     labelUkr: 'СКРІНЕРИ',
@@ -294,7 +294,21 @@ const detailConfig = {
       { title: 'Grid Screener PRO', titleRus: 'Сеточный Скринер PRO', titleUkr: 'Сітковий Скринер PRO', desc: 'Real-time 3x3 multi-chart terminal' },
       { title: 'Скринер Топ-15', titleEng: 'Top-15 Screener', titleRus: 'Скринер Топ-15', titleUkr: 'Скрінер Топ-15', desc: 'Top-15 Binance Futures USDT screener.' },
       { title: 'Скринер тренда', titleEng: 'Trend Screener', titleRus: 'Скринер тренда', titleUkr: 'Скрінер тренда', desc: 'Market cap heatmap of top 25 assets.' },
-      { title: 'Скринер RSI', titleEng: 'RSI Screener', titleRus: 'Скринер RSI', titleUkr: 'Скрінер RSI', desc: 'RSI screener for Binance Futures (USDT pairs).' }
+      { title: 'Скринер RSI', titleEng: 'RSI Screener', titleRus: 'Скринер RSI', titleUkr: 'Скрінер RSI', desc: 'RSI screener for Binance Futures (USDT pairs).' },
+      {
+        title: 'New Tokens Screener',
+        titleEng: 'New Tokens Screener',
+        titleRus: 'Скринер новых токенов',
+        titleUkr: 'Скринер нових токенів',
+        desc: 'Multi-chain new DEX pools screener with filters and DEXTools charts.'
+      },
+      {
+        title: 'Coming Soon',
+        titleEng: 'Coming Soon',
+        titleRus: 'Скоро (в разработке)',
+        titleUkr: 'Незабаром (у розробці)',
+        desc: 'New screener module coming soon.'
+      }
     ]
   }
 };
@@ -655,6 +669,99 @@ function buildDetailBody(section, index, item, lang = 'ENG') {
   };
   const color = sectionColors[section] || '#00ff88';
 
+  if (section === 'screeners' && index === 6) {
+    return `
+      <div style="padding: 32px; border: 1px solid rgba(0,255,136,0.25); border-radius: 12px; background: rgba(10,15,13,0.85); text-align: center;">
+        <h3 style="color: #00ff88; margin-bottom: 10px;">СКРИНЕР В РАЗРАБОТКЕ</h3>
+        <p style="color: #b8c7be; margin: 0;">Этот инструмент скоро появится в CryptoStatix PRO. Следите за обновлениями!</p>
+      </div>
+    `;
+  }
+
+  if (section === 'screeners' && index === 5) {
+    const screenerText = NTS_UI_TRANSLATIONS[lang] || NTS_UI_TRANSLATIONS.RUS;
+    setTimeout(() => initNewTokensScreener(), 50);
+    return `
+      <div id="nts-app" style="display:flex; flex-direction:column; gap:16px; color:#e6fff2;">
+        <div id="nts-chains" style="display:flex; flex-wrap:wrap; align-items:center; gap:8px; margin-bottom:14px;">
+              <button class="nts-chain-btn active" data-chain="solana">Solana</button>
+              <button class="nts-chain-btn" data-chain="eth">Ethereum</button>
+              <button class="nts-chain-btn" data-chain="base">Base</button>
+              <button class="nts-chain-btn" data-chain="bsc">BSC</button>
+              <button class="nts-chain-btn" data-chain="ton">TON</button>
+              <button class="nts-chain-btn" data-chain="arbitrum">Arbitrum</button>
+              <button id="nts-help-btn" class="nts-help-btn" type="button" aria-haspopup="dialog">i</button>
+            </div>
+
+        <div style="display:grid; grid-template-columns: repeat(auto-fit, minmax(160px, 1fr)); gap:10px; padding:12px; border-radius:10px; background:rgba(255,255,255,0.03); border:1px solid rgba(255,255,255,0.08);">
+          <label style="display:flex; flex-direction:column; gap:4px; font-size:12px;">
+            ${screenerText.minLiquidity}
+            <input id="nts-min-liq" type="number" value="1000" min="0" step="500" style="padding:6px 8px; border-radius:6px; background:#111; color:#fff; border:1px solid #333;">
+          </label>
+          <label style="display:flex; flex-direction:column; gap:4px; font-size:12px;">
+            ${screenerText.maxAge}
+            <input id="nts-max-age" type="number" value="1440" min="1" step="10" style="padding:6px 8px; border-radius:6px; background:#111; color:#fff; border:1px solid #333;">
+          </label>
+          <label style="display:flex; flex-direction:column; gap:4px; font-size:12px;">
+            ${screenerText.minVolume}
+            <input id="nts-min-vol5" type="number" value="0" min="0" step="100" style="padding:6px 8px; border-radius:6px; background:#111; color:#fff; border:1px solid #333;">
+          </label>
+          <label style="display:flex; flex-direction:column; gap:4px; font-size:12px;">
+            ${screenerText.search}
+            <input id="nts-search" type="text" placeholder="${screenerText.searchPlaceholder}" style="padding:6px 8px; border-radius:6px; background:#111; color:#fff; border:1px solid #333;">
+          </label>
+        </div>
+
+        <div style="display:flex; flex-wrap:wrap; gap:16px; align-items:center; font-size:13px;">
+          <label style="display:flex; align-items:center; gap:6px; cursor:pointer;">
+            <input id="nts-only-socials" type="checkbox"> ${screenerText.onlySocials}
+          </label>
+          <label style="display:flex; align-items:center; gap:6px; cursor:pointer;">
+            <input id="nts-more-buys" type="checkbox"> ${screenerText.moreBuys}
+          </label>
+          <button id="nts-refresh" type="button" style="margin-left:auto; padding:6px 14px; border-radius:6px; border:1px solid #00ff88; background:rgba(0,255,136,0.12); color:#00ff88; cursor:pointer;">
+            ${screenerText.refresh}
+          </button>
+        </div>
+
+        <div style="overflow-x:auto; border:1px solid rgba(255,255,255,0.08); border-radius:10px; max-height:340px;">
+          <table style="width:100%; border-collapse:collapse; font-size:13px; text-align:left;">
+           <thead style="position:sticky; top:0; background:#0d1411; color:#00ff88; user-select:none;">
+              <tr>
+                <th style="padding:10px;">${screenerText.table.pair}</th>
+                <th class="nts-sort-th" data-sort="age" style="padding:10px; cursor:pointer;">${screenerText.sort.age} ▲</th>
+                <th class="nts-sort-th" data-sort="price" style="padding:10px; cursor:pointer;">${screenerText.sort.price}</th>
+                <th class="nts-sort-th" data-sort="liq" style="padding:10px; cursor:pointer;">${screenerText.sort.liq}</th>
+                <th class="nts-sort-th" data-sort="vol5" style="padding:10px; cursor:pointer;">${screenerText.sort.vol5}</th>
+                <th class="nts-sort-th" data-sort="buys" style="padding:10px; cursor:pointer;">${screenerText.sort.buys}</th>
+                <th style="padding:10px;">${screenerText.table.socials}</th>
+              </tr>
+            </thead>
+            <tbody id="nts-tbody">
+              <tr><td colspan="7" style="padding:16px; text-align:center;">${screenerText.initialLoading}</td></tr>
+            </tbody>
+          </table>
+        </div>
+
+        <div id="nts-chart-box" style="border:1px solid rgba(0,255,136,0.2); border-radius:10px; padding:12px; background:#090d0b;">
+          <div id="nts-chart-title" style="font-size:13px; color:#00ff88; margin-bottom:8px;">
+            ${screenerText.chartPrompt}
+          </div>
+          <iframe id="nts-dextools-frame" title="${screenerText.chartFrameTitle}" width="100%" height="420" style="border:0; border-radius:8px; background:#000;" src=""></iframe>
+        </div>
+
+        <div id="nts-help-modal" class="nts-help-modal" role="dialog" aria-modal="true" aria-hidden="true" aria-labelledby="nts-help-title">
+          <div class="nts-help-dialog">
+            <div class="nts-help-heading">
+              <h3 id="nts-help-title"></h3>
+              <button id="nts-help-close" type="button" class="nts-help-close" aria-label="Close">×</button>
+            </div>
+            <div id="nts-help-content" class="nts-help-content"></div>
+          </div>
+        </div>
+      </div>
+    `;
+  }
   if (section === 'cheatsheet') {
     const topic = cheatSheetTopics[index - 1];
     if (!topic) return '<p>Topic not found.</p>';
@@ -2198,8 +2305,11 @@ window.selectLanguage = function (langCode) {
 // Global ESC listener for modal & details
 document.addEventListener('keydown', (e) => {
   if (e.key === 'Escape') {
+    const helpModal = document.getElementById('nts-help-modal');
     const modal = document.getElementById('system-modal');
-    if (modal && modal.classList.contains('active')) {
+    if (helpModal && helpModal.style.display === 'flex') {
+      document.getElementById('nts-help-close')?.click();
+    } else if (modal && modal.classList.contains('active')) {
       toggleModal(false);
     } else if (document.getElementById('detail-page').classList.contains('active')) {
       closeDetail();
@@ -2269,9 +2379,509 @@ document.addEventListener('DOMContentLoaded', () => {
         alert(answer);
       }
 
-      aiBtn.disabled = false;
+ aiBtn.disabled = false;
       aiBtn.innerText = originalBtnText;
       aiInput.value = '';
     });
   }
 });
+
+let ntsPools = [];
+let ntsChain = 'solana';
+let ntsSortBy = 'age';   // 'age' | 'price' | 'liq' | 'vol5' | 'buys'
+let ntsSortDir = 'asc';  // 'asc' | 'desc'
+
+const NTS_UI_TRANSLATIONS = {
+  ENG: {
+    minLiquidity: 'Min. liquidity ($)',
+    maxAge: 'Max. age (min)',
+    minVolume: 'Min. 5m volume ($)',
+    search: 'Search (ticker / address)',
+    searchPlaceholder: 'e.g. PEPE or 0x...',
+    onlySocials: 'Only with socials',
+    moreBuys: 'More buys than sells (1h)',
+    refresh: 'Refresh now',
+    table: { pair: 'Pair / Token', socials: 'Socials' },
+    sort: { age: 'Age', price: 'Price', liq: 'Liquidity', vol5: '5m volume', buys: 'B / S (1h)' },
+    initialLoading: 'Loading new pools...',
+    loadingData: (chain) => `Loading data (${chain.toUpperCase()})...`,
+    noResults: 'No tokens match the selected filters.',
+    loadError: 'Failed to load data:',
+    htmlResponseError: 'Server returned HTML instead of JSON',
+    noDataError: 'Could not retrieve data from the screener function',
+    ageSuffix: 'm',
+    chartPrompt: 'Click any token row to open its DEXTools chart',
+    chartFrameTitle: 'DEXTools chart',
+    missingPool: (name) => `Pool address not found for ${name}`,
+    chartLabel: 'Chart:',
+    openInDexTools: 'Open in DEXTools ↗',
+    openInDexScreener: 'DEX Screener ↗'
+  },
+  RUS: {
+    minLiquidity: 'Мин. ликвидность ($)',
+    maxAge: 'Макс. возраст (мин)',
+    minVolume: 'Мин. объём 5м ($)',
+    search: 'Поиск (тикер / адрес)',
+    searchPlaceholder: 'PEPE или 0x...',
+    onlySocials: 'Только с соцсетями',
+    moreBuys: 'Покупок больше, чем продаж (1ч)',
+    refresh: 'Обновить сейчас',
+    table: { pair: 'Пара / Токен', socials: 'Соцсети' },
+    sort: { age: 'Возраст', price: 'Цена', liq: 'Ликвидность', vol5: 'Объём 5м', buys: 'B / S (1ч)' },
+    initialLoading: 'Загрузка новых пулов...',
+    loadingData: (chain) => `Загрузка данных (${chain.toUpperCase()})...`,
+    noResults: 'Под выбранные фильтры монет не найдено',
+    loadError: 'Ошибка загрузки:',
+    htmlResponseError: 'Сервер вернул HTML вместо JSON',
+    noDataError: 'Не удалось получить данные от функции скринера',
+    ageSuffix: 'м',
+    chartPrompt: 'Нажмите на любую монету в таблице, чтобы открыть график DEXTools',
+    chartFrameTitle: 'График DEXTools',
+    missingPool: (name) => `Не найден адрес пула для ${name}`,
+    chartLabel: 'График:',
+    openInDexTools: 'Открыть в DEXTools ↗',
+    openInDexScreener: 'DEX Screener ↗'
+  },
+  UKR: {
+    minLiquidity: 'Мін. ліквідність ($)',
+    maxAge: 'Макс. вік пулу (хв)',
+    minVolume: 'Мін. обсяг за 5 хв ($)',
+    search: 'Пошук (тикер / адреса)',
+    searchPlaceholder: 'PEPE або 0x...',
+    onlySocials: 'Лише із соцмережами',
+    moreBuys: 'Покупок більше, ніж продажів (1 год)',
+    refresh: 'Оновити зараз',
+    table: { pair: 'Пара / Токен', socials: 'Соцмережі' },
+    sort: { age: 'Вік', price: 'Ціна', liq: 'Ліквідність', vol5: 'Обсяг 5 хв', buys: 'Покупки / продажі (1 год)' },
+    initialLoading: 'Завантаження нових пулів...',
+    loadingData: (chain) => `Завантаження даних (${chain.toUpperCase()})...`,
+    noResults: 'За вибраними фільтрами монет не знайдено',
+    loadError: 'Помилка завантаження:',
+    htmlResponseError: 'Сервер повернув HTML замість JSON',
+    noDataError: 'Не вдалося отримати дані від функції скрінера',
+    ageSuffix: 'хв',
+    chartPrompt: 'Натисніть на будь-який рядок токена, щоб відкрити графік DEXTools',
+    chartFrameTitle: 'Графік DEXTools',
+    missingPool: (name) => `Не знайдено адресу пулу для ${name}`,
+    chartLabel: 'Графік:',
+    openInDexTools: 'Відкрити в DEXTools ↗',
+    openInDexScreener: 'DEX Screener ↗'
+  }
+};
+
+function getNewTokensScreenerText() {
+  const lang = localStorage.getItem('selectedLanguage') || 'RUS';
+  return NTS_UI_TRANSLATIONS[lang] || NTS_UI_TRANSLATIONS.RUS;
+}
+
+function getNewTokensScreenerLanguage() {
+  const lang = localStorage.getItem('selectedLanguage') || 'RUS';
+  return NTS_HELP_TRANSLATIONS[lang] || NTS_HELP_TRANSLATIONS.RUS;
+}
+
+const DEXTOOLS_CHAIN_MAP = {
+  solana: 'solana',
+  eth: 'ether',
+  ethereum: 'ether',
+  base: 'base',
+  bsc: 'bsc',
+  ton: 'ton',
+  arbitrum: 'arbitrum'
+};
+
+const GECKO_CHAIN_MAP = {
+  solana: 'solana',
+  eth: 'eth',
+  ethereum: 'eth',
+  base: 'base',
+  bsc: 'bsc',
+  ton: 'ton',
+  arbitrum: 'arbitrum'
+};
+
+const NTS_HELP_TRANSLATIONS = {
+  ENG: {
+    title: 'How to use the New Token Screener',
+    close: 'Close instructions',
+    purpose: 'This screener helps you find newly created liquidity pools on supported DEX networks. It brings together pool age, liquidity, 5-minute trading volume, buy/sell activity, and social links so you can quickly shortlist tokens for further research. The results are a screening tool, not a guarantee of quality or an investment recommendation.',
+    steps: [
+      ['Choose a network.', 'Select Solana, Ethereum, Base, BSC, TON, or Arbitrum. The screener loads pools for the selected network.'],
+      ['Set the filters.', 'Specify minimum liquidity, maximum pool age in minutes, and minimum 5-minute volume. Search by token name or ticker, or by token or pool address.'],
+      ['Narrow the results.', 'Use “Only with socials” to show tokens with a website or social link. “More buys than sells (1h)” keeps tokens with more buys than sells in the last hour.'],
+      ['Sort the table.', 'Click a column heading to sort by age, price, liquidity, 5-minute volume, or buys. Click the same heading again to reverse the order.'],
+      ['Open a chart.', 'Select a token row to load its DEXTools chart below the table. Use the links in the Socials column to visit the token’s website or social pages.'],
+      ['Refresh the data.', 'Click “Refresh now” to fetch the latest pools for the selected network.']
+    ]
+  },
+  RUS: {
+    title: 'Как пользоваться скринером новых токенов',
+    close: 'Закрыть инструкцию',
+    purpose: 'Этот скринер помогает находить недавно созданные пулы ликвидности на поддерживаемых сетях DEX. Он собирает в одном месте возраст пула, ликвидность, объём торгов за 5 минут, соотношение покупок и продаж, а также ссылки на соцсети. Это позволяет быстрее отобрать токены для дальнейшего исследования. Результаты являются инструментом первичного отбора, а не гарантией качества актива или инвестиционной рекомендацией.',
+    steps: [
+      ['Выберите сеть.', 'Выберите Solana, Ethereum, Base, BSC, TON или Arbitrum. Скринер загрузит пулы выбранной сети.'],
+      ['Настройте фильтры.', 'Укажите минимальную ликвидность, максимальный возраст пула в минутах и минимальный объём за 5 минут. Ищите по названию или тикеру токена, адресу токена или пула.'],
+      ['Сузьте результаты.', 'Фильтр «Только с соцсетями» оставляет токены со ссылкой на сайт или соцсети. «Покупок больше, чем продаж (1ч)» оставляет токены, у которых за последний час покупок больше, чем продаж.'],
+      ['Отсортируйте таблицу.', 'Нажмите на заголовок столбца, чтобы сортировать по возрасту, цене, ликвидности, объёму за 5 минут или покупкам. Повторное нажатие меняет направление сортировки.'],
+      ['Откройте график.', 'Нажмите на строку токена, чтобы загрузить его график DEXTools под таблицей. Ссылки в столбце «Соцсети» ведут на сайт и страницы токена.'],
+      ['Обновите данные.', 'Нажмите «Обновить сейчас», чтобы загрузить последние пулы выбранной сети.']
+    ]
+  },
+  UKR: {
+    title: 'Як користуватися скрінером нових токенів',
+    close: 'Закрити інструкцію',
+    purpose: 'Цей скринер допомагає знаходити нещодавно створені пули ліквідності в підтримуваних мережах DEX. Він збирає в одному місці вік пулу, ліквідність, обсяг торгів за 5 хвилин, співвідношення покупок і продажів, а також посилання на соцмережі. Це дає змогу швидше відібрати токени для подальшого дослідження. Результати є інструментом первинного відбору, а не гарантією якості активу чи інвестиційною рекомендацією.',
+    steps: [
+      ['Оберіть мережу.', 'Оберіть Solana, Ethereum, Base, BSC, TON або Arbitrum. Скрінер завантажить пули вибраної мережі.'],
+      ['Налаштуйте фільтри.', 'Задайте мінімальну ліквідність, максимальний вік пулу в хвилинах і мінімальний обсяг за 5 хвилин. Шукайте за назвою чи тикером токена, адресою токена або пулу.'],
+      ['Звузьте результати.', 'Фільтр «Лише із соцмережами» залишає токени з посиланням на сайт або соцмережі. «Покупок більше, ніж продажів (1 год)» залишає токени, у яких за останню годину покупок більше, ніж продажів.'],
+      ['Відсортуйте таблицю.', 'Натисніть заголовок стовпця, щоб сортувати за віком, ціною, ліквідністю, обсягом за 5 хвилин або покупками. Повторне натискання змінює напрямок сортування.'],
+      ['Відкрийте графік.', 'Натисніть рядок токена, щоб завантажити його графік DEXTools під таблицею. Посилання у стовпці «Соцмережі» ведуть на сайт і сторінки токена.'],
+      ['Оновіть дані.', 'Натисніть «Оновити зараз», щоб завантажити найновіші пули вибраної мережі.']
+    ]
+  }
+};
+
+function updateSortHeaders() {
+  const sortLabels = getNewTokensScreenerText().sort;
+  document.querySelectorAll('.nts-sort-th').forEach((th) => {
+    const key = th.dataset.sort;
+    const baseLabel = sortLabels[key] || th.textContent;
+    if (key === ntsSortBy) {
+      th.textContent = `${baseLabel} ${ntsSortDir === 'asc' ? '▲' : '▼'}`;
+    } else {
+      th.textContent = baseLabel;
+    }
+  });
+}
+
+async function initNewTokensScreener() {
+  const helpButton = document.getElementById('nts-help-btn');
+  const helpModal = document.getElementById('nts-help-modal');
+  const helpTitle = document.getElementById('nts-help-title');
+  const helpContent = document.getElementById('nts-help-content');
+  const helpClose = document.getElementById('nts-help-close');
+
+  const closeHelp = () => {
+    if (!helpModal) return;
+    helpModal.style.display = 'none';
+    helpModal.setAttribute('aria-hidden', 'true');
+    helpButton?.focus();
+  };
+
+  if (helpButton && helpModal && helpTitle && helpContent && helpClose) {
+    helpButton.addEventListener('click', () => {
+      const copy = getNewTokensScreenerLanguage();
+      helpButton.title = copy.title;
+      helpButton.setAttribute('aria-label', copy.title);
+      helpTitle.textContent = copy.title;
+      helpClose.setAttribute('aria-label', copy.close);
+
+      const purpose = document.createElement('p');
+      purpose.className = 'nts-help-purpose';
+      purpose.textContent = copy.purpose;
+
+      const steps = document.createElement('ol');
+      copy.steps.forEach(([heading, description]) => {
+        const item = document.createElement('li');
+        const itemHeading = document.createElement('strong');
+        itemHeading.textContent = heading;
+        item.append(itemHeading, ` ${description}`);
+        steps.append(item);
+      });
+      helpContent.replaceChildren(purpose, steps);
+      helpModal.style.display = 'flex';
+      helpModal.setAttribute('aria-hidden', 'false');
+      helpClose.focus();
+    });
+
+    helpClose.addEventListener('click', closeHelp);
+    helpModal.addEventListener('click', (event) => {
+      if (event.target === helpModal) closeHelp();
+    });
+  }
+
+  const chainButtons = document.querySelectorAll('#nts-chains .nts-chain-btn');
+  chainButtons.forEach((btn) => {
+    btn.addEventListener('click', () => {
+      chainButtons.forEach((b) => b.classList.remove('active'));
+      btn.classList.add('active');
+      ntsChain = btn.dataset.chain;
+      fetchNewTokens();
+    });
+  });
+
+  document.querySelectorAll('.nts-sort-th').forEach((th) => {
+    th.addEventListener('click', () => {
+      const key = th.dataset.sort;
+      if (!key) return;
+      if (ntsSortBy === key) {
+        ntsSortDir = ntsSortDir === 'asc' ? 'desc' : 'asc';
+      } else {
+        ntsSortBy = key;
+        ntsSortDir = key === 'age' ? 'asc' : 'desc';
+      }
+      updateSortHeaders();
+      renderNewTokensTable();
+    });
+  });
+
+  ['nts-min-liq', 'nts-max-age', 'nts-min-vol5', 'nts-search', 'nts-only-socials', 'nts-more-buys']
+    .forEach((id) => {
+      const el = document.getElementById(id);
+      if (el) {
+        el.addEventListener('input', renderNewTokensTable);
+        el.addEventListener('change', renderNewTokensTable);
+      }
+    });
+
+  const refreshBtn = document.getElementById('nts-refresh');
+  if (refreshBtn) refreshBtn.addEventListener('click', fetchNewTokens);
+
+  updateSortHeaders();
+  await fetchNewTokens();
+}
+
+async function fetchNewTokens() {
+  const tbody = document.getElementById('nts-tbody');
+  const uiText = getNewTokensScreenerText();
+  if (tbody) {
+    tbody.innerHTML = `<tr><td colspan="7" style="padding:16px; text-align:center;">${uiText.loadingData(ntsChain)}</td></tr>`;
+  }
+
+  const urls = [
+    `/api/screener?chain=${encodeURIComponent(ntsChain)}`,
+    `/.netlify/functions/screener?chain=${encodeURIComponent(ntsChain)}`
+  ];
+
+  try {
+    let data = null;
+    let lastError = null;
+
+    for (const url of urls) {
+      try {
+        const res = await fetch(url);
+        const text = await res.text();
+        if (!res.ok) {
+          lastError = new Error(`HTTP ${res.status}`);
+          continue;
+        }
+        if (text.trim().startsWith('<')) {
+          lastError = new Error(uiText.htmlResponseError);
+          continue;
+        }
+        data = JSON.parse(text);
+        break;
+      } catch (e) {
+        lastError = e;
+      }
+    }
+
+    if (!data) {
+      throw lastError || new Error(uiText.noDataError);
+    }
+
+    ntsPools = Array.isArray(data.pools) ? data.pools : [];
+    renderNewTokensTable();
+  } catch (err) {
+    if (tbody) {
+      tbody.innerHTML = `<tr><td colspan="7" style="padding:16px; text-align:center; color:#ff6b6b;">${uiText.loadError} ${escapeHtml(err.message)}</td></tr>`;
+    }
+  }
+}
+
+function buildSocialsHtml(p) {
+  const links = [];
+  const seen = new Set();
+
+  const normalizeLabel = (rawType, url) => {
+    const t = String(rawType || '').trim().toLowerCase();
+    const u = String(url || '').trim().toLowerCase();
+
+    if (t === 'twitter' || t === 'x' || u.includes('x.com') || u.includes('twitter.com')) {
+      return 'X';
+    }
+    if (t === 'telegram' || t === 'tg' || u.includes('t.me') || u.includes('telegram')) {
+      return 'TG';
+    }
+    if (t === 'website' || t === 'web' || t === 'site') {
+      return 'WEB';
+    }
+    return t ? t.toUpperCase().slice(0, 5) : 'WEB';
+  };
+
+  const addLink = (rawUrl, rawType, color) => {
+    if (!rawUrl) return;
+    let url = String(rawUrl).trim();
+    if (!url) return;
+    if (!/^https?:\/\//i.test(url)) url = `https://${url}`;
+    if (seen.has(url)) return;
+    seen.add(url);
+
+    const label = normalizeLabel(rawType, url);
+    links.push(
+      `<a href="${escapeHtml(url)}" target="_blank" rel="noopener noreferrer" onclick="event.stopPropagation()" style="color:${color}; text-decoration:underline; margin-right:6px; font-size:12px;">${escapeHtml(label)}</a>`
+    );
+  };
+
+  const candidatesSocials = [
+    ...(Array.isArray(p.socials) ? p.socials : []),
+    ...(Array.isArray(p.info?.socials) ? p.info.socials : []),
+    ...(Array.isArray(p.links) ? p.links : [])
+  ];
+
+  candidatesSocials.forEach((s) => {
+    const url = typeof s === 'string' ? s : (s?.url || s?.link || s?.href);
+    const type = typeof s === 'object' ? (s?.type || s?.platform || s?.name) : '';
+    addLink(url, type, '#00ff88');
+  });
+
+  const candidatesWebsites = [
+    ...(Array.isArray(p.websites) ? p.websites : []),
+    ...(Array.isArray(p.info?.websites) ? p.info.websites : [])
+  ];
+
+  candidatesWebsites.forEach((w) => {
+    const url = typeof w === 'string' ? w : (w?.url || w?.link || w?.href);
+    addLink(url, 'web', '#7dd3fc');
+  });
+
+  addLink(p.twitter || p.x || p.twitterUrl, 'twitter', '#00ff88');
+  addLink(p.telegram || p.tg || p.telegramUrl, 'telegram', '#00ff88');
+  addLink(p.website || p.web || p.websiteUrl, 'web', '#7dd3fc');
+
+  return links.length > 0 ? links.join('') : '—';
+}
+function renderNewTokensTable() {
+  const tbody = document.getElementById('nts-tbody');
+  if (!tbody) return;
+  const text = getNewTokensScreenerText();
+
+  const minLiq = Number(document.getElementById('nts-min-liq')?.value) || 0;
+  const maxAge = Number(document.getElementById('nts-max-age')?.value) || Infinity;
+  const minVol5 = Number(document.getElementById('nts-min-vol5')?.value) || 0;
+  const search = (document.getElementById('nts-search')?.value || '').trim().toLowerCase();
+  const onlySocials = Boolean(document.getElementById('nts-only-socials')?.checked);
+  const moreBuys = Boolean(document.getElementById('nts-more-buys')?.checked);
+
+  const filtered = ntsPools.filter((p) => {
+    if ((p.liquidityUsd || 0) < minLiq) return false;
+    if ((p.ageMinutes ?? Infinity) > maxAge) return false;
+    if ((p.volume?.m5 || 0) < minVol5) return false;
+    if (moreBuys && (p.txnsH1?.buys || 0) <= (p.txnsH1?.sells || 0)) return false;
+
+    const hasSocials = (Array.isArray(p.socials) && p.socials.length > 0) ||
+      (Array.isArray(p.websites) && p.websites.length > 0);
+    if (onlySocials && !hasSocials) return false;
+
+    if (search) {
+      const matchName = (p.name || '').toLowerCase().includes(search);
+      const matchAddr = (p.tokenAddress || '').toLowerCase().includes(search) ||
+        (p.poolAddress || '').toLowerCase().includes(search);
+      if (!matchName && !matchAddr) return false;
+    }
+
+    return true;
+  });
+
+  const getSortVal = (p) => {
+    switch (ntsSortBy) {
+      case 'age': return p.ageMinutes ?? Infinity;
+      case 'price': return p.priceUsd || 0;
+      case 'liq': return p.liquidityUsd || 0;
+      case 'vol5': return p.volume?.m5 || 0;
+      case 'buys': return p.txnsH1?.buys || 0;
+      default: return 0;
+    }
+  };
+
+  filtered.sort((a, b) => {
+    const valA = getSortVal(a);
+    const valB = getSortVal(b);
+    return ntsSortDir === 'asc' ? valA - valB : valB - valA;
+  });
+
+  if (filtered.length === 0) {
+    tbody.innerHTML = `<tr><td colspan="7" style="padding:16px; text-align:center; opacity:0.75;">${text.noResults}</td></tr>`;
+    return;
+  }
+
+  tbody.innerHTML = filtered.map((p) => {
+    const priceNum = Number(p.priceUsd) || 0;
+    const priceStr = priceNum < 0.01 ? `$${priceNum.toExponential(2)}` : `$${priceNum.toFixed(4)}`;
+    const dexChain = p.dextoolsChain || DEXTOOLS_CHAIN_MAP[ntsChain] || ntsChain;
+    const poolAddr = p.poolAddress || p.address || p.id || '';
+    const socialsHtml = buildSocialsHtml(p);
+
+    return `
+      <tr class="nts-row"
+          data-chain="${escapeHtml(dexChain)}"
+          data-raw-chain="${escapeHtml(ntsChain)}"
+          data-pool="${escapeHtml(poolAddr)}"
+          data-name="${escapeHtml(p.name)}"
+          style="border-top:1px solid rgba(255,255,255,0.06); cursor:pointer;">
+        <td style="padding:8px 10px; font-weight:600;">${escapeHtml(p.name)}</td>
+        <td style="padding:8px 10px;">${p.ageMinutes ?? '?'} ${text.ageSuffix}</td>
+        <td style="padding:8px 10px;">${priceStr}</td>
+        <td style="padding:8px 10px;">$${Math.round(p.liquidityUsd || 0).toLocaleString()}</td>
+        <td style="padding:8px 10px;">$${Math.round(p.volume?.m5 || 0).toLocaleString()}</td>
+        <td style="padding:8px 10px;">
+          <span style="color:#00ff88;">${p.txnsH1?.buys || 0}</span> /
+          <span style="color:#ff6b6b;">${p.txnsH1?.sells || 0}</span>
+        </td>
+        <td style="padding:8px 10px;">${socialsHtml}</td>
+      </tr>
+    `;
+  }).join('');
+
+  tbody.querySelectorAll('.nts-row').forEach((row) => {
+    row.addEventListener('click', () => {
+      tbody.querySelectorAll('.nts-row').forEach((r) => (r.style.background = ''));
+      row.style.background = 'rgba(0, 255, 136, 0.14)';
+
+      const chain = row.dataset.chain;
+      const rawChain = row.dataset.rawChain;
+      const pool = row.dataset.pool;
+      const name = row.dataset.name;
+      const frame = document.getElementById('nts-dextools-frame');
+      const title = document.getElementById('nts-chart-title');
+      const chartBox = document.getElementById('nts-chart-box');
+
+      if (!pool) {
+        if (title) title.textContent = text.missingPool(name);
+        return;
+      }
+
+      const geckoNetwork = GECKO_CHAIN_MAP[rawChain] || rawChain;
+      const dextoolsPageUrl = `https://www.dextools.io/app/en/${chain}/pair-explorer/${pool}`;
+      const dexscreenerUrl = `https://dexscreener.com/${rawChain === 'eth' ? 'ethereum' : rawChain}/${pool}`;
+
+      if (title) {
+        title.innerHTML = `
+          <div style="display:flex; flex-wrap:wrap; align-items:center; justify-content:space-between; gap:8px;">
+            <span>${text.chartLabel} <b>${escapeHtml(name)}</b> (${rawChain.toUpperCase()})</span>
+            <span style="display:flex; gap:10px;">
+              <a href="${dextoolsPageUrl}" target="_blank" rel="noopener noreferrer" style="color:#00ff88; text-decoration:underline; font-size:12px;">${text.openInDexTools}</a>
+              <a href="${dexscreenerUrl}" target="_blank" rel="noopener noreferrer" style="color:#7dd3fc; text-decoration:underline; font-size:12px;">${text.openInDexScreener}</a>
+            </span>
+          </div>
+        `;
+      }
+
+      if (frame) {
+        frame.src = `https://www.geckoterminal.com/${geckoNetwork}/pools/${pool}?embed=1&info=0&swaps=0&grayscale=0&light_chart=0`;
+      }
+
+      if (chartBox) {
+        chartBox.scrollIntoView({ behavior: 'smooth', block: 'nearest' });
+      }
+    });
+  });
+}
+
+function escapeHtml(str = '') {
+  return String(str)
+    .replace(/&/g, '&amp;')
+    .replace(/</g, '&lt;')
+    .replace(/>/g, '&gt;')
+    .replace(/"/g, '&quot;');
+}

@@ -158,7 +158,9 @@
         </div>
 
         <footer class="main-footer">
-            © 2026 CryptoStatix PRO
+            <span>© 2026 CryptoStatix PRO</span>
+            <span class="footer-divider" aria-hidden="true"></span>
+            <a class="footer-email" href="mailto:admin@cryptostatix.pp.ua">admin@cryptostatix.pp.ua</a>
         </footer>
 
         <!-- Language Selection Dropdown Overlay -->
@@ -278,10 +280,10 @@
         <button class="back-btn" onclick="showPage('home')">НА ГЛАВНУЮ</button>
     </div>
 
-    <!-- Screeners Page -->
+ <!-- Screeners Page -->
     <div id="screeners" class="subpage">
         <h2>Скринеры</h2>
-        <div class="subpage-content" style="grid-template-columns: repeat(2, 1fr); grid-template-rows: repeat(2, 1fr);">
+        <div class="subpage-content" style="grid-template-columns: repeat(3, 1fr); grid-template-rows: repeat(2, 1fr);">
             <div class="grid-item grid-item--image" onclick="showDetail('screeners', 1)">
                 <img src="/grid-screener-pro.png" alt="Grid Screener PRO" class="grid-img">
                 <span class="grid-caption">Grid Screener PRO</span>
@@ -297,6 +299,18 @@
             <div class="grid-item grid-item--image" onclick="showDetail('screeners', 4)">
                 <img src="/rsi-screener.png" alt="Скринер RSI" class="grid-img">
                 <span class="grid-caption">Скринер RSI</span>
+            </div>
+
+            <!-- 5-й скринер: Новые токены (DEX / мультичейн) -->
+            <div class="grid-item grid-item--image" onclick="showDetail('screeners', 5)">
+                <img src="/new-tokens-screener.png" alt="Скринер новых токенов" class="grid-img">
+                <span class="grid-caption">Скринер новых токенов</span>
+            </div>
+
+            <!-- 6-я карточка: Заглушка -->
+            <div class="grid-item grid-item--image" onclick="showDetail('screeners', 6)" style="opacity: 0.65;">
+                <img src="/coming-soon-screener.png" alt="Скоро" class="grid-img">
+                <span class="grid-caption">Скоро (в разработке)</span>
             </div>
         </div>
         <button class="back-btn" onclick="showPage('home')">НА ГЛАВНУЮ</button>
