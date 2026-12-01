@@ -219,7 +219,8 @@ Output ONLY raw HTML content without markdown formatting blocks like \`\`\`html.
     return saveNoReviewNotice(store);
   }
   console.log("Английская версия успешно подготовлена. Длина:", englishContent.length);
-
+await sendEnglishReviewToTelegram(englishContent);
+  
 // Пауза перед переводом на русский
   console.log("Ожидание перед переводом на русский...");
   await sleep(5000);
