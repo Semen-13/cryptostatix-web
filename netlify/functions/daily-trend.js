@@ -248,7 +248,7 @@ Output ONLY raw HTML content without markdown formatting blocks like \`\`\`html.
       return saveNoTopicNotice(store, selectedTicker, priceChange);
     }
     console.log("Английская версия успешно подготовлена. Длина:", englishContent.length);
-
+await sendEnglishTrendToTelegram(englishContent, selectedTicker, priceChange);
     // ==========================================
     // ШАГ 3: ПЕРЕВОД НА РУССКИЙ (5 попыток)
     // ==========================================
