@@ -75,7 +75,74 @@ async function readTopic(store = getTrendStore()) {
 
   return null;
 }
+function decodeHtmlEntities(str = "") {
+  return String(str)
+    .replace(/&amp;/g, "&")
+    .replace(/&lt;/g, "<")
+    .replace(/&gt;/g, ">")
+    .replace(/&quot;/g, '"')
+    .replace(/&#39;/g, "'")
+    .replace(/&nbsp;/g, " ");
+}
 
+function htmlToTelegramText(html = "") {
+  return decodeHtmlEntities(
+    String(html)
+      .replace(/<style[\s\S]*?<\/style>/gi, "")
+      .replace(/<script[\s\S]*?<\/script>/gi, "")
+      .replace(/<br\s*\/?>/gi, "\n")
+      .replace(/<\/(p|div|h[1-6]|li|tr)>/gi, "\n\n")
+      .replace(/<li[^>]*>/gi, "• ")
+      .replace(/<\/?(strong|b)>/gi, "<b>")
+      .replace(/<\/?(em|i)>/gi, "<i>")
+      .replace(/<(?!\/?(b|i|u|s|code|pre|a)\b)[^>]+>/gi, "")
+      .replace(/\n{3,}/g, "\n\n")
+      .trim()
+  );
+}
+
+async function sendEnglishTrendToTelegram(htmlContent, ticker, priceChange) {
+  const token = process.env.TELEGRAM_TOKEN;
+  const chatId = process.env.TELEGRAM_CHAT_ID || process.env.CHAT_ID;
+
+  if (!token || !chatId) {
+    console.warn("Не заданы TELEGRAM_TOKEN или TELEGRAM_CHAT_ID");
+    return;
+  }
+
+  const cleanText = htmlToTelegramText(htmlContent);
+  const footer = `\n\n🌐 <a href="https://cryptostatix.pp.ua">Read full trend analysis on CryptoStatix</a>`;
+  const header = `🔥 <b>TRENDING TOPIC: #${ticker} (${priceChange})</b>\n\n`;
+  const maxBodyLength = 4000 - header.length - footer.length;
+
+  const shortText =
+    cleanText.length > maxBodyLength
+      ? cleanText.slice(0, maxBodyLength).trimEnd() + "..."
+      : cleanText;
+
+  const message = `${header}${shortText}${footer}`;
+
+  try {
+    const res = await axios.post(
+      `https://api.telegram.org/bot${token}/sendMessage`,
+      {
+        chat_id: chatId,
+        text: message,
+        parse_mode: "HTML",
+        disable_web_page_preview: false
+      },
+      { timeout: 10000 }
+    );
+
+    if (res.data?.ok) {
+      console.log(`Английский обзор тренда (${ticker}) отправлен в Telegram!`);
+    } else {
+      console.error("Ошибка Telegram:", res.data);
+    }
+  } catch (err) {
+    console.error("Ошибка соединения с Telegram:", err.response?.data || err.message);
+  }
+}
 async function runGeneration(store = getTrendStore()) {
   try {
     console.log('🚀 Запуск автопилота: Топ тема дня...');
