@@ -1641,6 +1641,9 @@ window.selectLanguage = function (langCode) {
     'ENG': {
       button: 'Eng.',
       options: ['Eng.', 'Rus.', 'Ukr.'],
+      copyEmailLabel: 'Copy email address',
+      copySuccess: 'Copied',
+      copyFailed: 'Could not copy',
       navMarketPulse: 'Market Pulse',
       navAnalytics: 'Analytics',
       navDailyReview: 'Daily Market Review',
@@ -1671,7 +1674,7 @@ window.selectLanguage = function (langCode) {
       aboutItem2: 'Deep dives into promising tokens.',
       aboutItem3: 'Feature updates for our web platform.',
       aboutEmail: 'admin@cryptostatix.pp.ua',
-      aboutTgLink: '🔗 CryptoStatix_news | Analytics & Data',
+      aboutTgLink: 'CryptoStatix | Analitics & Data',
       aiWelcome: 'Hello! I am your AI assistant in the world of CryptoStatix. Analyzing the market 24/7. Which asset shall we discuss today? 📈',
       aiPlaceholder: 'Enter your request...',
       aiAgentCircular: 'your personal ai-agent',
@@ -1740,6 +1743,9 @@ window.selectLanguage = function (langCode) {
     'RUS': {
       button: 'Рус.',
       options: ['Анг.', 'Рус.', 'Укр.'],
+      copyEmailLabel: 'Скопировать адрес электронной почты',
+      copySuccess: 'Скопировано',
+      copyFailed: 'Не удалось скопировать',
       navMarketPulse: 'Рыночный пульс',
       navAnalytics: 'Аналитика',
       navDailyReview: 'Ежедневный обзор рынка',
@@ -1837,6 +1843,9 @@ window.selectLanguage = function (langCode) {
     'UKR': {
       button: 'Укр.',
       options: ['Анг.', 'Рос.', 'Укр.'],
+      copyEmailLabel: 'Скопіювати адресу електронної пошти',
+      copySuccess: 'Скопійовано',
+      copyFailed: 'Не вдалося скопіювати',
       navMarketPulse: 'Ринковий пульс',
       navAnalytics: 'Аналітика',
       navDailyReview: 'Щоденний огляд ринку',
@@ -2180,11 +2189,14 @@ window.selectLanguage = function (langCode) {
   if (aiWelcome) aiWelcome.textContent = current.aiWelcome;
   if (aiInput) aiInput.placeholder = current.aiPlaceholder;
 
-  // Keep Telegram only for Russian; email remains visible in every language.
+  // Keep Telegram only for English; email remains visible in every language.
   const communitySec = document.getElementById('about-community-section');
   const missionSec = document.getElementById('about-mission-section');
   const tgLink = document.getElementById('about-tg-link');
-  const emailLink = document.getElementById('about-email');
+  const emailLinks = [
+    document.getElementById('about-email'),
+    document.querySelector('.footer-email')
+  ].filter(Boolean);
   const communityDesc = document.getElementById('about-community-desc');
   const communityItems = [
     document.getElementById('about-community-item-1'),
@@ -2193,7 +2205,7 @@ window.selectLanguage = function (langCode) {
   ];
 
   if (communitySec && missionSec) {
-    if (langCode === 'RUS') {
+    if (langCode === 'ENG') {
       communitySec.style.display = 'block';
       missionSec.style.flex = '1';
       if (communityDesc) communityDesc.style.display = 'none';
@@ -2205,9 +2217,10 @@ window.selectLanguage = function (langCode) {
     }
   }
 
-  if (emailLink) {
-    emailLink.title = 'Copy email address';
-    emailLink.setAttribute('aria-label', 'Copy email address');
+  emailLinks.forEach(emailLink => {
+    const isFooterEmail = emailLink.classList.contains('footer-email');
+    emailLink.title = current.copyEmailLabel;
+    emailLink.setAttribute('aria-label', current.copyEmailLabel);
     emailLink.style.display = 'inline-flex';
     emailLink.style.cursor = 'pointer';
 
@@ -2215,6 +2228,29 @@ window.selectLanguage = function (langCode) {
       const address = 'admin@cryptostatix.pp.ua';
       try {
         await navigator.clipboard.writeText(address);
+        if (isFooterEmail) {
+          const copyStatus = document.getElementById('footer-copy-status');
+          if (copyStatus) {
+            copyStatus.textContent = current.copySuccess;
+            copyStatus.classList.add('is-visible');
+            setTimeout(() => {
+              copyStatus.textContent = '';
+              copyStatus.classList.remove('is-visible');
+            }, 1500);
+          }
+
+          const previousColor = emailLink.style.color;
+          emailLink.title = current.copySuccess;
+          emailLink.setAttribute('aria-label', current.copySuccess);
+          emailLink.style.color = 'var(--accent)';
+          setTimeout(() => {
+            emailLink.title = current.copyEmailLabel;
+            emailLink.setAttribute('aria-label', current.copyEmailLabel);
+            emailLink.style.color = previousColor;
+          }, 900);
+          return;
+        }
+
         const previousText = emailLink.textContent;
         emailLink.textContent = 'Copied!';
         emailLink.style.color = '#00130b';
@@ -2225,16 +2261,27 @@ window.selectLanguage = function (langCode) {
           emailLink.style.background = 'rgba(0, 255, 136, 0.05)';
         }, 900);
       } catch (error) {
+        if (isFooterEmail) {
+          const copyStatus = document.getElementById('footer-copy-status');
+          if (copyStatus) {
+            copyStatus.textContent = current.copyFailed;
+            copyStatus.classList.add('is-visible');
+            setTimeout(() => {
+              copyStatus.textContent = '';
+              copyStatus.classList.remove('is-visible');
+            }, 1500);
+          }
+        }
         console.warn('Clipboard copy failed:', error);
       }
     };
 
-    emailLink.onmouseenter = copyEmailAddress;
+    emailLink.onmouseenter = isFooterEmail ? null : copyEmailAddress;
     emailLink.onclick = (event) => {
       event.preventDefault();
       copyEmailAddress();
     };
-  }
+  });
 
   // Update labels and selection highlight in the menu
   const langCodes = ['ENG', 'RUS', 'UKR'];

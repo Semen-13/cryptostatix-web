@@ -284,14 +284,46 @@ h1 {
 }
 
 .footer-email {
-  color: inherit;
-  text-decoration: none;
-  transition: color 0.25s ease, text-shadow 0.25s ease;
+  cursor: pointer;
 }
 
-.footer-email:hover,
-.footer-email:focus-visible {
+.footer-copy-status {
+  display: none;
   color: var(--accent);
+  font-size: 0.75rem;
+  white-space: nowrap;
+}
+
+.footer-copy-status.is-visible {
+  display: inline-flex;
+}
+
+.footer-social {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  flex: 0 0 36px;
+  width: 36px;
+  height: 36px;
+  border: 1px solid var(--glass-border);
+  border-radius: 50%;
+  background: rgba(255, 255, 255, 0.04);
+  color: inherit;
+  text-decoration: none;
+  transition: color 0.25s ease, border-color 0.25s ease, text-shadow 0.25s ease;
+}
+
+.footer-social svg {
+  display: block;
+  width: 18px;
+  height: 18px;
+  fill: currentColor;
+}
+
+.footer-social:hover,
+.footer-social:focus-visible {
+  color: var(--accent);
+  border-color: var(--accent);
   text-shadow: 0 0 12px var(--accent-glow);
   outline: none;
 }
