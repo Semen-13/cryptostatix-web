@@ -10,6 +10,7 @@ import weeklyHeadlinersHandler from './netlify/functions/weekly-headliners.js';
 import newCryptoFacesHandler from './netlify/functions/new-crypto-faces.js';
 import askAiHandler from './netlify/functions/ask-ai.js';
 import { handler as rsiHandler } from './netlify/functions/rsi-scan.js';
+import { handler as derivativesHandler } from './netlify/functions/derivatives.js';
 
 const __dirname = path.dirname(fileURLToPath(import.meta.url));
 const app = express();
@@ -252,6 +253,19 @@ app.post('/.netlify/functions/rsi-scan', async (req, res) => {
         res.status(result.statusCode || 200).send(result.body);
     } catch (e) {
         console.error('RSI route error', e);
+        res.status(500).json({ error: String(e) });
+    }
+});
+
+app.get(['/api/derivatives', '/.netlify/functions/derivatives'], async (req, res) => {
+    try {
+        const result = await derivativesHandler({
+            queryStringParameters: req.query
+        });
+        res.set(result.headers || { 'Content-Type': 'application/json' });
+        res.status(result.statusCode || 200).send(result.body);
+    } catch (e) {
+        console.error('Derivatives route error', e);
         res.status(500).json({ error: String(e) });
     }
 });
