@@ -1,18 +1,68 @@
 [ru]
-[Hyperliquid (HYPE)](https://hyperliquid.xyz/): феномен децентрализованных торгов и турбулентность последних дней   В 2026 году [Hyperliquid (HYPE)](https://hyperliquid.xyz/) прочно закрепился в топ-10 криптовалют по капитализации (около $14,6–15,3 млрд), став главным разрушителем монополии централизованных бирж (CEX) на рынке бессрочных фьючерсов.   В чем уникальность проекта?Архитектура уровня CEX при полной децентрализации: Hyperliquid работает на собственном высокопроизводительном блокчейне первого уровня (Layer-1) с полностью ончейн-книгой ордеров (Order Book). В отличие от классических DEX на базе AMM, здесь нет проскальзываний при крупных объемах, а скорость исполнения сопоставима с Binance или Bybit.Независимость от венчурных фондов: Проект принципиально отказался от инвестиций VC (недавно стало известно, что основатель отклонил предложения на $600 млн и $1 млрд). Более 31% токенов были распределены напрямую среди пользователей на старте, что сформировало невероятно лояльное комьюнити.   Агрессивная токеномика и байбэки: Почти вся выручка протокола от торговых комиссий автоматически направляется в системный фонд (Assistance Fund) для выкупа и сжигания HYPE с открытого рынка. За последний месяц объем выкупов превысил $71 млн, а всего на балансе фонда накоплено около 49 млн HYPE.   Экосистема HyperEVM и рынки HIP-3: Платформа вышла за рамки обычной криптобиржи — здесь активно торгуются фьючерсы на акции, а смарт-контракты HyperEVM привлекают новых DeFi-разработчиков.   Что происходит с монетой за последнюю неделю (15–22 ноября 2026)?Неделя выдалась для HYPE волатильной: токен торгуется в диапазоне $55,90–$70,90, закрепившись к 22 ноября около отметки $61 (на ~37% ниже сентябрьского исторического максимума в $97,96). За 7 дней цена снизилась примерно на 5,8–8,5% на фоне общей коррекции крипторынка.   Главный стресс-тест: 20 ноября произошел взлом ключа деплоера синтетического токена Wrapped XMR1, из-за чего его цена рухнула на 99,8% (ущерб ~$13,5 млн). Хотя сама инфраструктура Hyperliquid и токен HYPE не пострадали, инцидент вызвал кратковременную нервозность в соцсетях.   Рекордные комиссии на падении: Во время рыночной распродажи трейдеры активно хеджировали позиции, принеся протоколу $24 млн комиссий за неделю ($4,92 млн только за один день) — это автоматически усилило выкуп монет с рынка.   Институциональный позитив: Глава CFTC на этой неделе очертил пути выхода Hyperliquid на розничный рынок США, а спотовые ETF на HYPE продолжают удерживать миллионы токенов в стейкинге. Ближайший риск — предстоящий разлок токенов команды (конец ноября — начало декабря), из-за которого индикаторы RSI показывают локальную перепроданность.   
+[Algorand.co](https://algorand.co/): главный бенефициар «квантовой паники» и защитный актив декабря 2026 года
+
+Начало декабря 2026 года войдет в историю крипторынка как неделя «квантового шока». Пока Bitcoin терял более 20% стоимости на фоне экстренных предупреждений АНБ (NSA) об уязвимости традиционной криптографии перед новейшими моделями ИИ и квантовыми вычислениями, среди крупных блокчейнов первого уровня (Layer-1) выделился неожиданный лидер — Algorand (ALGO), продемонстрировавший недельный рост на 30–33%.
+
+В чем уникальность проекта?
+
+Постквантовая защита в продакшене, а не на бумаге: Пока другие сети только обсуждают черновики обновлений (вроде предложения BIP-360 для Bitcoin), Algorand давно внедрил криптографию на основе решеток (алгоритм Falcon, стандартизированный NIST). С 2022 года квантово-устойчивые подписи Falcon защищают историю блокчейна через технологию State Proofs (доказательства состояния для кроссчейн-мостов), а в августе 2026 года сеть активировала постквантовые транзакции непосредственно в мейннете.
+
+Признание от техгигантов: Архитектура Algorand ранее приводилась в аналитических отчетах Google как эталонный пример блокчейна, технически готового к эпохе квантовых компьютеров без необходимости проводить болезненные хардфорки.
+
+Чистый Proof-of-Stake (PPoS) и мгновенная финальность: Разработанный лауреатом премии Тьюринга Сильвио Микали механизм консенсуса исключает ветвление цепи (форки). Транзакции подтверждаются менее чем за 3 секунды, а комиссии остаются на уровне долей цента даже при пиковых нагрузках.
+
+Институциональный фокус на RWA и платежи: Сеть активно используется для токенизации реальных активов (облигаций, недвижимости, углеродных кредитов) и трансграничных расчетов, где долгосрочная сохранность криптографических ключей критически важна для банков и фондов.
+
+Что происходит с монетой в начале декабря 2026?
+
+Рост против падающего рынка: В период с 29 ноября по 6 декабря, когда общая капитализация крипторынка просела на сотни миллиардов долларов, ALGO уверенно пошел вверх, прибавив около 31% за неделю. Трейдеры и фонды начали перекладывать ликвидность из уязвимых активов на базе эллиптических кривых (ECDSA) в готовые квантово-устойчивые экосистемы.
+
+Взрывной рост ончейн-активности: На фоне притока капитала суточные объемы торгов ALGO выросли в несколько раз, а количество новых созданных постквантовых аккаунтов в сети побило годовой рекорд.
+
+Смена рыночного нарратива: Инцидент начала декабря показал, что квантовая безопасность превратилась из теоретической темы для криптографов в главный фундаментальный фактор оценки активов. Для институциональных инвесторов, которым важна гарантия того, что их активы не взломают через 3–5 лет, Algorand стал главной «тихой гаванью» в топ-50 криптовалют.
 
 [en]
-[Hyperliquid (HYPE)](https://hyperliquid.xyz/): The On-Chain Trading Juggernaut and This Week’s Market TurbulenceIn 2026, [Hyperliquid (HYPE)](https://hyperliquid.xyz/) has cemented its spot among the top 10 cryptocurrencies by market cap (~$14.6B–$15.3B), emerging as the primary challenger to centralized exchanges (CEXs) in the perpetual futures market.   What Makes Hyperliquid Unique?CEX-Grade Performance on-Chain: Built on a purpose-made Layer-1 blockchain, Hyperliquid runs a fully on-chain central limit order book (CLOB). Unlike traditional AMM-based DEXs, it offers deep liquidity, zero gas fees for trading, and sub-second execution speeds matching top centralized venues.100% VC-Free Independence: Hyperliquid famously rejected venture capital—reports this month revealed the founder turned down pre-token valuations of $600M and later over $1B. By distributing 31% of the supply directly to early users at genesis, it built one of crypto's strongest organic communities.   Relentless Fee Buybacks: Protocol revenue flows directly into the Assistance Fund, which continuously buys back and burns HYPE from the open market. Over the past 30 days alone, buybacks topped $71.7M, with the system address holding nearly 49M HYPE.   HyperEVM & HIP-3 Expansion: Beyond crypto perps, Hyperliquid has become a hub for equity-linked perpetuals (HIP-3 markets) and smart-contract DeFi applications via HyperEVM.   What Happened to HYPE Over the Past Week (Nov 15–22, 2026)?HYPE experienced sharp swings between $55.88 and $70.91, stabilizing near $61.30—down roughly 5.8%–8.5% over 7 days amid a broader crypto pullback and sitting 37% below its September ATH of $97.96.   The Wrapped XMR1 Incident: On November 20, a suspected deployer key compromise crashed the synthetic token Wrapped XMR1 by 99.8% (~$13.5M drained). While neither Hyperliquid’s core protocol nor HYPE was compromised, the event sparked brief reputational FUD across Crypto Twitter.   Volatility Fuels Fee Revenue: Market turbulence drove massive hedging volume, generating $24M in weekly fees ($4.92M in a single crash day) and automatically accelerating HYPE buybacks.   US Regulatory Tailwinds vs. Unlock Jitters: The CFTC Chair recently outlined potential pathways for Hyperliquid to enter the US retail market. However, traders remain cautious ahead of an upcoming core-contributor token unlock (late November/early December), pushing HYPE’s RSI into oversold territory.   
+[Algorand.co](https://algorand.co/): The Top Large-Cap Beneficiary of December 2026’s "Quantum Panic"
+
+Early December 2026 will be remembered as the week of the "quantum shock." While Bitcoin plunged over 20% following urgent NSA warnings regarding AI-assisted cryptographic vulnerabilities and quantum threats, Algorand (ALGO) defied the market crash—surging roughly 30%–33% over seven days to emerge as the most resilient major Layer-1 network.
+
+What Makes Algorand Unique?
+
+Production-Ready Post-Quantum Security: While legacy networks are still debating early-stage drafts (such as Bitcoin’s BIP-360), Algorand has long integrated lattice-based cryptography via the NIST-standardized Falcon signature scheme. Falcon has secured Algorand’s historical state via State Proofs since 2022, and in August 2026, the network rolled out native post-quantum transaction signatures directly on mainnet.
+
+Tech Giant Recognition: Algorand’s cryptographic stack was previously highlighted in Google research reports as a benchmark architecture already prepared for the post-quantum era without requiring disruptive hard forks.
+
+Pure Proof-of-Stake (PPoS) & Instant Finality: Designed by Turing Award laureate Silvio Micali, Algorand’s consensus eliminates chain forks entirely, delivering sub-3-second finality and near-zero transaction fees even during peak market volatility.
+
+Enterprise RWA & Payments Infrastructure: The network is widely adopted for Real-World Asset (RWA) tokenization and institutional settlement, where multi-year cryptographic durability is a non-negotiable requirement.
+
+What Happened to ALGO in Early December 2026?
+
+Decoupling from the Crash: Between November 29 and December 6, as macro headwinds and cryptographic FUD triggered billions in liquidations across the market, ALGO rallied over 30%. Capital rotated rapidly out of legacy elliptic-curve (ECDSA) chains into quantum-resistant infrastructure.
+
+Surging On-Chain Metrics: Spot trading volumes multiplied across major exchanges, while daily creations of post-quantum-enabled wallets hit an all-time high for 2026.
+
+A New Valuation Paradigm: December’s sell-off proved that quantum readiness is no longer an academic footnote—it is a primary valuation driver. For institutional allocators seeking long-term security, Algorand established itself as a premier defensive play during market turbulence.
 
 [ua]
-[Hyperliquid (HYPE)](https://hyperliquid.xyz/): феномен децентралізованого трейдингу та турбулентність останнього тижня   
-У 2026 році [Hyperliquid (HYPE)](https://hyperliquid.xyz/) впевнено закріпився у топ-10 криптовалют за капіталізацією (близько $14,6–15,3 млрд), ставши головним конкурентом централізованих бірж (CEX) на ринку безстрокових ф'ючерсів.   
+[Algorand.co](https://algorand.co/): головний бенефіціар «квантової паніки» та захисний актив грудня 2026 року
+
+Початок грудня 2026 року увійде в історію крипторинку як тиждень «квантового шоку». Поки Bitcoin втрачав понад 20% вартості на тлі екстрених попереджень АНБ (NSA) про вразливість традиційної криптографії перед новітніми моделями ШІ та квантовими обчисленнями, серед великих блокчейнів першого рівня (Layer-1) виділився несподіваний лідер — Algorand (ALGO), який продемонстрував тижневе зростання на 30–33%.
+
 У чому унікальність проєкту?
-Швидкість рівня CEX за повної децентралізації: Hyperliquid працює на власному високопродуктивному блокчейні першого рівня (Layer-1) із повністю ончейн-книгою ордерів (Order Book). На відміну від класичних DEX на базі AMM, тут немає прослизань на великих обсягах, а швидкість виконання угод не поступається Binance чи Bybit.
-Принципова відмова від венчурних фондів: Проєкт розвивається без залучення VC (цього місяця стало відомо, що засновник відхилив пропозиції інвестицій за оцінкою у $600 млн та понад $1 млрд). Понад 31% токенів було розподілено безпосередньо серед користувачів на старті, що сформувало надзвичайно лояльну спільноту.   
-Агресивна токеноміка та байбеки: Майже весь дохід протоколу від торгових комісій автоматично спрямовується до системного фонду (Assistance Fund) для викупу та спалювання HYPE із відкритого ринку. За останній місяць обсяг викупів перевищив $71,7 млн, а на балансі фонду накопичено вже майже 49 млн HYPE.   
-Екосистема HyperEVM та ринки HIP-3: Платформа вийшла за межі суто криптоторгівлі — тут активно торгуються ф'ючерси на акції, а смарт-контракти HyperEVM залучають нових DeFi-розробників. 
-Що відбувається з монетою за останній тиждень (15–22 листопада 2026)?Тиждень видався для HYPE волатильним: токен коливався в діапазоні $55,88–$70,91, закріпившись на 22 листопада біля позначки $61,30 (на ~37% нижче вересневого історичного максимуму в $97,96). За 7 днів ціна знизилася на 5,8–8,5% на тлі загальної корекції крипторинку.   
-Головний стрес-тест: 20 листопада через компрометацію ключа деплоєра синтетичного токена Wrapped XMR1 його ціна впала на 99,8% (збитки ~$13,5 млн). Хоча сам протокол Hyperliquid та токен HYPE не постраждали, інцидент спричинив короткочасну нервозність у соцмережах.   
-Рекордні комісії під час падіння: Під час ринкового розпродажу трейдери активно хеджували позиції, принісши протоколу $24 млн комісій за тиждень ($4,92 млн лише за один день) — це автоматично посилило викуп монет із ринку.   
-Інституційний позитив і ризики розлоку: Голова CFTC цього тижня окреслив шляхи виходу Hyperliquid на роздрібний ринок США, а спотові ETF на HYPE продовжують утримувати мільйони токенів у стейкінгу. Водночас трейдери обережні перед майбутнім розлоком токенів команди (кінець листопада — початок грудня), через що індикатор RSI вказує на локальну перепроданість активу.   
+
+Постквантовий захист у продакшені, а не на папері: Поки інші мережі лише обговорюють чернетки оновлень (на кшталт пропозиції BIP-360 для Bitcoin), Algorand давно впровадив криптографію на основі решіток (алгоритм Falcon, стандартизований NIST). Із 2022 року квантово-стійкі підписи Falcon захищають історію блокчейну через технологію State Proofs (докази стану для кросчейн-мостів), а в серпні 2026 року мережа активувала постквантові транзакції безпосередньо в мейннеті.
+
+Визнання від техгігантів: Архітектура Algorand раніше наводилася в аналітичних звітах Google як еталонний приклад блокчейну, технічно готового до епохи квантових комп'ютерів без необхідності проводити болісні хардфорки.
+
+Чистий Proof-of-Stake (PPoS) і миттєва фінальність: Розроблений лауреатом премії Тюрінга Сільвіо Мікалі механізм консенсусу виключає розгалуження ланцюга (форки). Транзакції підтверджуються менш ніж за 3 секунди, а комісії залишаються на рівні часток цента навіть під час пікових навантажень.
+
+Інституційний фокус на RWA та платежі: Мережа активно використовується для токенізації реальних активів (облігацій, нерухомості, вуглецевих кредитів) і транскордонних розрахунків, де довгострокова збереженість криптографічних ключів критично важлива для банків і фондів.
+
+Що відбувається з монетою на початку грудня 2026?
+
+Зростання проти падаючого ринку: У період із 29 листопада по 6 грудня, коли загальна капіталізація крипторинку просіла на сотні мільярдів доларів, ALGO впевнено пішов угору, додавши близько 31% за тиждень. Трейдери та фонди почали перекладати ліквідність із вразливих активів на базі еліптичних кривих (ECDSA) у готові квантово-стійкі екосистеми.
+
+Вибухове зростання ончейн-активності: На тлі припливу капіталу добові обсяги торгів ALGO зросли в кілька разів, а кількість нових створених постквантових акаунтів у мережі побила річний рекорд.
+
+Зміна ринкового наративу: Інцидент початку грудня показав, що квантова безпека перетворилася з теоретичної теми для криптографів на головний фундаментальний фактор оцінки активів. Для інституційних інвесторів, яким важлива гарантія того, що їхні активи не зламають через 3–5 років, Algorand став головною «тихою гаванню» в топ-50 криптовалют.

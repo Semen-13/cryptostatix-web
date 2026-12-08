@@ -4,6 +4,152 @@ import { submitToGoogleIndex } from '../../src/utils/indexer.js';
 
 const sleep = (ms) => new Promise((resolve) => setTimeout(resolve, ms));
 const trendStoreName = 'trending-topics';
+const marketDataMaxAgeMs = 2 * 60 * 60 * 1000;
+
+export function normalizeOhlcCandles(rawCandles) {
+  if (!Array.isArray(rawCandles)) {
+    throw new Error('CoinGecko returned invalid OHLC candle data');
+  }
+
+  const candles = rawCandles.map((rawCandle, index) => {
+    if (!Array.isArray(rawCandle) || rawCandle.length < 5) {
+      throw new Error(`CoinGecko returned an incomplete OHLC candle at index ${index}`);
+    }
+
+    const [timestamp, open, high, low, close] = rawCandle.slice(0, 5).map(Number);
+    if (
+      ![timestamp, open, high, low, close].every(Number.isFinite)
+      || timestamp <= 0
+      || Math.min(open, high, low, close) <= 0
+      || low > Math.min(open, close)
+      || high < Math.max(open, close)
+    ) {
+      throw new Error(`CoinGecko returned invalid OHLC values at index ${index}`);
+    }
+
+    return { timestamp, open, high, low, close };
+  }).sort((a, b) => a.timestamp - b.timestamp);
+
+  if (candles.length < 3) {
+    throw new Error('CoinGecko returned too few candles to calculate price levels');
+  }
+
+  return candles;
+}
+
+export function calculatePriceLevels(candles, currentPrice) {
+  if (!Array.isArray(candles) || candles.length < 3 || !Number.isFinite(currentPrice)) {
+    throw new Error('Valid candles and current price are required to calculate price levels');
+  }
+
+  const swingHighs = [];
+  const swingLows = [];
+  for (let index = 1; index < candles.length - 1; index++) {
+    const previous = candles[index - 1];
+    const current = candles[index];
+    const next = candles[index + 1];
+
+    if (current.high >= previous.high && current.high > next.high) {
+      swingHighs.push(current.high);
+    }
+    if (current.low <= previous.low && current.low < next.low) {
+      swingLows.push(current.low);
+    }
+  }
+
+  const high24h = Math.max(...candles.map((candle) => candle.high));
+  const low24h = Math.min(...candles.map((candle) => candle.low));
+  const nearestLevels = (levels, isOnCorrectSide, sortDescending) => {
+    const sorted = levels
+      .filter((level) => isOnCorrectSide(level))
+      .sort((a, b) => sortDescending ? b - a : a - b);
+
+    return sorted.filter((level, index) =>
+      index === 0 || Math.abs(level - sorted[index - 1]) / level > 0.001
+    ).slice(0, 3);
+  };
+
+  return {
+    high24h,
+    low24h,
+    support: nearestLevels([...swingLows, low24h], (level) => level < currentPrice, true),
+    resistance: nearestLevels([...swingHighs, high24h], (level) => level > currentPrice, false)
+  };
+}
+
+async function fetchMarketData(coinId) {
+  const [priceResponse, ohlcResponse] = await Promise.all([
+    axios.get('https://api.coingecko.com/api/v3/simple/price', {
+      params: {
+        ids: coinId,
+        vs_currencies: 'usd',
+        include_24hr_vol: true,
+        include_24hr_change: true,
+        include_last_updated_at: true
+      },
+      timeout: 15000
+    }),
+    axios.get(`https://api.coingecko.com/api/v3/coins/${encodeURIComponent(coinId)}/ohlc`, {
+      params: { vs_currency: 'usd', days: 1 },
+      timeout: 15000
+    })
+  ]);
+
+  const quote = priceResponse.data?.[coinId];
+  if (
+    quote?.usd == null
+    || quote.usd_24h_change == null
+    || quote.usd_24h_vol == null
+  ) {
+    throw new Error(`CoinGecko returned incomplete live market data for ${coinId}`);
+  }
+
+  const currentPriceUsd = Number(quote?.usd);
+  const change24hPct = Number(quote?.usd_24h_change);
+  const volume24hUsd = Number(quote?.usd_24h_vol);
+  if (
+    !Number.isFinite(currentPriceUsd) || currentPriceUsd <= 0
+    || !Number.isFinite(change24hPct)
+    || !Number.isFinite(volume24hUsd) || volume24hUsd < 0
+  ) {
+    throw new Error(`CoinGecko returned incomplete live market data for ${coinId}`);
+  }
+
+  const candles = normalizeOhlcCandles(ohlcResponse.data);
+  const fetchedAt = Date.now();
+  const lastCandle = candles[candles.length - 1];
+  if (fetchedAt - lastCandle.timestamp > marketDataMaxAgeMs) {
+    throw new Error(`CoinGecko OHLC data for ${coinId} is more than two hours old`);
+  }
+
+  const priceUpdatedAt = Number(quote.last_updated_at);
+  if (
+    Number.isFinite(priceUpdatedAt)
+    && priceUpdatedAt > 0
+    && fetchedAt - priceUpdatedAt * 1000 > marketDataMaxAgeMs
+  ) {
+    throw new Error(`CoinGecko price data for ${coinId} is more than two hours old`);
+  }
+
+  return {
+    source: 'CoinGecko',
+    fetchedAt: new Date(fetchedAt).toISOString(),
+    priceUpdatedAt: Number.isFinite(priceUpdatedAt) && priceUpdatedAt > 0
+      ? new Date(priceUpdatedAt * 1000).toISOString()
+      : null,
+    currentPriceUsd,
+    change24hPct,
+    volume24hUsd,
+    candles: candles.map((candle) => ({
+      timestamp: new Date(candle.timestamp).toISOString(),
+      openUsd: candle.open,
+      highUsd: candle.high,
+      lowUsd: candle.low,
+      closeUsd: candle.close
+    })),
+    levels: calculatePriceLevels(candles, currentPriceUsd)
+  };
+}
 
 function getTrendStore(required = false) {
   const siteID = process.env.NETLIFY_SITE_ID;
@@ -46,19 +192,19 @@ async function saveNoTopicNotice(store, ticker = null, priceChange = null) {
     timestamp: new Date().toISOString(),
     translations: {
       en: {
-        title: 'No Topic of the Day Today',
-        meta_description: 'There is no Topic of the Day today because our AI assistant is unwell.',
-        content: "<p>Our AI assistant is feeling a little under the weather today, so there will be no Topic of the Day. Thank you for your understanding—we'll be back once our silicon patient has recovered!</p>"
+        title: 'Topic of the Day Unavailable',
+        meta_description: 'Today’s topic could not be prepared because reliable market data or the generation service was unavailable.',
+        content: "<p>We couldn't prepare today's Topic of the Day because reliable market data or the generation service was unavailable. Please check back later.</p>"
       },
       ru: {
-        title: 'Сегодня без темы дня',
-        meta_description: 'Сегодня темы дня не будет: наш ИИ немного приболел.',
-        content: '<p>Наш ИИ сегодня немного приболел, поэтому «Темы дня» не будет. Спасибо за понимание — вернемся, как только наш кремниевый пациент поправится!</p>'
+        title: 'Тема дня сегодня недоступна',
+        meta_description: 'Не удалось подготовить тему дня: нет надёжных рыночных данных или сервис генерации временно недоступен.',
+        content: '<p>Не удалось подготовить «Тему дня»: надёжные рыночные данные или сервис генерации временно недоступны. Попробуйте позже.</p>'
       },
       ua: {
-        title: 'Сьогодні без теми дня',
-        meta_description: 'Сьогодні теми дня не буде: наш ШІ трохи прихворів.',
-        content: '<p>Наш ШІ сьогодні трохи прихворів, тому «Теми дня» не буде. Дякуємо за розуміння — повернемося, щойно наш кремнієвий пацієнт одужає!</p>'
+        title: 'Тема дня сьогодні недоступна',
+        meta_description: 'Не вдалося підготувати тему дня: немає надійних ринкових даних або сервіс генерації тимчасово недоступний.',
+        content: '<p>Не вдалося підготувати «Тему дня»: надійні ринкові дані або сервіс генерації тимчасово недоступні. Спробуйте пізніше.</p>'
       }
     }
   };
@@ -158,40 +304,56 @@ async function runGeneration(store = getTrendStore()) {
     // ==========================================
     console.log('Шаг 1: Поиск трендового актива через CoinGecko...');
     
-    let selectedTicker = "BTC";
-    let priceChange = "+0%";
+    let selectedCoin = { id: 'bitcoin', symbol: 'BTC', name: 'Bitcoin' };
 
     try {
       const cgTrendingRes = await axios.get('https://api.coingecko.com/api/v3/search/trending');
       const trendingCoins = cgTrendingRes.data.coins;
 
       if (trendingCoins && trendingCoins.length > 0) {
-        // Берем первый попавшийся трендовый коин с CoinGecko
         const topCoin = trendingCoins[0].item;
-        selectedTicker = topCoin.symbol.toUpperCase();
-        // У CoinGecko в трендах может не быть точного % изменения, пробуем вытащить или ставим дефолт
-        priceChange = topCoin.data?.price_change_percentage_24h?.usd 
-          ? `${parseFloat(topCoin.data.price_change_percentage_24h.usd).toFixed(2)}%` 
-          : "+5.0%";
+        if (topCoin.id && topCoin.symbol) {
+          selectedCoin = {
+            id: topCoin.id,
+            symbol: topCoin.symbol.toUpperCase(),
+            name: topCoin.name || topCoin.symbol.toUpperCase()
+          };
+        }
       }
     } catch (cgError) {
       console.warn("Не удалось получить тренды с CoinGecko, используем резервный актив (BTC):", cgError.message);
     }
 
-    console.log(`🎯 Выбран актив дня: ${selectedTicker} (Изменение за 24ч: ${priceChange})`);
+    const selectedTicker = selectedCoin.symbol;
+    console.log(`🎯 Выбран актив дня: ${selectedCoin.name} (${selectedTicker})`);
+
+    let marketData;
+    try {
+      marketData = await fetchMarketData(selectedCoin.id);
+    } catch (marketDataError) {
+      console.error(`Не удалось получить актуальные данные ${selectedTicker}; статья не будет сгенерирована:`, marketDataError.message);
+      return saveNoTopicNotice(store, selectedTicker);
+    }
+
+    const priceChange = `${marketData.change24hPct >= 0 ? '+' : ''}${marketData.change24hPct.toFixed(2)}%`;
+    console.log(`Актуальная цена ${selectedTicker}: $${marketData.currentPriceUsd}; изменение за 24ч: ${priceChange}`);
+
     // ==========================================
     // ШАГ 2: ГЕНЕРАЦИЯ АНГЛИЙСКОЙ ВЕРСИИ ОБЗОРА
     // ==========================================
-    console.log(`Шаг 2: Генерация развернутого обзора для ${selectedTicker} на английском языке...`);
+    console.log(`Шаг 2: Генерация обзора ${selectedTicker} по актуальным рыночным данным...`);
 
     const englishPrompt = `
-Write a detailed, analytical cryptocurrency market review focused on the trending asset: ${selectedTicker}. 
-The asset has shown a 24-hour price change of ${priceChange}.
+Write a detailed, analytical cryptocurrency market review focused on the trending asset ${selectedCoin.name} (${selectedTicker}).
+Use only the verified market data below. The data was fetched at ${marketData.fetchedAt} from ${marketData.source}:
+${JSON.stringify(marketData, null, 2)}
 
-Include:
-- Comprehensive analysis of why ${selectedTicker} is trending today, examining its recent price action and volume surge.
-- Evaluation of key technical indicators (such as RSI signals, Open Interest, or support/resistance levels) related to ${selectedTicker}.
-- Market sentiment context and how it impacts this specific token.
+Rules for factual accuracy:
+- Use the exact current price, 24-hour change, 24-hour volume, candles, and calculated price levels from this data.
+- Do not use remembered or guessed prices. Do not invent support/resistance levels, volume figures, RSI, open interest, or other indicators absent from the data.
+- The listed support and resistance values are candidates calculated from 24-hour candle swing highs/lows and range extremes. If either list is empty, say no level was identified on that side instead of inventing one.
+- Describe only price/volume movements that can be seen in the supplied candles. Do not call volume a surge unless the supplied data supports that claim.
+- Mention the data timestamp, and make clear that the figures are a market snapshot, not a prediction.
 CRITICAL FORMATTING RULE: DO NOT use any <h2>, <h1> or titles at the beginning. Start directly with the first paragraph using a <p> tag. Make it rich, analytical, and professional.
 Output ONLY raw HTML content without markdown formatting blocks like \`\`\`html.
     `;
@@ -206,7 +368,7 @@ Output ONLY raw HTML content without markdown formatting blocks like \`\`\`html.
           {
             model: "openrouter/free",
             messages: [
-              { role: "system", content: "You are a professional crypto analyst. Output ONLY raw HTML starting directly with <p>." },
+              { role: "system", content: "You are a professional crypto analyst. Treat the supplied market data as the only source of numerical facts. Do not invent prices, levels, volumes, or indicators. Output ONLY raw HTML starting directly with <p>." },
               { role: "user", content: englishPrompt }
             ],
             temperature: 0.4,
@@ -268,7 +430,7 @@ await sendEnglishTrendToTelegram(englishContent, selectedTicker, priceChange);
             messages: [
               { 
                 role: "system", 
-                content: "You are a professional crypto translator. Translate the provided English text into professional Russian. Output ONLY the translated HTML string. Do NOT include markdown code blocks, introductory phrases, analysis, or thinking process. Start directly with the HTML tags and ensure you complete the entire text without cutting off." 
+                content: "You are a professional crypto translator. Translate the provided English text into professional Russian. Preserve every number, price, percentage, ticker, and market fact exactly; do not add, remove, or recalculate any. Output ONLY the translated HTML string. Do NOT include markdown code blocks, introductory phrases, analysis, or thinking process. Start directly with the HTML tags and ensure you complete the entire text without cutting off."
               },
               { role: "user", content: englishContent }
             ],
@@ -334,7 +496,7 @@ await sendEnglishTrendToTelegram(englishContent, selectedTicker, priceChange);
             messages: [
               { 
                 role: "system", 
-                content: "You are a professional crypto translator. Translate the provided English text into professional Ukrainian. Preserve all HTML tags and important details. Output ONLY the translated HTML string. Do NOT include markdown code blocks, introductory phrases, analysis, or thinking process. Start directly with the HTML tags and ensure you complete the entire text without cutting off." 
+                content: "You are a professional crypto translator. Translate the provided English text into professional Ukrainian. Preserve all HTML tags, numbers, prices, percentages, tickers, and market facts exactly; do not add, remove, or recalculate any. Output ONLY the translated HTML string. Do NOT include markdown code blocks, introductory phrases, analysis, or thinking process. Start directly with the HTML tags and ensure you complete the entire text without cutting off."
               },
               { role: "user", content: englishContent }
             ],
@@ -390,6 +552,7 @@ await sendEnglishTrendToTelegram(englishContent, selectedTicker, priceChange);
     const finalPayload = {
       ticker: selectedTicker,
       price_change: priceChange,
+      market_data: marketData,
       date: currentDate,
       timestamp: new Date().toISOString(),
       translations: {

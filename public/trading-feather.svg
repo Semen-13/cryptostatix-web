@@ -1,0 +1,21 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 640 420">
+  <defs>
+    <linearGradient id="yellow" x1="0" y1="0" x2="1" y2="1">
+      <stop offset="0" stop-color="#efff35"/>
+      <stop offset=".55" stop-color="#c9e800"/>
+      <stop offset="1" stop-color="#91bd00"/>
+    </linearGradient>
+    <linearGradient id="shaft" x1="0" y1="1" x2=".8" y2="0">
+      <stop offset="0" stop-color="#243600"/>
+      <stop offset=".7" stop-color="#11180a"/>
+      <stop offset="1" stop-color="#050805"/>
+    </linearGradient>
+  </defs>
+  <ellipse cx="320" cy="210" rx="300" ry="190" fill="#ffe600" opacity=".08"/>
+  <g transform="translate(46 18) rotate(-7 274 192)">
+    <path d="M172 356C202 292 236 235 286 178C352 103 418 62 514 42C474 126 408 194 326 246C267 283 220 317 172 356Z" fill="url(#yellow)" stroke="#172000" stroke-width="9" stroke-linejoin="round"/>
+    <path d="M172 356C220 296 288 244 358 196C412 159 462 112 514 42" fill="none" stroke="url(#shaft)" stroke-width="12" stroke-linecap="round"/>
+    <path d="M209 302C261 299 315 279 367 247M231 270C278 268 331 244 388 213M256 236C301 236 350 216 404 184M286 200C327 198 369 181 422 147M318 165C353 163 396 143 448 111" fill="none" stroke="#6d8500" stroke-width="8" stroke-linecap="round"/>
+    <path d="M188 332C224 317 244 298 270 261M218 290C252 274 273 252 300 216M250 244C284 225 308 204 340 169M286 203C318 184 344 162 379 124" fill="none" stroke="#efff35" stroke-width="5" stroke-linecap="round" opacity=".88"/>
+  </g>
+</svg>

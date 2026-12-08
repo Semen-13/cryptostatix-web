@@ -344,17 +344,38 @@
     <!-- Cheat Sheet Page -->
     <div id="cheatsheet" class="subpage">
         <h2 id="cheatsheet-title">
-            <span id="cheatsheet-title-text">Шпаргалка</span>
-            <span class="cheatsheet-subtitle" id="cheatsheet-subtitle">
-                Базовые правила, риск-менеджмент и ключевые концепции для криптотрейдера
-            </span>
+            <span id="cheatsheet-title-text">Терминология, индикаторы и механика рынка</span>
         </h2>
-        <div class="cheatsheet-content">
+        <div class="cheatsheet-category-grid" id="cheatsheet-category-grid">
+            <button class="cheatsheet-category cheatsheet-category--magenta" type="button"
+                onclick="openCheatSheetCategory('rules')" id="cheatsheet-rules-category" aria-label="Открыть шпаргалку">
+                <img class="cheatsheet-magic-book" src="/magic-book.svg" alt="" aria-hidden="true">
+                <span id="cheatsheet-rules-label">Терминология, индикаторы и механика рынка</span>
+            </button>
+            <button class="cheatsheet-category cheatsheet-category--yellow" type="button"
+                onclick="openCheatSheetCategory('tradingStyles')">
+                <img class="cheatsheet-trading-feather" src="/trading-feather.svg" alt="" aria-hidden="true">
+                <span id="cheatsheet-trading-styles-label">Стили торговли</span>
+            </button>
+            <button class="cheatsheet-category cheatsheet-category--blue" type="button"
+                onclick="openCheatSheetCategory('strategies')">
+                <img class="cheatsheet-crosshair" src="/crosshair-target.svg" alt="" aria-hidden="true">
+                <span id="cheatsheet-strategies-label">Популярные стратегии</span>
+            </button>
+            <button class="cheatsheet-category cheatsheet-category--green" type="button"
+                onclick="openCheatSheetCategory('safety')">
+                <img class="cheatsheet-safety-shield" src="/safety-shield.svg" alt="" aria-hidden="true">
+                <span id="cheatsheet-safety-label">Безопасный трейдинг, риск и дисциплина</span>
+            </button>
+        </div>
+        <div class="cheatsheet-content" id="cheatsheet-content">
             <div class="cheatsheet-scroll" id="cheatsheet-cards-container">
                 <!-- Rendered dynamically by renderCheatsheet -->
             </div>
+            <div class="cheatsheet-placeholder" id="cheatsheet-placeholder" hidden></div>
         </div>
-        <button class="back-btn" onclick="showPage('home')">НА ГЛАВНУЮ</button>
+        <button id="cheatsheet-back" class="back-btn" type="button"
+            onclick="handleCheatSheetBack()">НАЗАД</button>
     </div>
 
     <!-- About Page -->
@@ -363,7 +384,7 @@
         <div class="subpage-content"
             style="display: flex; flex-direction: column; align-items: center; justify-content: center; padding: 15px; text-align: center;">
             <div
-                style="max-width: 1200px; width: 100%; background: rgba(255, 255, 255, 0.02); border: none; border-radius: 12px; padding: 20px; box-shadow: 0 0 20px rgba(0, 255, 136, 0.08); overflow: hidden;">
+                style="max-width: 1200px; width: 100%; background: transparent; border: none; border-radius: 0; padding: 20px; box-shadow: none; overflow: hidden;">
                 <h3 id="about-title"
                     style="color: var(--accent); margin-bottom: 15px; font-family: 'Orbitron', sans-serif; font-size: 1.2rem; text-transform: uppercase; letter-spacing: 2px;">
                     О проекте CryptoStatix</h3>
@@ -439,7 +460,8 @@
                             <li id="about-community-item-2">Обзоры перспективных токенов.</li>
                             <li id="about-community-item-3">Обновления функционала нашего сайта.</li>
                         </ul>
-                        <div style="display: flex; align-items: center; gap: 8px; flex-wrap: wrap;">
+                        <div class="about-social-links">
+                            <div class="about-social-row">
                             <a href="https://t.me/cryptostatix_news" target="_blank"
                                 style="display: inline-flex; align-items: center; gap: 8px; height: 40px; box-sizing: border-box; background: #0088cc; color: #fff; text-decoration: none; padding: 6px 14px; border-radius: 50px; font-weight: 600; font-size: 0.75rem; transition: all 0.3s ease; box-shadow: 0 4px 15px rgba(0, 136, 204, 0.3); border: 1px solid rgba(255,255,255,0.1);">
                             <div
@@ -455,20 +477,30 @@
                                 style="font-size: 0.8rem; letter-spacing: 0.5px;">CryptoStatix_news/Аналитика и
                                 данные</span>
                             </a>
-                            <a href="https://x.com/CryptoStatixPro" target="_blank" rel="noopener noreferrer"
-                                aria-label="CryptoStatix on X" title="CryptoStatix on X"
-                                style="display: inline-flex; align-items: center; gap: 8px; height: 40px; box-sizing: border-box; background: #000; color: #fff; text-decoration: none; padding: 6px 14px; border-radius: 50px; font-weight: 600; font-size: 0.75rem; transition: all 0.3s ease; box-shadow: 0 4px 15px rgba(0,0,0,0.3); border: 1px solid rgba(255,255,255,0.1);">
-                            <div
-                                style="width: 26px; height: 26px; background: #fff; color: #000; border-radius: 50%; display: flex; align-items: center; justify-content: center; flex-shrink: 0; box-shadow: 0 2px 5px rgba(0,0,0,0.2);">
-                                <svg width="14" height="14" viewBox="0 0 24 24" fill="currentColor"
-                                    aria-hidden="true">
-                                    <path
-                                        d="M18.9 2h3.3l-7.2 8.2L23.5 22h-6.5l-5.1-7.1L5.7 22H2.4l7.7-8.8L1.9 2h6.6l4.6 6.6L18.9 2zm-1.1 17.8h1.8L7.7 4H5.8z">
-                                    </path>
-                                </svg>
+                            <span class="about-social-caption" id="about-tg-caption"
+                                style="font-size: 0.72rem; line-height: 1.35; color: rgba(255,255,255,0.72);">
+                                Daily market reviews, indicator snapshots &amp; topic of the day
+                            </span>
                             </div>
-                            <span style="font-size: 0.8rem; letter-spacing: 0.5px;">@CryptoStatixPro</span>
-                            </a>
+                            <div class="about-social-row">
+                                <a href="https://x.com/CryptoStatixPro" target="_blank" rel="noopener noreferrer"
+                                    aria-label="CryptoStatix on X" title="CryptoStatix on X"
+                                    style="display: inline-flex; align-items: center; gap: 8px; height: 40px; box-sizing: border-box; background: #000; color: #fff; text-decoration: none; padding: 6px 14px; border-radius: 50px; font-weight: 600; font-size: 0.75rem; transition: all 0.3s ease; box-shadow: 0 4px 15px rgba(0,0,0,0.3); border: 1px solid rgba(255,255,255,0.1);">
+                                <div
+                                    style="width: 26px; height: 26px; background: #fff; color: #000; border-radius: 50%; display: flex; align-items: center; justify-content: center; flex-shrink: 0; box-shadow: 0 2px 5px rgba(0,0,0,0.2);">
+                                    <svg width="14" height="14" viewBox="0 0 24 24" fill="currentColor"
+                                        aria-hidden="true">
+                                        <path
+                                            d="M18.9 2h3.3l-7.2 8.2L23.5 22h-6.5l-5.1-7.1L5.7 22H2.4l7.7-8.8L1.9 2h6.6l4.6 6.6L18.9 2zm-1.1 17.8h1.8L7.7 4H5.8z">
+                                        </path>
+                                    </svg>
+                                </div>
+                                <span style="font-size: 0.8rem; letter-spacing: 0.5px;">@CryptoStatixPro</span>
+                                </a>
+                                <span class="about-social-caption" style="font-size: 0.72rem; line-height: 1.35; color: rgba(255,255,255,0.72);">
+                                    Fresh updates and new platform features
+                                </span>
+                            </div>
                         </div>
                     </div>
                 </div>
@@ -1065,17 +1097,14 @@ async function loadWeeklyHeadliners() {
 
     container.textContent = messages.loading;
 
-    try {
-        const endpoint = ['localhost', '127.0.0.1'].includes(window.location.hostname)
-            ? 'http://127.0.0.1:5174/.netlify/functions/weekly-headliners'
-            : '/.netlify/functions/weekly-headliners';
-        const response = await fetch(endpoint);
-        if (response.status === 404) {
-            container.textContent = messages.unavailable;
-            return;
-        }
-        if (!response.ok) throw new Error(`Server error: ${response.status}`);
-
+   try {
+    const endpoint = '/.netlify/functions/weekly-headliners';
+    const response = await fetch(endpoint);
+    if (response.status === 404) {
+        container.textContent = messages.unavailable;
+        return;
+    }
+    if (!response.ok) throw new Error(`Server error: ${response.status}`);
         const result = await response.json();
         const content = result.translations?.[language];
         if (!result.success || !content?.trim()) {
@@ -1148,16 +1177,14 @@ async function loadNewCryptoFaces() {
 
     container.textContent = messages.loading;
 
-    try {
-        const endpoint = ['localhost', '127.0.0.1'].includes(window.location.hostname)
-            ? 'http://127.0.0.1:5174/.netlify/functions/new-crypto-faces'
-            : '/.netlify/functions/new-crypto-faces';
-        const response = await fetch(endpoint);
-        if (response.status === 404) {
-            container.textContent = messages.unavailable;
-            return;
-        }
-        if (!response.ok) throw new Error(`Server error: ${response.status}`);
+   try {
+    const endpoint = '/.netlify/functions/new-crypto-faces';
+    const response = await fetch(endpoint);
+    if (response.status === 404) {
+        container.textContent = messages.unavailable;
+        return;
+    }
+    if (!response.ok) throw new Error(`Server error: ${response.status}`);
 
         const result = await response.json();
         const content = result.translations?.[language];

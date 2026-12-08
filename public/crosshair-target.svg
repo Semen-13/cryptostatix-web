@@ -1,0 +1,29 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 640 420">
+  <defs>
+    <radialGradient id="halo" cx="50%" cy="50%" r="50%">
+      <stop offset="0" stop-color="#168cff" stop-opacity=".36"/>
+      <stop offset=".55" stop-color="#168cff" stop-opacity=".12"/>
+      <stop offset="1" stop-color="#050505" stop-opacity="0"/>
+    </radialGradient>
+    <linearGradient id="ring" x1="0" y1="0" x2="1" y2="1">
+      <stop offset="0" stop-color="#78bdff"/>
+      <stop offset=".5" stop-color="#168cff"/>
+      <stop offset="1" stop-color="#07559e"/>
+    </linearGradient>
+    <filter id="glow" x="-30%" y="-30%" width="160%" height="160%">
+      <feGaussianBlur stdDeviation="7" result="b"/>
+      <feMerge>
+        <feMergeNode in="b"/>
+        <feMergeNode in="SourceGraphic"/>
+      </feMerge>
+    </filter>
+  </defs>
+  <ellipse cx="320" cy="210" rx="300" ry="190" fill="url(#halo)"/>
+  <g transform="translate(320 210)" fill="none" stroke="url(#ring)" stroke-linecap="round" stroke-linejoin="round" filter="url(#glow)">
+    <circle r="116" stroke-width="16"/>
+    <circle r="72" stroke-width="11" opacity=".82"/>
+    <circle r="28" stroke-width="10" opacity=".92"/>
+    <path d="M0-174v82M0 92v82M-174 0h82M92 0h82" stroke-width="14"/>
+    <path d="M0-174l-18 34h36ZM0 174l18-34h-36ZM-174 0l34-18v36ZM174 0l-34 18v-36Z" fill="#168cff" stroke-width="5"/>
+  </g>
+</svg>

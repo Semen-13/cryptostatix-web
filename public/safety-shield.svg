@@ -1,0 +1,36 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 640 420">
+  <defs>
+    <radialGradient id="halo" cx="50%" cy="50%" r="50%">
+      <stop offset="0" stop-color="#00e676" stop-opacity=".35"/>
+      <stop offset=".58" stop-color="#00e676" stop-opacity=".12"/>
+      <stop offset="1" stop-color="#050505" stop-opacity="0"/>
+    </radialGradient>
+    <linearGradient id="shield" x1=".15" y1="0" x2=".85" y2="1">
+      <stop offset="0" stop-color="#5dffad"/>
+      <stop offset=".45" stop-color="#00b85f"/>
+      <stop offset="1" stop-color="#075c36"/>
+    </linearGradient>
+    <linearGradient id="inner" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0" stop-color="#102c20"/>
+      <stop offset="1" stop-color="#06110c"/>
+    </linearGradient>
+    <filter id="glow" x="-30%" y="-30%" width="160%" height="160%">
+      <feGaussianBlur stdDeviation="7" result="blur"/>
+      <feMerge>
+        <feMergeNode in="blur"/>
+        <feMergeNode in="SourceGraphic"/>
+      </feMerge>
+    </filter>
+  </defs>
+  <ellipse cx="320" cy="210" rx="300" ry="190" fill="url(#halo)"/>
+  <g transform="translate(320 210)" filter="url(#glow)">
+    <path d="M0-158c49 28 94 39 139 43v84c0 91-50 150-139 203C-89 119-139 60-139-31v-84c45-4 90-15 139-43Z"
+      fill="url(#shield)" stroke="#82ffc0" stroke-width="8" stroke-linejoin="round"/>
+    <path d="M0-126c39 20 75 29 107 33v73c0 69-37 117-107 161-70-44-107-92-107-161v-73c32-4 68-13 107-33Z"
+      fill="url(#inner)" stroke="#168b54" stroke-width="5" stroke-linejoin="round"/>
+    <path d="m-59 2 42 43 79-88" fill="none" stroke="#74ffb2" stroke-width="17"
+      stroke-linecap="round" stroke-linejoin="round"/>
+    <path d="M-78 93c22 20 48 38 78 57 30-19 56-37 78-57" fill="none"
+      stroke="#00e676" stroke-opacity=".48" stroke-width="5" stroke-linecap="round"/>
+  </g>
+</svg>
