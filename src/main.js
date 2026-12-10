@@ -1946,8 +1946,385 @@ window.showPage = function (pageId) {
     home.classList.add('hidden-home');
     targetPage.style.display = 'flex';
     requestAnimationFrame(() => targetPage.classList.add('active'));
+    if (pageId === 'calculator') {
+      requestAnimationFrame(() => window.calculateCalculator());
+    }
   }
 };
+
+let calculatorDirection = 'long';
+let calculatorSummary = '';
+
+const calculatorTranslations = {
+  ENG: {
+    title: 'Calculator', params: 'Trade Parameters', auto: 'Auto direction',
+    long: 'LONG (Buy)', short: 'SHORT (Sell)', deposit: 'Deposit (Balance)',
+    entry: 'Entry Price', stop: 'Stop-Loss Price', leverage: 'Leverage',
+    risk: 'Risk per Trade (% of Deposit)', rr: 'Loss / Profit Ratio (R:R)',
+    fees: 'Binance Futures Fees', openFee: 'Entry', closeFee: 'Exit',
+    position: 'Position Size (Order Value)', coins: 'Position size:',
+    margin: 'Own Funds (Margin)', order: 'Share of Maximum Order',
+    tp: 'Take-Profit', sl: 'Stop-Loss', tpPrice: 'Take-Profit Price',
+    slPrice: 'Stop-Loss Price', tpNet: 'Net Profit', slNet: 'Total Loss',
+    visual: 'Level Visualization and R:R', entryPoint: 'ENTRY POINT',
+    copy: 'Copy Trade Parameters', home: 'TO HOME',
+    longError: 'For a LONG position, the stop-loss must be below the entry price.',
+    shortError: 'For a SHORT position, the stop-loss must be above the entry price.',
+    equalError: 'Entry and stop-loss prices cannot be equal.',
+    marginWarning: 'Required margin exceeds the deposit. Increase leverage or reduce trade risk.',
+    copied: 'Trade parameters copied',
+    helpTitle: 'How the calculator works',
+    helpIntro: 'The calculator estimates position size, stop-loss and take-profit values while accounting for leverage and Binance Futures fees.',
+    helpItems: [
+      'Set the deposit, entry price, stop-loss price, leverage and risk percentage.',
+      'The direction is selected manually or detected automatically from the entry and stop-loss prices.',
+      'The position size is calculated from the accepted risk: deposit x risk / distance from entry to stop-loss.',
+      'R:R determines the take-profit distance. For example, 1:3 means the target is three times farther than the stop-loss.',
+      'Open and close fee percentages are included in the net profit and loss calculations.',
+      'The result is an estimate. Check the exchange limits, maintenance margin and actual fee rates before placing an order.'
+    ],
+    helpClose: 'Got it',
+    helpAria: 'Calculator explanation'
+  },
+  RUS: {
+    title: 'Калькулятор', params: 'Параметры сделки', auto: 'Авто-направление',
+    long: 'LONG (Покупка)', short: 'SHORT (Продажа)', deposit: 'Депозит (Баланс)',
+    entry: 'Цена входа', stop: 'Цена стоп-лосса', leverage: 'Кредитное плечо',
+    risk: 'Риск на сделку (% от депозита)', rr: 'Соотношение убыток / прибыль (R:R)',
+    fees: 'Комиссии Binance Futures', openFee: 'Вход', closeFee: 'Выход',
+    position: 'Объем позиции (Сумма сделки)', coins: 'Объем в монетах:',
+    margin: 'Собственные средства (Маржа)', order: 'Доля от максимального ордера',
+    tp: 'Тейк-Профит', sl: 'Стоп-Лосс', tpPrice: 'Цена тейк-профита',
+    slPrice: 'Цена стоп-лосса', tpNet: 'Чистая прибыль', slNet: 'Итоговый убыток',
+    visual: 'Визуализация уровней и R:R', entryPoint: 'ТОЧКА ВХОДА',
+    copy: 'Скопировать параметры сделки', home: 'НА ГЛАВНУЮ',
+    longError: 'Для позиции LONG цена стоп-лосса должна быть ниже цены входа.',
+    shortError: 'Для позиции SHORT цена стоп-лосса должна быть выше цены входа.',
+    equalError: 'Цена входа и цена стоп-лосса не могут быть одинаковыми.',
+    marginWarning: 'Требуемая маржа превышает депозит. Увеличьте плечо или уменьшите риск.',
+    copied: 'Параметры сделки скопированы',
+    helpTitle: 'Как работает калькулятор',
+    helpIntro: 'Калькулятор рассчитывает объем позиции, значения стоп-лосса и тейк-профита с учетом плеча и комиссий Binance Futures.',
+    helpItems: [
+      'Укажите депозит, цену входа, цену стоп-лосса, плечо и процент риска.',
+      'Направление выбирается вручную или определяется автоматически по ценам входа и стоп-лосса.',
+      'Объем позиции рассчитывается по принятому риску: депозит x риск / расстояние от входа до стоп-лосса.',
+      'R:R задает дистанцию до тейк-профита. Например, 1:3 означает, что цель в три раза дальше, чем стоп-лосс.',
+      'Проценты комиссий входа и выхода учитываются в расчете чистой прибыли и убытка.',
+      'Результат является расчетным. Перед ордером проверьте лимиты биржи, поддерживающую маржу и фактические комиссии.'
+    ],
+    helpClose: 'Понятно',
+    helpAria: 'Объяснение работы калькулятора'
+  },
+  UKR: {
+    title: 'Калькулятор', params: 'Параметри угоди', auto: 'Авто-напрямок',
+    long: 'LONG (Купівля)', short: 'SHORT (Продаж)', deposit: 'Депозит (Баланс)',
+    entry: 'Ціна входу', stop: 'Ціна стоп-лосу', leverage: 'Кредитне плече',
+    risk: 'Ризик на угоду (% від депозиту)', rr: 'Співвідношення збиток / прибуток (R:R)',
+    fees: 'Комісії Binance Futures', openFee: 'Вхід', closeFee: 'Вихід',
+    position: 'Обсяг позиції (Сума угоди)', coins: 'Обсяг у монетах:',
+    margin: 'Власні кошти (Маржа)', order: 'Частка від максимального ордеру',
+    tp: 'Тейк-Профіт', sl: 'Стоп-Лос', tpPrice: 'Ціна тейк-профіту',
+    slPrice: 'Ціна стоп-лосу', tpNet: 'Чистий прибуток', slNet: 'Підсумковий збиток',
+    visual: 'Візуалізація рівнів і R:R', entryPoint: 'ТОЧКА ВХОДУ',
+    copy: 'Скопіювати параметри угоди', home: 'НА ГОЛОВНУ',
+    longError: 'Для позиції LONG ціна стоп-лосу має бути нижчою за ціну входу.',
+    shortError: 'Для позиції SHORT ціна стоп-лосу має бути вищою за ціну входу.',
+    equalError: 'Ціна входу та ціна стоп-лосу не можуть бути однаковими.',
+    marginWarning: 'Потрібна маржа перевищує депозит. Збільште плече або зменшіть ризик.',
+    copied: 'Параметри угоди скопійовано',
+    helpTitle: 'Як працює калькулятор',
+    helpIntro: 'Калькулятор розраховує обсяг позиції, значення стоп-лосу та тейк-профіту з урахуванням плеча й комісій Binance Futures.',
+    helpItems: [
+      'Укажіть депозит, ціну входу, ціну стоп-лосу, плече та відсоток ризику.',
+      'Напрямок вибирається вручну або визначається автоматично за цінами входу і стоп-лосу.',
+      'Обсяг позиції розраховується за прийнятним ризиком: депозит x ризик / відстань від входу до стоп-лосу.',
+      'R:R задає відстань до тейк-профіту. Наприклад, 1:3 означає, що ціль у три рази дальше, ніж стоп-лос.',
+      'Відсотки комісій входу та виходу враховуються в розрахунку чистого прибутку та збитку.',
+      'Результат є розрахунковим. Перед ордером перевірте ліміти біржі, підтримувальну маржу та фактичні комісії.'
+    ],
+    helpClose: 'Зрозуміло',
+    helpAria: 'Пояснення роботи калькулятора'
+  }
+};
+
+window.updateCalculatorLanguage = function (langCode) {
+  const t = calculatorTranslations[langCode] || calculatorTranslations.RUS;
+  const setText = (id, text) => { const el = document.getElementById(id); if (el) el.textContent = text; };
+  setText('calculator-title', t.title);
+  setText('calculator-params-title', t.params);
+  setText('calculator-auto-label', t.auto);
+  setText('calculator-long-label', t.long);
+  setText('calculator-short-label', t.short);
+  setText('calculator-deposit-label', t.deposit);
+  setText('calculator-entry-label', t.entry);
+  setText('calculator-stop-label', t.stop);
+  setText('calculator-leverage-label', t.leverage);
+  setText('calculator-risk-label', t.risk);
+  setText('calculator-rr-label', t.rr);
+  setText('calculator-fees-label', t.fees);
+  setText('calculator-openfee-label', t.openFee);
+  setText('calculator-closefee-label', t.closeFee);
+  setText('calculator-position-label', t.position);
+  setText('calculator-coins-label', t.coins);
+  setText('calculator-margin-label', t.margin);
+  setText('calculator-order-label', t.order);
+  setText('calculator-tp-title', t.tp);
+  setText('calculator-sl-title', t.sl);
+  setText('calculator-tp-price-label', t.tpPrice);
+  setText('calculator-sl-price-label', t.slPrice);
+  setText('calculator-tp-net-label', t.tpNet);
+  setText('calculator-sl-net-label', t.slNet);
+  setText('calculator-visual-label', t.visual);
+  setText('calculator-entry-point-label', t.entryPoint);
+  setText('calculatorCopy', t.copy);
+  setText('calculator-back', t.home);
+  setText('calculator-info-title', t.helpTitle);
+  setText('calculator-info-close', t.helpClose);
+  setText('calculator-info-close-top', '✕');
+  const infoButton = document.getElementById('calculatorInfo');
+  if (infoButton) infoButton.setAttribute('aria-label', t.helpAria);
+  const closeTop = document.getElementById('calculator-info-close-top');
+  if (closeTop) closeTop.setAttribute('aria-label', t.helpClose);
+  const infoContent = document.getElementById('calculator-info-content');
+  if (infoContent) {
+    infoContent.innerHTML = `<p>${t.helpIntro}</p><ul>${t.helpItems.map(item => `<li>${item}</li>`).join('')}</ul>`;
+  }
+};
+
+window.toggleCalculatorInfo = function (show) {
+  const modal = document.getElementById('calculator-info-modal');
+  if (!modal) return;
+  modal.style.display = show ? 'flex' : 'none';
+  modal.classList.toggle('active', show);
+  modal.setAttribute('aria-hidden', show ? 'false' : 'true');
+  if (show) {
+    document.getElementById('calculator-info-close')?.focus();
+  } else {
+    document.getElementById('calculatorInfo')?.focus();
+  }
+};
+
+window.setCalculatorDirection = function (direction) {
+  calculatorDirection = direction;
+  const longBtn = document.getElementById('calculatorLong');
+  const shortBtn = document.getElementById('calculatorShort');
+  longBtn.className = 'calculator-direction-btn' + (direction === 'long' ? ' active-long' : '');
+  shortBtn.className = 'calculator-direction-btn' + (direction === 'short' ? ' active-short' : '');
+  window.calculateCalculator();
+};
+
+window.onCalculatorPriceInput = function () {
+  const entry = parseFloat(document.getElementById('calculatorEntry').value);
+  const stop = parseFloat(document.getElementById('calculatorStop').value);
+  const auto = document.getElementById('calculatorAutoDirection').checked;
+  if (auto && entry > 0 && stop > 0 && stop !== entry) {
+    window.setCalculatorDirection(stop < entry ? 'long' : 'short');
+  } else {
+    window.calculateCalculator();
+  }
+};
+
+window.setCalculatorLeverage = function (value) {
+  document.getElementById('calculatorLeverage').value = value;
+  document.getElementById('calculatorLeverageSlider').value = Math.min(value, 100);
+  window.calculateCalculator();
+};
+
+window.syncCalculatorLeverageSlider = function () {
+  const value = document.getElementById('calculatorLeverageSlider').value;
+  document.getElementById('calculatorLeverage').value = value;
+  window.calculateCalculator();
+};
+
+window.syncCalculatorLeverageInput = function () {
+  let value = parseInt(document.getElementById('calculatorLeverage').value, 10) || 1;
+  value = Math.max(1, value);
+  document.getElementById('calculatorLeverage').value = value;
+  document.getElementById('calculatorLeverageSlider').value = Math.min(value, 100);
+  window.calculateCalculator();
+};
+
+window.setCalculatorRisk = function (value) {
+  document.getElementById('calculatorRisk').value = value;
+  window.calculateCalculator();
+};
+
+window.setCalculatorRR = function (value) {
+  document.getElementById('calculatorRR').value = value;
+  window.calculateCalculator();
+};
+
+window.setCalculatorFees = function () {
+  document.getElementById('calculatorFeeOpen').value = '0.02';
+  document.getElementById('calculatorFeeClose').value = '0.05';
+  window.calculateCalculator();
+};
+
+function formatCalculatorPrice(value) {
+  if (!Number.isFinite(value)) return '0.00';
+  if (value >= 1000) return value.toLocaleString('en-US', { minimumFractionDigits: 2, maximumFractionDigits: 2 });
+  if (value >= 1) return value.toLocaleString('en-US', { minimumFractionDigits: 2, maximumFractionDigits: 4 });
+  if (value >= 0.01) return value.toLocaleString('en-US', { minimumFractionDigits: 4, maximumFractionDigits: 6 });
+  return value.toLocaleString('en-US', { minimumFractionDigits: 6, maximumFractionDigits: 8 });
+}
+
+function formatCalculatorUsdt(value) {
+  if (!Number.isFinite(value)) return '0.00';
+  return value.toLocaleString('en-US', { minimumFractionDigits: 2, maximumFractionDigits: 2 });
+}
+
+function formatCalculatorCoins(value) {
+  if (!Number.isFinite(value)) return '0';
+  if (value >= 100) return value.toLocaleString('en-US', { maximumFractionDigits: 2 });
+  if (value >= 1) return value.toLocaleString('en-US', { maximumFractionDigits: 4 });
+  return value.toLocaleString('en-US', { maximumFractionDigits: 6 });
+}
+
+window.calculateCalculator = function () {
+  const lang = localStorage.getItem('selectedLanguage') || 'RUS';
+  const t = calculatorTranslations[lang] || calculatorTranslations.RUS;
+  const deposit = parseFloat(document.getElementById('calculatorDeposit').value) || 0;
+  const entry = parseFloat(document.getElementById('calculatorEntry').value) || 0;
+  const stop = parseFloat(document.getElementById('calculatorStop').value) || 0;
+  const leverage = Math.max(1, parseFloat(document.getElementById('calculatorLeverage').value) || 1);
+  const riskPercent = Math.max(0, parseFloat(document.getElementById('calculatorRisk').value) || 0);
+  const rr = Math.max(0.1, parseFloat(document.getElementById('calculatorRR').value) || 1);
+  const feeOpen = Math.max(0, parseFloat(document.getElementById('calculatorFeeOpen').value) || 0) / 100;
+  const feeClose = Math.max(0, parseFloat(document.getElementById('calculatorFeeClose').value) || 0) / 100;
+
+  const riskUsdt = deposit * riskPercent / 100;
+  document.getElementById('calculatorRiskPreview').textContent = `= ${formatCalculatorUsdt(riskUsdt)} USDT`;
+  document.getElementById('calculatorRRBadge').textContent = `1 : ${rr}`;
+
+  const stopBadge = document.getElementById('calculatorStopBadge');
+  const stopMove = entry > 0 ? ((stop - entry) / entry) * 100 : 0;
+  stopBadge.textContent = `${stopMove >= 0 ? '+' : ''}${stopMove.toFixed(2)}%`;
+
+  const badge = document.getElementById('calculatorDirectionBadge');
+  badge.textContent = `${calculatorDirection.toUpperCase()} • ${leverage}x`;
+  badge.style.color = calculatorDirection === 'long' ? 'var(--accent)' : '#ff6868';
+  badge.style.borderColor = calculatorDirection === 'long' ? 'rgba(0,255,136,.25)' : 'rgba(255,77,77,.25)';
+  badge.style.background = calculatorDirection === 'long' ? 'rgba(0,255,136,.10)' : 'rgba(255,77,77,.10)';
+
+  const error = document.getElementById('calculatorPriceError');
+  let valid = entry > 0 && stop > 0 && deposit > 0 && riskPercent > 0;
+  if (entry > 0 && stop > 0) {
+    if (entry === stop) {
+      error.textContent = t.equalError;
+      error.hidden = false;
+      valid = false;
+    } else if (calculatorDirection === 'long' && stop > entry) {
+      error.textContent = t.longError;
+      error.hidden = false;
+      valid = false;
+    } else if (calculatorDirection === 'short' && stop < entry) {
+      error.textContent = t.shortError;
+      error.hidden = false;
+      valid = false;
+    } else {
+      error.hidden = true;
+    }
+  } else {
+    error.hidden = true;
+  }
+
+  if (!valid) {
+    document.getElementById('calculatorPositionUsdt').textContent = '0.00';
+    document.getElementById('calculatorPositionCoins').textContent = '0';
+    document.getElementById('calculatorMarginUsdt').textContent = '0.00 USDT';
+    document.getElementById('calculatorOrderPercent').textContent = '0.0%';
+    document.getElementById('calculatorOrderFill').style.width = '0%';
+    document.getElementById('calculatorTpPrice').textContent = '0.00';
+    document.getElementById('calculatorTpNet').textContent = '0.00 USDT';
+    document.getElementById('calculatorSlPrice').textContent = '0.00';
+    document.getElementById('calculatorSlNet').textContent = '0.00 USDT';
+    calculatorSummary = '';
+    return;
+  }
+
+  const priceDiff = Math.abs(entry - stop);
+  const lossPerCoin = priceDiff + entry * feeOpen + stop * feeClose;
+  const coins = riskUsdt / lossPerCoin;
+  const positionUsdt = coins * entry;
+  const margin = positionUsdt / leverage;
+  const maxOrder = deposit * leverage;
+  const orderPercent = maxOrder > 0 ? positionUsdt / maxOrder * 100 : 0;
+  const tpDistance = priceDiff * rr;
+  const tp = calculatorDirection === 'long' ? entry + tpDistance : Math.max(0, entry - tpDistance);
+  const tpMove = tpDistance / entry * 100;
+  const slMove = priceDiff / entry * 100;
+  const tpGross = coins * tpDistance;
+  const tpFee = coins * (entry * feeOpen + tp * feeClose);
+  const tpNet = tpGross - tpFee;
+  const slGross = coins * priceDiff;
+  const slFee = coins * (entry * feeOpen + stop * feeClose);
+  const slNet = slGross + slFee;
+  const realRR = slNet > 0 ? tpNet / slNet : 0;
+
+  document.getElementById('calculatorPositionUsdt').textContent = formatCalculatorUsdt(positionUsdt);
+  document.getElementById('calculatorPositionCoins').textContent = formatCalculatorCoins(coins);
+  document.getElementById('calculatorMarginUsdt').textContent = `${formatCalculatorUsdt(margin)} USDT`;
+  document.getElementById('calculatorOrderPercent').textContent = `${orderPercent.toFixed(1)}%`;
+  document.getElementById('calculatorOrderFill').style.width = `${Math.min(orderPercent, 100)}%`;
+
+  document.getElementById('calculatorTpPrice').innerHTML = `${formatCalculatorPrice(tp)} <em>USDT</em>`;
+  document.getElementById('calculatorTpMove').textContent = `${calculatorDirection === 'long' ? '+' : '-'}${tpMove.toFixed(2)}%`;
+  document.getElementById('calculatorTpNet').textContent = `+${formatCalculatorUsdt(tpNet)} USDT`;
+  document.getElementById('calculatorSlPrice').innerHTML = `${formatCalculatorPrice(stop)} <em>USDT</em>`;
+  document.getElementById('calculatorSlMove').textContent = `${calculatorDirection === 'long' ? '-' : '+'}${slMove.toFixed(2)}%`;
+  document.getElementById('calculatorSlNet').textContent = `-${formatCalculatorUsdt(slNet)} USDT`;
+  document.getElementById('calculatorRealRR').textContent = `1 : ${realRR.toFixed(2)}`;
+
+  const warning = document.getElementById('calculatorMarginWarning');
+  if (margin > deposit) {
+    warning.textContent = t.marginWarning;
+    warning.hidden = false;
+  } else {
+    warning.hidden = true;
+  }
+
+  const riskShare = 100 / (1 + rr);
+  const rewardShare = 100 - riskShare;
+  const visual = document.getElementById('calculatorVisualBar');
+  if (calculatorDirection === 'long') {
+    visual.innerHTML = `<span class="calculator-visual-risk" style="width:${Math.max(15, riskShare)}%">1R</span><span class="calculator-visual-reward" style="width:${Math.max(15, rewardShare)}%">${rr}R</span>`;
+    document.getElementById('calculatorScaleLeft').innerHTML = `<small>STOP-LOSS</small><b>${formatCalculatorPrice(stop)}</b>`;
+    document.getElementById('calculatorScaleRight').innerHTML = `<small>TAKE-PROFIT</small><b>${formatCalculatorPrice(tp)}</b>`;
+  } else {
+    visual.innerHTML = `<span class="calculator-visual-reward" style="width:${Math.max(15, rewardShare)}%">${rr}R</span><span class="calculator-visual-risk" style="width:${Math.max(15, riskShare)}%">1R</span>`;
+    document.getElementById('calculatorScaleLeft').innerHTML = `<small>TAKE-PROFIT</small><b>${formatCalculatorPrice(tp)}</b>`;
+    document.getElementById('calculatorScaleRight').innerHTML = `<small>STOP-LOSS</small><b>${formatCalculatorPrice(stop)}</b>`;
+  }
+  document.getElementById('calculatorScaleEntry').textContent = formatCalculatorPrice(entry);
+
+  calculatorSummary = [
+    `Cryptostatix — ${t.title}`,
+    `${calculatorDirection.toUpperCase()} • ${leverage}x`,
+    `${t.entry}: ${formatCalculatorPrice(entry)} USDT`,
+    `${t.stop}: ${formatCalculatorPrice(stop)} USDT (-${formatCalculatorUsdt(slNet)} USDT)`,
+    `${t.tp}: ${formatCalculatorPrice(tp)} USDT (+${formatCalculatorUsdt(tpNet)} USDT)`,
+    `${t.position}: ${formatCalculatorUsdt(positionUsdt)} USDT (${formatCalculatorCoins(coins)} coins)`,
+    `${t.margin}: ${formatCalculatorUsdt(margin)} USDT`,
+    `R:R 1:${rr} • ${t.risk}: ${riskPercent}%`
+  ].join('\n');
+};
+
+window.copyCalculatorSummary = function () {
+  if (!calculatorSummary) return;
+  const lang = localStorage.getItem('selectedLanguage') || 'RUS';
+  const t = calculatorTranslations[lang] || calculatorTranslations.RUS;
+  navigator.clipboard?.writeText(calculatorSummary).catch(() => {});
+  const button = document.getElementById('calculatorCopy');
+  const original = button.textContent;
+  button.textContent = t.copied;
+  setTimeout(() => { button.textContent = original; }, 1800);
+};
+
+document.addEventListener('DOMContentLoaded', () => {
+  window.updateCalculatorLanguage(localStorage.getItem('selectedLanguage') || 'RUS');
+  window.calculateCalculator();
+});
 
 window.renderRulesSectionsGrid = function () {
   const container = document.getElementById('cheatsheet-cards-container');
@@ -4949,6 +5326,7 @@ window.selectLanguage = function (langCode) {
       marketPulseSubtitle: 'Analytics and data processing: Swappy AI Assistant',
       navCheatSheet: 'Cheat Sheet',
       navScreeners: 'Screeners',
+      navCalculator: 'Calculator',
       navAbout: 'About us',
       cheatsheetTitle: 'Cheat Sheet',
       cheatsheetSubtitle: '',
@@ -5059,6 +5437,7 @@ window.selectLanguage = function (langCode) {
       marketPulseSubtitle: 'Аналитика и обработка данных: Swappy AI Assistant',
       navCheatSheet: 'Шпаргалка',
       navScreeners: 'Скринеры',
+      navCalculator: 'Калькулятор',
       navAbout: 'О проекте',
       cheatsheetTitle: 'Шпаргалка',
       cheatsheetSubtitle: '',
@@ -5167,6 +5546,7 @@ window.selectLanguage = function (langCode) {
       marketPulseSubtitle: 'Аналітика та обробка даних: Swappy AI Assistant',
       navCheatSheet: 'Шпаргалка',
       navScreeners: 'Скрінери',
+      navCalculator: 'Калькулятор',
       navAbout: 'Про проект',
       cheatsheetTitle: 'Шпаргалка',
       cheatsheetSubtitle: '',
@@ -5279,6 +5659,7 @@ window.selectLanguage = function (langCode) {
   const navNewCryptoFaces = document.getElementById('nav-new-crypto-faces');
   const navCheatSheet = document.getElementById('nav-cheatsheet');
   const navScreeners = document.getElementById('nav-screeners');
+  const navCalculator = document.getElementById('nav-calculator');
   const navAbout = document.getElementById('nav-about');
   if (navAnalytics) navAnalytics.textContent = current.navAnalytics;
   if (navMarketPulseTrigger) navMarketPulseTrigger.textContent = current.navMarketPulse;
@@ -5288,6 +5669,7 @@ window.selectLanguage = function (langCode) {
   if (navNewCryptoFaces) navNewCryptoFaces.textContent = current.navNewCryptoFaces;
   if (navCheatSheet) navCheatSheet.textContent = current.navCheatSheet;
   if (navScreeners) navScreeners.textContent = current.navScreeners;
+  if (navCalculator) navCalculator.textContent = current.navCalculator;
   if (navAbout) navAbout.textContent = current.navAbout;
 
   // Update Subpage Titles & Back Buttons
@@ -5301,6 +5683,8 @@ window.selectLanguage = function (langCode) {
   if (weeklyHeadlinersTitle) weeklyHeadlinersTitle.textContent = current.navWeeklyHeadliners;
   const newCryptoFacesTitle = document.getElementById('new-crypto-faces-title');
   if (newCryptoFacesTitle) newCryptoFacesTitle.textContent = current.navNewCryptoFaces;
+  const calculatorTitle = document.getElementById('calculator-title');
+  if (calculatorTitle) calculatorTitle.textContent = current.navCalculator;
   const cheatsheetTitle = document.getElementById('cheatsheet-title-text');
   const cheatsheetContent = document.getElementById('cheatsheet-content');
   const activeCategory = cheatsheetContent?.dataset.category;
@@ -5653,6 +6037,9 @@ window.selectLanguage = function (langCode) {
 
   // Save to localStorage so iframes can pick it up
   localStorage.setItem('selectedLanguage', langCode);
+  if (typeof window.updateCalculatorLanguage === 'function') {
+    window.updateCalculatorLanguage(langCode);
+  }
 
   if (typeof window.renderCheatSheetGrid === 'function') {
     window.renderCheatSheetGrid();
@@ -5744,7 +6131,10 @@ document.addEventListener('keydown', (e) => {
   if (e.key === 'Escape') {
     const helpModal = document.getElementById('nts-help-modal');
     const modal = document.getElementById('system-modal');
-    if (helpModal && helpModal.style.display === 'flex') {
+    const calculatorInfoModal = document.getElementById('calculator-info-modal');
+    if (calculatorInfoModal && calculatorInfoModal.classList.contains('active')) {
+      toggleCalculatorInfo(false);
+    } else if (helpModal && helpModal.style.display === 'flex') {
       document.getElementById('nts-help-close')?.click();
     } else if (modal && modal.classList.contains('active')) {
       toggleModal(false);

@@ -155,6 +155,7 @@
 
             <a href="#" class="nav-btn" id="nav-screeners" onclick="showPage('screeners')">Screeners</a>
             <a href="#" class="nav-btn" id="nav-cheatsheet" onclick="showPage('cheatsheet')">Cheat Sheet</a>
+            <a href="#" class="nav-btn" id="nav-calculator" onclick="showPage('calculator'); return false;">Калькулятор</a>
             <a href="#" class="nav-btn" id="nav-about" onclick="showPage('about')">About us</a>
         </div>
 
@@ -377,6 +378,172 @@
         </div>
         <button id="cheatsheet-back" class="back-btn" type="button"
             onclick="handleCheatSheetBack()">НАЗАД</button>
+    </div>
+
+    <!-- Calculator Page -->
+    <div id="calculator" class="subpage">
+        <h2 id="calculator-title">Калькулятор</h2>
+        <div class="calculator-content" aria-label="Калькулятор">
+            <div class="calculator-grid">
+                <section class="calculator-panel calculator-inputs">
+                    <div class="calculator-panel-heading">
+                        <h3 id="calculator-params-title">Параметры сделки</h3>
+                        <label class="calculator-autodirection">
+                            <input type="checkbox" id="calculatorAutoDirection" checked>
+                            <span id="calculator-auto-label">Авто-направление</span>
+                        </label>
+                    </div>
+
+                    <div class="calculator-direction">
+                        <button type="button" id="calculatorLong" class="calculator-direction-btn active-long" onclick="setCalculatorDirection('long')">
+                            <span>↑</span> <span id="calculator-long-label">LONG (Покупка)</span>
+                        </button>
+                        <button type="button" id="calculatorShort" class="calculator-direction-btn" onclick="setCalculatorDirection('short')">
+                            <span>↓</span> <span id="calculator-short-label">SHORT (Продажа)</span>
+                        </button>
+                    </div>
+
+                    <label class="calculator-field">
+                        <span><span id="calculator-deposit-label">Депозит (Баланс)</span><b>USDT</b></span>
+                        <div class="calculator-input-wrap"><input type="number" id="calculatorDeposit" value="1000" min="0" step="any" oninput="calculateCalculator()"><em>USDT</em></div>
+                    </label>
+
+                    <div class="calculator-two-cols">
+                        <label class="calculator-field">
+                            <span id="calculator-entry-label">Цена входа</span>
+                            <div class="calculator-input-wrap"><input type="number" id="calculatorEntry" value="100" min="0" step="any" oninput="onCalculatorPriceInput()"><em>USDT</em></div>
+                        </label>
+                        <label class="calculator-field">
+                            <span><span id="calculator-stop-label">Цена стоп-лосса</span><b id="calculatorStopBadge">-2.00%</b></span>
+                            <div class="calculator-input-wrap stop-input"><input type="number" id="calculatorStop" value="98" min="0" step="any" oninput="onCalculatorPriceInput()"><em>USDT</em></div>
+                        </label>
+                    </div>
+
+                    <div id="calculatorPriceError" class="calculator-error" hidden></div>
+
+                    <div class="calculator-leverage">
+                        <div class="calculator-leverage-heading">
+                            <span id="calculator-leverage-label">Кредитное плечо</span>
+                            <div><input type="number" id="calculatorLeverage" value="5" min="1" max="125" step="1" oninput="syncCalculatorLeverageInput()"> <b>x</b></div>
+                        </div>
+                        <input type="range" id="calculatorLeverageSlider" min="1" max="100" value="5" oninput="syncCalculatorLeverageSlider()">
+                        <div class="calculator-presets" data-kind="leverage">
+                            <button type="button" onclick="setCalculatorLeverage(1)">1x</button>
+                            <button type="button" onclick="setCalculatorLeverage(5)">5x</button>
+                            <button type="button" onclick="setCalculatorLeverage(10)">10x</button>
+                            <button type="button" onclick="setCalculatorLeverage(20)">20x</button>
+                            <button type="button" onclick="setCalculatorLeverage(50)">50x</button>
+                        </div>
+                    </div>
+
+                    <label class="calculator-field">
+                        <span><span id="calculator-risk-label">Риск на сделку (% от депозита)</span><b id="calculatorRiskPreview">= 20.00 USDT</b></span>
+                        <div class="calculator-risk-row">
+                            <div class="calculator-input-wrap risk-input"><input type="number" id="calculatorRisk" value="2" min="0.01" max="100" step="0.1" oninput="calculateCalculator()"><em>%</em></div>
+                            <div class="calculator-presets" data-kind="risk">
+                                <button type="button" onclick="setCalculatorRisk(0.5)">0.5%</button>
+                                <button type="button" onclick="setCalculatorRisk(1)">1%</button>
+                                <button type="button" onclick="setCalculatorRisk(2)">2%</button>
+                                <button type="button" onclick="setCalculatorRisk(3)">3%</button>
+                                <button type="button" onclick="setCalculatorRisk(5)">5%</button>
+                            </div>
+                        </div>
+                    </label>
+
+                    <label class="calculator-field">
+                        <span><span id="calculator-rr-label">Соотношение убыток / прибыль (R:R)</span><b id="calculatorRRBadge">1 : 3</b></span>
+                        <div class="calculator-risk-row">
+                            <div class="calculator-input-wrap rr-input"><input type="number" id="calculatorRR" value="3" min="0.1" step="0.1" oninput="calculateCalculator()"><em>R</em></div>
+                            <div class="calculator-presets" data-kind="rr">
+                                <button type="button" onclick="setCalculatorRR(2)">1:2</button>
+                                <button type="button" onclick="setCalculatorRR(3)">1:3</button>
+                                <button type="button" onclick="setCalculatorRR(4)">1:4</button>
+                                <button type="button" onclick="setCalculatorRR(5)">1:5</button>
+                            </div>
+                        </div>
+                    </label>
+
+                    <div class="calculator-fees">
+                        <div class="calculator-fees-heading">
+                            <span id="calculator-fees-label">Комиссии Binance Futures</span>
+                            <button type="button" onclick="setCalculatorFees('maker')">0.02% / 0.05%</button>
+                        </div>
+                        <div class="calculator-two-cols">
+                            <label class="calculator-field"><span id="calculator-openfee-label">Вход</span><div class="calculator-input-wrap"><input type="number" id="calculatorFeeOpen" value="0.02" min="0" step="0.005" oninput="calculateCalculator()"><em>%</em></div></label>
+                            <label class="calculator-field"><span id="calculator-closefee-label">Выход</span><div class="calculator-input-wrap"><input type="number" id="calculatorFeeClose" value="0.05" min="0" step="0.005" oninput="calculateCalculator()"><em>%</em></div></label>
+                        </div>
+                    </div>
+                </section>
+
+                <section class="calculator-results">
+                    <div id="calculatorMarginWarning" class="calculator-margin-warning" hidden></div>
+
+                    <div class="calculator-position-card">
+                        <div class="calculator-position-heading">
+                            <span id="calculator-position-label">Объем позиции (Сумма сделки)</span>
+                            <b id="calculatorDirectionBadge">LONG • 5x</b>
+                        </div>
+                        <div class="calculator-position-values">
+                            <div><strong id="calculatorPositionUsdt">966.65</strong><em>USDT</em><span><span id="calculator-coins-label">Объем в монетах:</span> <b id="calculatorPositionCoins">9.6665</b></span></div>
+                            <div><span id="calculator-margin-label">Собственные средства (Маржа)</span><strong id="calculatorMarginUsdt">193.33 USDT</strong></div>
+                        </div>
+                        <div class="calculator-order-scale">
+                            <div><span id="calculator-order-label">Доля от максимального ордера</span><b id="calculatorOrderPercent">19.3%</b></div>
+                            <div class="calculator-order-track"><i id="calculatorOrderFill"></i></div>
+                            <div class="calculator-order-marks"><span>0%</span><span>25%</span><span>50%</span><span>75%</span><span>100%</span></div>
+                        </div>
+                    </div>
+
+                    <div class="calculator-tp-sl">
+                        <article class="calculator-target-card profit-card">
+                            <h4 id="calculator-tp-title">Тейк-Профит</h4>
+                            <b id="calculatorTpMove">+6.00%</b>
+                            <span id="calculator-tp-price-label">Цена тейк-профита</span>
+                            <strong id="calculatorTpPrice">106.00 <em>USDT</em></strong>
+                            <div><span id="calculator-tp-net-label">Чистая прибыль</span><b id="calculatorTpNet">+57.29 USDT</b></div>
+                        </article>
+                        <article class="calculator-target-card loss-card">
+                            <h4 id="calculator-sl-title">Стоп-Лосс</h4>
+                            <b id="calculatorSlMove">-2.00%</b>
+                            <span id="calculator-sl-price-label">Цена стоп-лосса</span>
+                            <strong id="calculatorSlPrice">98.00 <em>USDT</em></strong>
+                            <div><span id="calculator-sl-net-label">Итоговый убыток</span><b id="calculatorSlNet">-20.00 USDT</b></div>
+                        </article>
+                    </div>
+
+                    <div class="calculator-visual">
+                        <div class="calculator-visual-heading"><span id="calculator-visual-label">Визуализация уровней и R:R</span><b id="calculatorRealRR">1 : 2.86</b></div>
+                        <div id="calculatorVisualBar" class="calculator-visual-bar"></div>
+                        <div class="calculator-levels">
+                            <span id="calculatorScaleLeft"><small>STOP-LOSS</small><b>98.00</b></span>
+                            <span><small id="calculator-entry-point-label">ТОЧКА ВХОДА</small><b id="calculatorScaleEntry">100.00</b></span>
+                            <span id="calculatorScaleRight"><small>TAKE-PROFIT</small><b>106.00</b></span>
+                        </div>
+                        <button type="button" id="calculatorCopy" class="calculator-copy" onclick="copyCalculatorSummary()">Скопировать параметры сделки</button>
+                    </div>
+                </section>
+            </div>
+        </div>
+        <div class="calculator-actions">
+            <button id="calculatorInfo" class="calculator-info-btn" type="button"
+                aria-label="Объяснение работы калькулятора" aria-haspopup="dialog"
+                onclick="toggleCalculatorInfo(true)">i</button>
+            <button id="calculator-back" class="back-btn" type="button"
+                onclick="showPage('home')">НА ГЛАВНУЮ</button>
+        </div>
+    </div>
+
+    <div id="calculator-info-modal" class="calculator-info-modal" role="dialog" aria-modal="true"
+        onclick="if(event.target === this) toggleCalculatorInfo(false)"
+        aria-hidden="true" aria-labelledby="calculator-info-title">
+        <div class="calculator-info-dialog">
+            <button id="calculator-info-close-top" class="calculator-info-close-top" type="button"
+                aria-label="Закрыть" onclick="toggleCalculatorInfo(false)">✕</button>
+            <h3 id="calculator-info-title">Как работает калькулятор</h3>
+            <div id="calculator-info-content" class="calculator-info-content"></div>
+            <button id="calculator-info-close" class="calculator-info-close" type="button"
+                onclick="toggleCalculatorInfo(false)">Понятно</button>
+        </div>
     </div>
 
     <!-- About Page -->
