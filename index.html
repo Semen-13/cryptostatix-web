@@ -52,6 +52,29 @@
             }
         })();
     </script>
+<script>
+  (function () {
+    const params = new URLSearchParams(window.location.search);
+    const rawLang = (params.get('lang') || '').toLowerCase();
+    const mapToCode = {
+      en: 'ENG',
+      eng: 'ENG',
+      ru: 'RUS',
+      rus: 'RUS',
+      uk: 'UKR',
+      ua: 'UKR',
+      ukr: 'UKR'
+    };
+
+    if (mapToCode[rawLang]) {
+      const code = mapToCode[rawLang];
+      document.documentElement.lang = code === 'UKR' ? 'uk' : (code === 'ENG' ? 'en' : 'ru');
+      try {
+        localStorage.setItem('selectedLanguage', code);
+      } catch (e) {}
+    }
+  })();
+</script>
 
 </head>
 
