@@ -50,6 +50,98 @@ async function updatePrices() {
 setInterval(updatePrices, 60000);
 updatePrices();
 
+let latestMarketDriversArticle = null;
+
+const marketDriversMessages = {
+  ENG: {
+    loading: 'Loading the latest market drivers analysis...',
+    unavailable: 'No market drivers article is available yet.',
+    error: 'Unable to load the market drivers article.',
+    updated: 'Updated'
+  },
+  RUS: {
+    loading: 'Загрузка последнего анализа драйверов крипторынка...',
+    unavailable: 'Статья о драйверах крипторынка пока недоступна.',
+    error: 'Не удалось загрузить статью о драйверах крипторынка.',
+    updated: 'Обновлено'
+  },
+  UKR: {
+    loading: 'Завантаження останнього аналізу драйверів крипторинку...',
+    unavailable: 'Стаття про драйвери крипторинку поки недоступна.',
+    error: 'Не вдалося завантажити статтю про драйвери крипторинку.',
+    updated: 'Оновлено'
+  }
+};
+
+function renderMarketDriversArticle(languageCode = localStorage.getItem('selectedLanguage') || 'RUS') {
+  const container = document.getElementById('market-drivers-article-container');
+  if (!container || !latestMarketDriversArticle) return;
+
+  const selectedLanguage = languageCode;
+  const language = { ENG: 'en', RUS: 'ru', UKR: 'ua' }[selectedLanguage] || 'en';
+  const translation = latestMarketDriversArticle.translations?.[language]
+    || latestMarketDriversArticle.translations?.en;
+
+  if (!translation?.content) {
+    container.textContent = marketDriversMessages[selectedLanguage]?.unavailable
+      || marketDriversMessages.ENG.unavailable;
+    return;
+  }
+
+  const title = document.createElement('h3');
+  title.textContent = translation.title || latestMarketDriversArticle.name || '';
+  const metadata = document.createElement('p');
+  metadata.className = 'market-drivers-meta';
+  const date = latestMarketDriversArticle.observationDate;
+  const updatedAt = latestMarketDriversArticle.timestamp
+    ? new Date(latestMarketDriversArticle.timestamp).toLocaleString()
+    : '';
+  metadata.textContent = [
+    latestMarketDriversArticle.code,
+    date,
+    updatedAt ? `${marketDriversMessages[selectedLanguage]?.updated || marketDriversMessages.ENG.updated}: ${updatedAt}` : ''
+  ].filter(Boolean).join(' · ');
+
+  container.replaceChildren(title, metadata);
+  const content = document.createElement('div');
+  content.className = 'market-drivers-article';
+  content.innerHTML = translation.content;
+  container.append(content);
+}
+
+window.renderMarketDriversArticle = renderMarketDriversArticle;
+window.loadMarketDrivers = async function loadMarketDrivers() {
+  const container = document.getElementById('market-drivers-article-container');
+  if (!container) return;
+
+  const selectedLanguage = localStorage.getItem('selectedLanguage') || 'RUS';
+  const messages = marketDriversMessages[selectedLanguage] || marketDriversMessages.ENG;
+  container.textContent = messages.loading;
+
+  try {
+    const endpoint = window.location.hostname === 'localhost'
+      ? 'http://localhost:5174/.netlify/functions/market-drivers-latest'
+      : '/.netlify/functions/market-drivers-latest';
+    const response = await fetch(endpoint, { cache: 'no-store' });
+    const data = await response.json();
+
+    if (response.status === 404) {
+      latestMarketDriversArticle = null;
+      container.textContent = messages.unavailable;
+      return;
+    }
+    if (!response.ok || !data.success || !data.article) {
+      throw new Error(data.error || `Server ${response.status}`);
+    }
+
+    latestMarketDriversArticle = data.article;
+    renderMarketDriversArticle();
+  } catch (error) {
+    console.error('Market drivers article error:', error);
+    container.textContent = `${messages.error} ${error.message}`;
+  }
+};
+
 /** * 3. КОНФИГУРАЦИЯ АНАЛИТИКИ
  */
 const terminologyTopics = [
@@ -5323,6 +5415,8 @@ window.selectLanguage = function (langCode) {
       navTopicDay: 'Topic of the Day',
       navWeeklyHeadliners: 'Weekly Headliners',
       navNewCryptoFaces: 'New Faces of the Crypto Market',
+      navMarketDrivers: 'Crypto Market Drivers',
+      marketDriversBack: 'TO HOME',
       marketPulseSubtitle: 'Analytics and data processing: Swappy AI Assistant',
       navCheatSheet: 'Cheat Sheet',
       navScreeners: 'Screeners',
@@ -5434,6 +5528,8 @@ window.selectLanguage = function (langCode) {
       navTopicDay: 'Тема дня',
       navWeeklyHeadliners: 'Хедлайнеры недели',
       navNewCryptoFaces: 'Новые лица крипторынка',
+      navMarketDrivers: 'Драйверы крипторынка',
+      marketDriversBack: 'НА ГЛАВНУЮ',
       marketPulseSubtitle: 'Аналитика и обработка данных: Swappy AI Assistant',
       navCheatSheet: 'Шпаргалка',
       navScreeners: 'Скринеры',
@@ -5543,6 +5639,8 @@ window.selectLanguage = function (langCode) {
       navTopicDay: 'Тема дня',
       navWeeklyHeadliners: 'Хедлайнери тижня',
       navNewCryptoFaces: 'Нові обличчя крипторинку',
+      navMarketDrivers: 'Драйвери крипторинку',
+      marketDriversBack: 'НА ГОЛОВНУ',
       marketPulseSubtitle: 'Аналітика та обробка даних: Swappy AI Assistant',
       navCheatSheet: 'Шпаргалка',
       navScreeners: 'Скрінери',
@@ -5657,6 +5755,7 @@ window.selectLanguage = function (langCode) {
   const navTopicDay = document.getElementById('nav-topic-day');
   const navWeeklyHeadliners = document.getElementById('nav-weekly-headliners');
   const navNewCryptoFaces = document.getElementById('nav-new-crypto-faces');
+  const navMarketDrivers = document.getElementById('nav-market-drivers');
   const navCheatSheet = document.getElementById('nav-cheatsheet');
   const navScreeners = document.getElementById('nav-screeners');
   const navCalculator = document.getElementById('nav-calculator');
@@ -5667,6 +5766,7 @@ window.selectLanguage = function (langCode) {
   if (navTopicDay) navTopicDay.textContent = current.navTopicDay;
   if (navWeeklyHeadliners) navWeeklyHeadliners.textContent = current.navWeeklyHeadliners;
   if (navNewCryptoFaces) navNewCryptoFaces.textContent = current.navNewCryptoFaces;
+  if (navMarketDrivers) navMarketDrivers.textContent = current.navMarketDrivers;
   if (navCheatSheet) navCheatSheet.textContent = current.navCheatSheet;
   if (navScreeners) navScreeners.textContent = current.navScreeners;
   if (navCalculator) navCalculator.textContent = current.navCalculator;
@@ -5683,6 +5783,10 @@ window.selectLanguage = function (langCode) {
   if (weeklyHeadlinersTitle) weeklyHeadlinersTitle.textContent = current.navWeeklyHeadliners;
   const newCryptoFacesTitle = document.getElementById('new-crypto-faces-title');
   if (newCryptoFacesTitle) newCryptoFacesTitle.textContent = current.navNewCryptoFaces;
+  const marketDriversTitle = document.getElementById('market-drivers-title');
+  if (marketDriversTitle) marketDriversTitle.textContent = current.navMarketDrivers;
+  const marketDriversBack = document.getElementById('market-drivers-back');
+  if (marketDriversBack) marketDriversBack.textContent = current.marketDriversBack;
   const calculatorTitle = document.getElementById('calculator-title');
   if (calculatorTitle) calculatorTitle.textContent = current.navCalculator;
   const cheatsheetTitle = document.getElementById('cheatsheet-title-text');
@@ -5723,6 +5827,9 @@ window.selectLanguage = function (langCode) {
   document.querySelectorAll('.market-pulse-subtitle').forEach((subtitle) => {
     subtitle.textContent = current.marketPulseSubtitle;
   });
+  if (typeof window.renderMarketDriversArticle === 'function') {
+    window.renderMarketDriversArticle(langCode);
+  }
   const screenersTitle = document.querySelector('#screeners h2');
   if (screenersTitle) screenersTitle.textContent = current.navScreeners;
 

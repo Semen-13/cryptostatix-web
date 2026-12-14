@@ -23,6 +23,7 @@ I've successfully created the **CryptoStatix** landing page. It is a high-perfor
 -   `src/style.css`: Premium styling system and animations.
 - `data/weekly_headliners.txt`: Manually maintained plain-text content for the Weekly Headliners page. Replace its contents and redeploy to publish updates.
 - `netlify/functions/weekly-headliners.js`: Serves the Weekly Headliners text to the site.
+- `netlify/functions/market-drivers-latest.js`: Reads the latest multilingual market-drivers article from the `market-drivers` Netlify Blobs store (`latest` key).
 -   `public/bg.jpg`: Your custom background image.
 
 ---

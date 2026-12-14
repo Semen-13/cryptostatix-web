@@ -30,12 +30,13 @@ html {
   color: var(--text-main);
   overflow: hidden;
 }
-
 /* Home Section */
 #home {
   height: 100vh;
   width: 100vw;
-  background: linear-gradient(135deg, rgba(0, 0, 0, 0.8) 0%, rgba(0, 0, 0, 0.4) 100%),
+  background:
+    linear-gradient(to bottom, rgba(3, 10, 15, 0.96) 0%, rgba(3, 10, 15, 0.88) 95px, rgba(3, 10, 15, 0.25) 155px, rgba(3, 10, 15, 0) 220px),
+    linear-gradient(135deg, rgba(0, 0, 0, 0.78) 0%, rgba(0, 0, 0, 0.4) 100%),
     url('/bg.jpg') no-repeat center center fixed;
   background-size: cover;
   position: relative;
@@ -312,10 +313,15 @@ h1 {
   height: 36px;
   border: 1px solid var(--glass-border);
   border-radius: 50%;
-  background: rgba(255, 255, 255, 0.04);
-  color: inherit;
+  background: rgba(0, 255, 136, 0.12);
+  box-shadow: inset 0 0 10px rgba(0, 255, 136, 0.08),
+    0 3px 10px rgba(0, 0, 0, 0.28);
+  color: var(--accent);
+  border-color: var(--accent);
+  text-shadow: 0 0 12px var(--accent-glow);
   text-decoration: none;
-  transition: color 0.25s ease, border-color 0.25s ease, text-shadow 0.25s ease;
+  transition: color 0.25s ease, border-color 0.25s ease,
+    text-shadow 0.25s ease, transform 0.25s ease;
 }
 
 .footer-social svg {
@@ -330,6 +336,7 @@ h1 {
   color: var(--accent);
   border-color: var(--accent);
   text-shadow: 0 0 12px var(--accent-glow);
+  transform: scale(1.12);
   outline: none;
 }
 
@@ -1010,6 +1017,11 @@ h1 {
 }
 
 #new-crypto-faces {
+  align-items: stretch;
+  padding: 100px 16px 16px;
+}
+
+#market-drivers {
   align-items: stretch;
   padding: 100px 16px 16px;
 }
