@@ -5,6 +5,30 @@ import { submitToGoogleIndex } from '../../src/utils/indexer.js';
 const sleep = (ms) => new Promise((resolve) => setTimeout(resolve, ms));
 const trendStoreName = 'trending-topics';
 const marketDataMaxAgeMs = 2 * 60 * 60 * 1000;
+const MIN_ARTICLE_TEXT_LENGTH = 2400;
+const TARGET_ARTICLE_TEXT_LENGTH = 2500;
+const MAX_ARTICLE_RETRIES = 3;
+const TRANSLATION_ATTEMPTS = 5;
+const RETRY_DELAYS_MS = [2000, 5000, 10000];
+
+function getRetryDelayMs(failedAttempt) {
+  return RETRY_DELAYS_MS[Math.min(failedAttempt - 1, RETRY_DELAYS_MS.length - 1)];
+}
+
+function getVisibleTextLength(html = '') {
+  return decodeHtmlEntities(
+    String(html)
+      .replace(/<style[\s\S]*?<\/style>/gi, '')
+      .replace(/<script[\s\S]*?<\/script>/gi, '')
+      .replace(/<[^>]*>/g, ' ')
+      .replace(/\s+/g, ' ')
+      .trim()
+  ).length;
+}
+
+function isArticleAcceptable(html, finishReason) {
+  return finishReason !== 'length' && getVisibleTextLength(html) >= MIN_ARTICLE_TEXT_LENGTH;
+}
 
 export function normalizeOhlcCandles(rawCandles) {
   if (!Array.isArray(rawCandles)) {
@@ -186,6 +210,7 @@ async function saveTopic(topic, store) {
 async function saveNoTopicNotice(store, ticker = null, priceChange = null) {
   const currentDate = new Date().toISOString().split('T')[0];
   const topic = {
+    status: 'unavailable',
     ticker,
     price_change: priceChange,
     date: currentDate,
@@ -289,6 +314,70 @@ async function sendEnglishTrendToTelegram(htmlContent, ticker, priceChange) {
     console.error("Ошибка соединения с Telegram:", err.response?.data || err.message);
   }
 }
+
+async function translateTopicArticle(englishContent, targetLanguage) {
+  const systemPrompt = `You are a professional crypto translator. Translate the provided English topic article into professional ${targetLanguage}. Preserve all facts, HTML tags, numbers, prices, percentages, tickers, and market details exactly. Output ONLY the translated HTML. Do not include markdown, introductions, analysis, or thinking. Complete the entire translation without cutting it off.`;
+
+  for (let attempt = 1; attempt <= TRANSLATION_ATTEMPTS; attempt++) {
+    try {
+      console.log(`Попытка перевода на ${targetLanguage} (${attempt}/${TRANSLATION_ATTEMPTS})...`);
+      const response = await axios.post(
+        'https://openrouter.ai/api/v1/chat/completions',
+        {
+          model: 'openrouter/free',
+          messages: [
+            { role: 'system', content: systemPrompt },
+            { role: 'user', content: englishContent }
+          ],
+          temperature: 0.2,
+          max_tokens: 8000,
+          reasoning: { effort: 'none' }
+        },
+        {
+          headers: {
+            Authorization: `Bearer ${process.env.OPENROUTER_API_KEY}`,
+            'Content-Type': 'application/json',
+            'HTTP-Referer': 'http://localhost:8888',
+            'X-Title': 'CryptoStatix PRO'
+          }
+        }
+      );
+
+      const choice = response.data?.choices?.[0];
+      const translatedContent = (choice?.message?.content || choice?.text || '')
+        .replace(/<think>[\s\S]*?<\/think>/gi, '')
+        .replace(/```html/gi, '')
+        .replace(/```/g, '')
+        .trim();
+      const endsWithHtmlTag = /<\/(p|ul|ol|li|div|h[3-6])>$/i.test(translatedContent);
+      const hasModelArtifacts = /Analyze the Request|\*Sentence|\*Draft:/i.test(translatedContent);
+
+      if (
+        translatedContent.length >= 100
+        && choice?.finish_reason !== 'length'
+        && endsWithHtmlTag
+        && !hasModelArtifacts
+      ) {
+        console.log(`Перевод на ${targetLanguage} готов.`);
+        return translatedContent;
+      }
+
+      console.warn(`Перевод на ${targetLanguage} не прошёл проверку (попытка ${attempt}/${TRANSLATION_ATTEMPTS}).`);
+    } catch (error) {
+      console.warn(`Ошибка перевода на ${targetLanguage} (${attempt}/${TRANSLATION_ATTEMPTS}):`, error.response?.data || error.message);
+    }
+
+    if (attempt < TRANSLATION_ATTEMPTS) {
+      const delay = getRetryDelayMs(attempt);
+      console.log(`Повтор перевода на ${targetLanguage} через ${delay / 1000} сек.`);
+      await sleep(delay);
+    }
+  }
+
+  console.error(`Перевод на ${targetLanguage} недоступен после ${TRANSLATION_ATTEMPTS} попыток.`);
+  return null;
+}
+
 async function runGeneration(store = getTrendStore()) {
   try {
     console.log('🚀 Запуск автопилота: Топ тема дня...');
@@ -344,7 +433,7 @@ async function runGeneration(store = getTrendStore()) {
     console.log(`Шаг 2: Генерация обзора ${selectedTicker} по актуальным рыночным данным...`);
 
     const englishPrompt = `
-Write a detailed, analytical cryptocurrency market review focused on the trending asset ${selectedCoin.name} (${selectedTicker}).
+Write a detailed, analytical cryptocurrency market review of about ${TARGET_ARTICLE_TEXT_LENGTH} visible characters, excluding HTML tags, focused on the trending asset ${selectedCoin.name} (${selectedTicker}). The final article must contain at least ${MIN_ARTICLE_TEXT_LENGTH} visible characters.
 Use only the verified market data below. The data was fetched at ${marketData.fetchedAt} from ${marketData.source}:
 ${JSON.stringify(marketData, null, 2)}
 
@@ -360,8 +449,8 @@ Output ONLY raw HTML content without markdown formatting blocks like \`\`\`html.
 
     let englishContent = "";
     let englishGenerationError;
-    let emptyEnglishResponseReceived = false;
-    for (let attempt = 1; attempt <= 3; attempt++) {
+    const totalEnglishAttempts = MAX_ARTICLE_RETRIES + 1;
+    for (let attempt = 1; attempt <= totalEnglishAttempts; attempt++) {
       try {
         const responseEn = await axios.post(
           "https://openrouter.ai/api/v1/chat/completions",
@@ -385,32 +474,41 @@ Output ONLY raw HTML content without markdown formatting blocks like \`\`\`html.
         );
 
         const choice = responseEn.data?.choices?.[0];
-        englishContent = choice?.message?.content || choice?.text || "";
-        englishContent = englishContent.replace(/```html/g, "").replace(/```/g, "").trim();
+        const generatedContent = (choice?.message?.content || choice?.text || "")
+          .replace(/<think>[\s\S]*?<\/think>/gi, "")
+          .replace(/```html/g, "")
+          .replace(/```/g, "")
+          .trim();
+        const visibleLength = getVisibleTextLength(generatedContent);
 
-        if (englishContent) break;
+        if (!isArticleAcceptable(generatedContent, choice?.finish_reason)) {
+          const reason = choice?.finish_reason === 'length'
+            ? 'The generated article was cut off by the output token limit'
+            : `Generated article is too short (${visibleLength}/${MIN_ARTICLE_TEXT_LENGTH} visible characters)`;
+          throw new Error(reason);
+        }
 
-        emptyEnglishResponseReceived = true;
-        console.warn(`Получен пустой ответ при генерации английской версии (${attempt}/3).`);
+        englishContent = generatedContent;
+        console.log(`Английская версия прошла проверку длины: ${visibleLength} символов.`);
       } catch (generationError) {
         englishGenerationError = generationError;
-        console.warn(`Ошибка при генерации английской версии (${attempt}/3):`, generationError.response?.data || generationError.message);
+        console.warn(`Английская версия не прошла проверку (${attempt}/${totalEnglishAttempts}):`, generationError.response?.data || generationError.message);
       }
 
-      if (attempt < 3) await sleep(3000);
+      if (englishContent) break;
+      if (attempt < totalEnglishAttempts) {
+        const delay = getRetryDelayMs(attempt);
+        console.log(`Повторная генерация через ${delay / 1000} сек.`);
+        await sleep(delay);
+      }
     }
 
     if (!englishContent) {
-      console.warn(
-        emptyEnglishResponseReceived
-          ? "После трех пустых ответов публикуем уведомление об отсутствии темы дня."
-          : "Не удалось получить ответ от OpenRouter; публикуем уведомление об отсутствии темы дня.",
-        englishGenerationError?.message || ""
-      );
+      console.warn("После исчерпания попыток публикуем уведомление об отсутствии темы дня.", englishGenerationError?.message || "");
       return saveNoTopicNotice(store, selectedTicker, priceChange);
     }
-    console.log("Английская версия успешно подготовлена. Длина:", englishContent.length);
-await sendEnglishTrendToTelegram(englishContent, selectedTicker, priceChange);
+    console.log("Английская версия успешно подготовлена. Длина текста:", getVisibleTextLength(englishContent));
+    await sendEnglishTrendToTelegram(englishContent, selectedTicker, priceChange);
     // ==========================================
     // ШАГ 3: ПЕРЕВОД НА РУССКИЙ (5 попыток)
     // ==========================================
@@ -420,7 +518,7 @@ await sendEnglishTrendToTelegram(englishContent, selectedTicker, priceChange);
     let russianContent = "";
     let successRu = false;
 
-    for (let i = 1; i <= 5; i++) {
+    for (let i = 1; i <= TRANSLATION_ATTEMPTS; i++) {
       try {
         console.log(`Попытка перевода на русский (${i}/5)...`);
         const responseRu = await axios.post(
@@ -435,7 +533,8 @@ await sendEnglishTrendToTelegram(englishContent, selectedTicker, priceChange);
               { role: "user", content: englishContent }
             ],
             temperature: 0.2,
-            max_tokens: 4000
+            max_tokens: 8000,
+            reasoning: { effort: 'none' }
           },
           {
             headers: {
@@ -465,16 +564,16 @@ await sendEnglishTrendToTelegram(englishContent, selectedTicker, priceChange);
           break;
         }
         console.warn(`Повтор перевода (finish_reason: ${finishReason})...`);
-        await sleep(3000);
+        if (i < TRANSLATION_ATTEMPTS) await sleep(getRetryDelayMs(i));
       } catch (err) {
         console.warn(`Попытка перевода на русский (${i}/5) не удалась:`, err.response?.data || err.message);
-        await sleep(3000);
+        if (i < TRANSLATION_ATTEMPTS) await sleep(getRetryDelayMs(i));
       }
     }
 
     if (!successRu) {
-      console.warn("Не удалось подготовить русский перевод; публикуем уведомление об отсутствии темы дня.");
-      return saveNoTopicNotice(store, selectedTicker, priceChange);
+      russianContent = null;
+      console.warn("Не удалось подготовить русский перевод; статья будет опубликована с уведомлением о недоступном переводе.");
     }
     console.log("Русская версия успешно переведена!");
 // ==========================================
@@ -486,7 +585,7 @@ await sendEnglishTrendToTelegram(englishContent, selectedTicker, priceChange);
     let ukrainianContent = "";
     let successUa = false;
 
-    for (let i = 1; i <= 5; i++) {
+    for (let i = 1; i <= TRANSLATION_ATTEMPTS; i++) {
       try {
         console.log(`Попытка перевода на украинский (${i}/5)...`);
         const responseUa = await axios.post(
@@ -501,7 +600,8 @@ await sendEnglishTrendToTelegram(englishContent, selectedTicker, priceChange);
               { role: "user", content: englishContent }
             ],
             temperature: 0.2,
-            max_tokens: 4000
+            max_tokens: 8000,
+            reasoning: { effort: 'none' }
           },
           {
             headers: {
@@ -531,25 +631,23 @@ await sendEnglishTrendToTelegram(englishContent, selectedTicker, priceChange);
           break;
         }
         console.warn(`Повтор перевода (finish_reason: ${finishReason})...`);
-        await sleep(3000);
+        if (i < TRANSLATION_ATTEMPTS) await sleep(getRetryDelayMs(i));
       } catch (err) {
         console.warn(`Попытка ${i} не удалась:`, err.message);
-        await sleep(3000);
+        if (i < TRANSLATION_ATTEMPTS) await sleep(getRetryDelayMs(i));
       }
     }
 
-    // БЕЗОПАСНЫЙ ФОЛБЭК: Если перевести так и не удалось, берем английскую версию
     if (!successUa || !ukrainianContent) {
-      console.warn("⚠️ Не удалось перевести на украинский язык после 5 попыток. Используем английскую версию как фолбэк.");
-      ukrainianContent = englishContent;
-    } else {
-      console.log("Украинская версия успешно переведена!");
+      ukrainianContent = null;
+      console.warn("Не удалось подготовить украинский перевод; статья будет опубликована с уведомлением о недоступном переводе.");
     }
     // ==========================================
     // ШАГ 5: СОХРАНЕНИЕ В NETLIFY BLOBS (стор "trending-topics")
     // ==========================================
     const currentDate = new Date().toISOString().split('T')[0];
     const finalPayload = {
+      status: 'published',
       ticker: selectedTicker,
       price_change: priceChange,
       market_data: marketData,
@@ -571,6 +669,10 @@ await sendEnglishTrendToTelegram(englishContent, selectedTicker, priceChange);
           meta_description: `Огляд причин руху ${selectedTicker}. ШІ Swappy проаналізував обсяги, RSI сигнали та тренди на CryptoStatix PRO.`,
           content: ukrainianContent
         }
+      },
+      translationStatus: {
+        ru: russianContent ? 'available' : 'unavailable',
+        ua: ukrainianContent ? 'available' : 'unavailable'
       }
     };
 

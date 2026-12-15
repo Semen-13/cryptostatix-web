@@ -10,6 +10,59 @@ const MACRO_DRIVERS = [
   { code: 'US_PCE', name: 'US PCE Price Index', seriesId: 'PCEPI' },
   { code: 'US_FED_RATE', name: 'Federal Funds Effective Rate', seriesId: 'FEDFUNDS' }
 ];
+const MIN_ARTICLE_TEXT_LENGTH = 2400;
+const TARGET_ARTICLE_TEXT_LENGTH = 2500;
+const MAX_ARTICLE_RETRIES = 3;
+const TRANSLATION_ATTEMPTS = 5;
+const RETRY_DELAYS_MS = [2000, 5000, 10000];
+
+function getRetryDelayMs(failedAttempt) {
+  return RETRY_DELAYS_MS[Math.min(failedAttempt - 1, RETRY_DELAYS_MS.length - 1)];
+}
+
+function formatUtcDateTime(value) {
+  if (!value) return '';
+  const date = new Date(value);
+  if (Number.isNaN(date.getTime())) return String(value);
+
+  const pad = (num) => String(num).padStart(2, '0');
+  const day = pad(date.getUTCDate());
+  const month = pad(date.getUTCMonth() + 1);
+  const year = date.getUTCFullYear();
+  const hours = pad(date.getUTCHours());
+  const minutes = pad(date.getUTCMinutes());
+
+  return `${day}.${month}.${year}, ${hours}:${minutes} (UTC)`;
+}
+
+function formatObservationDate(value) {
+  if (!value) return '';
+  const match = /^(\d{4})-(\d{2})-(\d{2})$/.exec(String(value));
+  if (!match) return String(value);
+  return `${match[3]}.${match[2]}.${match[1]}`;
+}
+
+function stripRawIsoTimestamps(html = '') {
+  let formatted = String(html).replace(
+    /\b\d{4}-\d{2}-\d{2}T\d{2}:\d{2}:\d{2}(?:\.\d+)?(?:Z|[+-]\d{2}:?\d{2})\b/g,
+    (match) => formatUtcDateTime(match)
+  );
+  return formatted.replace(
+    /\b\d{4}-\d{2}-\d{2}\b/g,
+    (match) => formatObservationDate(match)
+  );
+}
+
+function getVisibleTextLength(html = '') {
+  return decodeHtmlEntities(
+    String(html)
+      .replace(/<style[\s\S]*?<\/style>/gi, '')
+      .replace(/<script[\s\S]*?<\/script>/gi, '')
+      .replace(/<[^>]*>/g, ' ')
+      .replace(/\s+/g, ' ')
+      .trim()
+  ).length;
+}
 
 function getDriversStore(required = false) {
   const siteID = process.env.NETLIFY_SITE_ID;
@@ -175,12 +228,14 @@ async function generateEnglishDriverArticle(verifiedData, cryptoContext) {
     throw new Error('OPENROUTER_API_KEY is missing');
   }
 
+  const fetchedAtUtcFormatted = formatUtcDateTime(verifiedData.updatedAt);
+
   const factSheet = {
     indicatorName: verifiedData.name,
     indicatorCode: verifiedData.code,
     seriesId: verifiedData.seriesId,
-    observationDate: verifiedData.observationDate,
-    fetchedAtUtc: verifiedData.updatedAt,
+    observationDate: formatObservationDate(verifiedData.observationDate),
+    fetchedAtUtc: fetchedAtUtcFormatted,
     actualValue: verifiedData.value,
     previousValue: verifiedData.previous,
     changeAbsolute: verifiedData.changeAbs,
@@ -189,7 +244,7 @@ async function generateEnglishDriverArticle(verifiedData, cryptoContext) {
   };
 
   const englishPrompt = `
-Write a concise, authoritative cryptocurrency market analysis article triggered by a new US macroeconomic release: ${verifiedData.name} (${verifiedData.code}).
+Write an authoritative cryptocurrency market analysis article of about ${TARGET_ARTICLE_TEXT_LENGTH} visible characters, excluding HTML tags, triggered by a new US macroeconomic release: ${verifiedData.name} (${verifiedData.code}). The final article must contain at least ${MIN_ARTICLE_TEXT_LENGTH} visible characters.
 
 Use ONLY the verified data below:
 ${JSON.stringify(factSheet, null, 2)}
@@ -198,14 +253,16 @@ Strict factual & formatting rules:
 - Use the exact numbers from the JSON above (actualValue, previousValue, changeAbsolute, changePercent, and cryptoContext if present).
 - Do NOT invent consensus forecasts, Fed officials' quotes, or news events that are not in the JSON.
 - Explain clearly how this US macro reading affects USD liquidity, interest rate expectations, and crypto market risk appetite.
-- Mention the observationDate and fetchedAtUtc timestamp so readers know this is a fresh data-driven update.
+- Mention the observationDate and fetchedAtUtc timestamp (always including "(UTC)" in parentheses, never raw ISO timestamps like 2026-12-14T09:39:19.916Z) so readers know this is a fresh data-driven update.
 - CRITICAL FORMATTING RULE: Do NOT use <h1> or <h2> at the beginning. Start directly with the first paragraph using a <p> tag. Use clean HTML (<p>, <ul>, <li>, <strong>, <h3>) without markdown code blocks like \`\`\`html.
 - End with a short <p> disclaimer noting this is informational analysis and not financial advice.
   `.trim();
 
   let englishContent = '';
+  let lastGenerationError;
+  const totalAttempts = MAX_ARTICLE_RETRIES + 1;
 
-  for (let attempt = 1; attempt <= 3; attempt++) {
+  for (let attempt = 1; attempt <= totalAttempts; attempt++) {
     try {
       const responseEn = await axios.post(
         'https://openrouter.ai/api/v1/chat/completions',
@@ -214,7 +271,7 @@ Strict factual & formatting rules:
           messages: [
             {
               role: 'system',
-              content: 'You are a senior crypto macro analyst for CryptoStatix. Rely strictly on the supplied JSON figures. Never fabricate numbers or forecasts. Output ONLY raw HTML starting with <p>.'
+              content: 'You are a senior crypto macro analyst for CryptoStatix. Rely strictly on the supplied JSON figures. Never fabricate numbers or forecasts. Never output raw ISO timestamps (like YYYY-MM-DDTHH:mm:ss.sssZ); always format timestamps with "(UTC)". Output ONLY raw HTML starting with <p>.'
             },
             { role: 'user', content: englishPrompt }
           ],
@@ -234,30 +291,42 @@ Strict factual & formatting rules:
 
       const choice = responseEn.data?.choices?.[0];
       const raw = choice?.message?.content || choice?.text || '';
-      const cleaned = raw
-        .replace(/<think>[\s\S]*?<\/think>/gi, '')
-        .replace(/```html/gi, '')
-        .replace(/```/g, '')
-        .trim();
+      const cleaned = stripRawIsoTimestamps(
+        raw
+          .replace(/<think>[\s\S]*?<\/think>/gi, '')
+          .replace(/```html/gi, '')
+          .replace(/```/g, '')
+          .trim()
+      );
+      const visibleLength = getVisibleTextLength(cleaned);
 
-      if (cleaned && cleaned.length >= 150) {
-        englishContent = cleaned;
-        break;
+      if (choice?.finish_reason === 'length') {
+        throw new Error('Generated article was cut off by the output token limit');
       }
-      console.warn(`Пустой/короткий ответ EN (${attempt}/3)`);
+      if (visibleLength < MIN_ARTICLE_TEXT_LENGTH) {
+        throw new Error(`Generated article is too short (${visibleLength}/${MIN_ARTICLE_TEXT_LENGTH} visible characters)`);
+      }
+      if (!cleaned.includes(String(verifiedData.value))) {
+        throw new Error(`Number guardrail failed: actual value ${verifiedData.value} missing in EN article`);
+      }
+
+      englishContent = cleaned;
+      console.log(`EN статья прошла проверку длины: ${visibleLength} символов.`);
     } catch (err) {
-      console.warn(`Ошибка генерации EN (${attempt}/3):`, err.response?.data || err.message);
+      lastGenerationError = err;
+      console.warn(`Генерация EN не прошла проверку (${attempt}/${totalAttempts}):`, err.response?.data || err.message);
     }
 
-    if (attempt < 3) await sleep(3000);
+    if (englishContent) break;
+    if (attempt < totalAttempts) {
+      const delay = getRetryDelayMs(attempt);
+      console.log(`Повторная генерация через ${delay / 1000} сек.`);
+      await sleep(delay);
+    }
   }
 
   if (!englishContent) {
-    throw new Error('Failed to generate English market driver article after 3 attempts');
-  }
-
-  if (!englishContent.includes(String(verifiedData.value))) {
-    throw new Error(`Number guardrail failed: actual value ${verifiedData.value} missing in EN article`);
+    throw new Error(`Failed to generate a complete English article after ${totalAttempts} attempts: ${lastGenerationError?.message || 'unknown error'}`);
   }
 
   return englishContent;
@@ -331,7 +400,7 @@ async function sendDriverToTelegram(htmlContent, driverCode, value, observationD
   }
 }
 
-async function translateDriverArticle(englishContent, targetLanguage, fallbackToEnglish = false) {
+async function translateDriverArticle(englishContent, targetLanguage) {
   const openRouterApiKey = process.env.OPENROUTER_API_KEY;
   if (!openRouterApiKey) {
     throw new Error('OPENROUTER_API_KEY is missing');
@@ -339,10 +408,9 @@ async function translateDriverArticle(englishContent, targetLanguage, fallbackTo
 
   const systemPrompt = `You are a professional crypto and macro translator. Translate the provided English HTML text into professional ${targetLanguage}. Preserve every HTML tag, number, price, percentage, ticker, date, and market fact exactly; do not add, remove, or recalculate any. Output ONLY the translated HTML string. Do NOT include markdown code blocks, introductory phrases, analysis, or thinking process. Start directly with the HTML tags and complete the entire text without cutting off.`;
 
-  for (let attempt = 1; attempt <= 5; attempt++) {
+  for (let attempt = 1; attempt <= TRANSLATION_ATTEMPTS; attempt++) {
     try {
-      await sleep(3000);
-      console.log(`Перевод на ${targetLanguage} (попытка ${attempt}/5)...`);
+      console.log(`Перевод на ${targetLanguage} (попытка ${attempt}/${TRANSLATION_ATTEMPTS})...`);
 
       const res = await axios.post(
         'https://openrouter.ai/api/v1/chat/completions',
@@ -353,7 +421,8 @@ async function translateDriverArticle(englishContent, targetLanguage, fallbackTo
             { role: 'user', content: englishContent }
           ],
           temperature: 0.2,
-          max_tokens: 4000
+          max_tokens: 8000,
+          reasoning: { effort: 'none' }
         },
         {
           headers: {
@@ -368,11 +437,13 @@ async function translateDriverArticle(englishContent, targetLanguage, fallbackTo
 
       const choice = res.data?.choices?.[0];
       const raw = choice?.message?.content || choice?.text || '';
-      const cleaned = raw
-        .replace(/<think>[\s\S]*?<\/think>/gi, '')
-        .replace(/```html/gi, '')
-        .replace(/```/g, '')
-        .trim();
+      const cleaned = stripRawIsoTimestamps(
+        raw
+          .replace(/<think>[\s\S]*?<\/think>/gi, '')
+          .replace(/```html/gi, '')
+          .replace(/```/g, '')
+          .trim()
+      );
 
       const isCutOff = choice?.finish_reason === 'length';
       const endsWithHtmlTag = /<\/(p|ul|ol|li|div|h[3-6])>$/i.test(cleaned);
@@ -384,16 +455,18 @@ async function translateDriverArticle(englishContent, targetLanguage, fallbackTo
 
       console.warn(`Повтор перевода на ${targetLanguage} (finish_reason: ${choice?.finish_reason})`);
     } catch (err) {
-      console.warn(`Ошибка перевода на ${targetLanguage} (${attempt}/5):`, err.response?.data || err.message);
+      console.warn(`Ошибка перевода на ${targetLanguage} (${attempt}/${TRANSLATION_ATTEMPTS}):`, err.response?.data || err.message);
+    }
+
+    if (attempt < TRANSLATION_ATTEMPTS) {
+      const delay = getRetryDelayMs(attempt);
+      console.log(`Повтор перевода на ${targetLanguage} через ${delay / 1000} сек.`);
+      await sleep(delay);
     }
   }
 
-  if (fallbackToEnglish) {
-    console.warn(`Фолбэк на английский текст для ${targetLanguage}.`);
-    return englishContent;
-  }
-
-  throw new Error(`Failed to translate article to ${targetLanguage} after 5 attempts`);
+  console.error(`Перевод на ${targetLanguage} недоступен после ${TRANSLATION_ATTEMPTS} попыток.`);
+  return null;
 }
 
 async function saveDriverArticle(store, articlePayload) {
@@ -404,6 +477,58 @@ async function saveDriverArticle(store, articlePayload) {
   await store.setJSON('latest', articlePayload);
   await store.setJSON(`history/${articlePayload.eventId}`, articlePayload);
   console.log(`Статья драйвера сохранена в Blobs: latest и history/${articlePayload.eventId}`);
+}
+
+async function markDriverProcessed(store, state, current) {
+  state.drivers = {
+    ...state.drivers,
+    [current.code]: {
+      lastValue: Number(current.value),
+      lastEventId: current.eventId || `${current.code}_${current.value}`,
+      lastCheckedAt: new Date().toISOString()
+    }
+  };
+  await saveDriverState(store, state);
+}
+
+async function saveNoDriverArticleNotice(store, state, verifiedData, cryptoContext, error) {
+  const formattedObservationDate = formatObservationDate(verifiedData.observationDate);
+  const articlePayload = {
+    status: 'unavailable',
+    code: verifiedData.code,
+    name: verifiedData.name,
+    seriesId: verifiedData.seriesId,
+    eventId: verifiedData.eventId,
+    observationDate: verifiedData.observationDate,
+    formattedObservationDate,
+    metrics: verifiedData,
+    cryptoContext,
+    timestamp: new Date().toISOString(),
+    translations: {
+      en: {
+        title: 'Market driver article unavailable today',
+        content: '<p>There will be no market-driver article today because a complete article could not be generated.</p>'
+      },
+      ru: {
+        title: 'Сегодня статьи о драйверах рынка не будет',
+        content: '<p>Сегодня статьи о драйверах рынка не будет: не удалось подготовить полноценный материал.</p>'
+      },
+      ua: {
+        title: 'Сьогодні статті про драйвери ринку не буде',
+        content: '<p>Сьогодні статті про драйвери ринку не буде: не вдалося підготувати повноцінний матеріал.</p>'
+      }
+    }
+  };
+
+  await saveDriverArticle(store, articlePayload);
+  await markDriverProcessed(store, state, verifiedData);
+  console.warn(`Сохранено уведомление об отсутствии статьи ${verifiedData.code}:`, error.message);
+  return {
+    code: verifiedData.code,
+    triggered: true,
+    articleAvailable: false,
+    reason: 'article-generation-failed'
+  };
 }
 
 async function processSingleDriver(store, state, driverCfg) {
@@ -428,60 +553,64 @@ async function processSingleDriver(store, state, driverCfg) {
 
   const verifiedData = verifyAndEnrichMetrics(current);
   const cryptoContext = await fetchCryptoContext();
-  const englishContent = await generateEnglishDriverArticle(verifiedData, cryptoContext);
+  let englishContent;
+  try {
+    englishContent = await generateEnglishDriverArticle(verifiedData, cryptoContext);
+  } catch (error) {
+    console.error(`Не удалось создать статью ${verifiedData.code}:`, error.message);
+    return saveNoDriverArticleNotice(store, state, verifiedData, cryptoContext, error);
+  }
 
-  console.log('EN статья сгенерирована, длина:', englishContent.length);
+  console.log('EN статья сгенерирована, длина текста:', getVisibleTextLength(englishContent));
 
   await sendDriverToTelegram(
     englishContent,
     verifiedData.code,
     verifiedData.value,
-    verifiedData.observationDate
+    formatObservationDate(verifiedData.observationDate)
   );
 
-  const russianContent = await translateDriverArticle(englishContent, 'Russian', false);
-  const ukrainianContent = await translateDriverArticle(englishContent, 'Ukrainian', true);
+  const russianContent = await translateDriverArticle(englishContent, 'Russian');
+  const ukrainianContent = await translateDriverArticle(englishContent, 'Ukrainian');
+  const formattedObservationDate = formatObservationDate(verifiedData.observationDate);
 
   const articlePayload = {
+    status: 'published',
     code: verifiedData.code,
     name: verifiedData.name,
     seriesId: verifiedData.seriesId,
     eventId: verifiedData.eventId,
     observationDate: verifiedData.observationDate,
+    formattedObservationDate,
     metrics: verifiedData,
     cryptoContext,
     timestamp: new Date().toISOString(),
     translations: {
       en: {
-        title: `${verifiedData.name} Update (${verifiedData.observationDate}): Crypto Market Impact`,
-        meta_description: `Data-driven analysis of ${verifiedData.name} (${verifiedData.value}) on ${verifiedData.observationDate} and its implications for crypto liquidity and risk appetite.`,
+        title: `${verifiedData.name} Update (${formattedObservationDate}): Crypto Market Impact`,
+        meta_description: `Data-driven analysis of ${verifiedData.name} (${verifiedData.value}) on ${formattedObservationDate} and its implications for crypto liquidity and risk appetite.`,
         content: englishContent
       },
       ru: {
-        title: `Обновление ${verifiedData.name} (${verifiedData.observationDate}): влияние на крипторынок`,
-        meta_description: `Разбор показателя ${verifiedData.name} (${verifiedData.value}) за ${verifiedData.observationDate} и его влияния на ликвидность и крипторынок.`,
+        title: `Обновление ${verifiedData.name} (${formattedObservationDate}): влияние на крипторынок`,
+        meta_description: `Разбор показателя ${verifiedData.name} (${verifiedData.value}) за ${formattedObservationDate} и его влияния на ликвидность и крипторынок.`,
         content: russianContent
       },
       ua: {
-        title: `Оновлення ${verifiedData.name} (${verifiedData.observationDate}): вплив на крипторинок`,
-        meta_description: `Аналіз показника ${verifiedData.name} (${verifiedData.value}) за ${verifiedData.observationDate} та його впливу на ліквідність і крипторинок.`,
+        title: `Оновлення ${verifiedData.name} (${formattedObservationDate}): вплив на крипторинок`,
+        meta_description: `Аналіз показника ${verifiedData.name} (${verifiedData.value}) за ${formattedObservationDate} та його впливу на ліквідність і крипторинок.`,
         content: ukrainianContent
       }
+    },
+    translationStatus: {
+      ru: russianContent ? 'available' : 'unavailable',
+      ua: ukrainianContent ? 'available' : 'unavailable'
     }
   };
 
   await saveDriverArticle(store, articlePayload);
 
-  state.drivers = {
-    ...state.drivers,
-    [current.code]: {
-      lastValue: Number(current.value),
-      lastEventId: current.eventId || `${current.code}_${current.value}`,
-      lastCheckedAt: new Date().toISOString()
-    }
-  };
-
-  await saveDriverState(store, state);
+  await markDriverProcessed(store, state, current);
 
   return {
     triggered: true,

@@ -266,7 +266,7 @@ h1 {
   align-items: center;
   justify-content: center;
   gap: 12px;
-  color: var(--text-muted);
+  color: var(--accent);
   font-family: 'Inter', sans-serif;
   font-size: 0.75rem;
   font-weight: 400;
@@ -2016,6 +2016,22 @@ body:has(#cheatsheet.active) #ai-agent-trigger {
 
 .daily-review-content > p {
   text-align: center;
+}
+
+.review-original-link {
+  display: block;
+  margin: 0.75rem auto 0;
+  padding: 0;
+  border: 0;
+  background: none;
+  color: var(--accent);
+  font: inherit;
+  text-decoration: underline;
+  cursor: pointer;
+}
+
+.review-original-link:hover {
+  color: var(--text-main);
 }
 
 .daily-review-content h3 {

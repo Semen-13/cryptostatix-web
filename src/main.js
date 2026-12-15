@@ -56,22 +56,65 @@ const marketDriversMessages = {
   ENG: {
     loading: 'Loading the latest market drivers analysis...',
     unavailable: 'No market drivers article is available yet.',
+    articleUnavailable: 'There will be no market drivers article today.',
+    translationUnavailable: "Today's translation is unavailable. You can read the original in English.",
+    viewEnglishOriginal: 'View the English original',
     error: 'Unable to load the market drivers article.',
     updated: 'Updated'
   },
   RUS: {
     loading: 'Загрузка последнего анализа драйверов крипторынка...',
     unavailable: 'Статья о драйверах крипторынка пока недоступна.',
+    articleUnavailable: 'Сегодня статьи о драйверах рынка не будет.',
+    translationUnavailable: 'Сегодня перевод недоступен. Вы можете прочитать оригинал на английском языке.',
+    viewEnglishOriginal: 'Посмотреть оригинал на английском',
     error: 'Не удалось загрузить статью о драйверах крипторынка.',
     updated: 'Обновлено'
   },
   UKR: {
     loading: 'Завантаження останнього аналізу драйверів крипторинку...',
     unavailable: 'Стаття про драйвери крипторинку поки недоступна.',
+    articleUnavailable: 'Сьогодні статті про драйвери ринку не буде.',
+    translationUnavailable: 'Сьогодні переклад недоступний. Ви можете прочитати оригінал англійською мовою.',
+    viewEnglishOriginal: 'Переглянути оригінал англійською',
     error: 'Не вдалося завантажити статтю про драйвери крипторинку.',
     updated: 'Оновлено'
   }
 };
+
+function formatUtcDateTime(value) {
+  if (!value) return '';
+  const date = new Date(value);
+  if (Number.isNaN(date.getTime())) return String(value);
+
+  const pad = (num) => String(num).padStart(2, '0');
+  const day = pad(date.getUTCDate());
+  const month = pad(date.getUTCMonth() + 1);
+  const year = date.getUTCFullYear();
+  const hours = pad(date.getUTCHours());
+  const minutes = pad(date.getUTCMinutes());
+
+  return `${day}.${month}.${year}, ${hours}:${minutes} (UTC)`;
+}
+
+function formatObservationDate(value) {
+  if (!value) return '';
+  const match = /^(\d{4})-(\d{2})-(\d{2})$/.exec(String(value));
+  if (!match) return String(value);
+  return `${match[3]}.${match[2]}.${match[1]}`;
+}
+
+function formatArticleHtmlDates(html = '') {
+  return String(html)
+    .replace(
+      /\b\d{4}-\d{2}-\d{2}T\d{2}:\d{2}:\d{2}(?:\.\d+)?(?:Z|[+-]\d{2}:?\d{2})\b/g,
+      (match) => formatUtcDateTime(match)
+    )
+    .replace(
+      /\b\d{4}-\d{2}-\d{2}\b/g,
+      (match) => formatObservationDate(match)
+    );
+}
 
 function renderMarketDriversArticle(languageCode = localStorage.getItem('selectedLanguage') || 'RUS') {
   const container = document.getElementById('market-drivers-article-container');
@@ -79,12 +122,29 @@ function renderMarketDriversArticle(languageCode = localStorage.getItem('selecte
 
   const selectedLanguage = languageCode;
   const language = { ENG: 'en', RUS: 'ru', UKR: 'ua' }[selectedLanguage] || 'en';
-  const translation = latestMarketDriversArticle.translations?.[language]
-    || latestMarketDriversArticle.translations?.en;
+  const messages = marketDriversMessages[selectedLanguage] || marketDriversMessages.ENG;
+  const translation = latestMarketDriversArticle.translations?.[language];
+
+  if (latestMarketDriversArticle.status === 'unavailable') {
+    container.innerHTML = translation?.content || messages.articleUnavailable;
+    return;
+  }
 
   if (!translation?.content) {
-    container.textContent = marketDriversMessages[selectedLanguage]?.unavailable
-      || marketDriversMessages.ENG.unavailable;
+    const englishTranslation = latestMarketDriversArticle.translations?.en;
+    if (language !== 'en' && englishTranslation?.content) {
+      const notice = document.createElement('p');
+      notice.textContent = messages.translationUnavailable;
+      const originalButton = document.createElement('button');
+      originalButton.type = 'button';
+      originalButton.className = 'review-original-link';
+      originalButton.textContent = messages.viewEnglishOriginal;
+      originalButton.addEventListener('click', () => renderMarketDriversArticle('ENG'));
+      container.replaceChildren(notice, originalButton);
+      return;
+    }
+
+    container.textContent = messages.unavailable;
     return;
   }
 
@@ -92,9 +152,10 @@ function renderMarketDriversArticle(languageCode = localStorage.getItem('selecte
   title.textContent = translation.title || latestMarketDriversArticle.name || '';
   const metadata = document.createElement('p');
   metadata.className = 'market-drivers-meta';
-  const date = latestMarketDriversArticle.observationDate;
+  const date = latestMarketDriversArticle.formattedObservationDate
+    || formatObservationDate(latestMarketDriversArticle.observationDate);
   const updatedAt = latestMarketDriversArticle.timestamp
-    ? new Date(latestMarketDriversArticle.timestamp).toLocaleString()
+    ? formatUtcDateTime(latestMarketDriversArticle.timestamp)
     : '';
   metadata.textContent = [
     latestMarketDriversArticle.code,
@@ -105,7 +166,7 @@ function renderMarketDriversArticle(languageCode = localStorage.getItem('selecte
   container.replaceChildren(title, metadata);
   const content = document.createElement('div');
   content.className = 'market-drivers-article';
-  content.innerHTML = translation.content;
+  content.innerHTML = formatArticleHtmlDates(translation.content);
   container.append(content);
 }
 
@@ -6580,6 +6641,19 @@ let drvItems = [];
 let drvPinnedSymbol = null;
 
 const drvApiBase = import.meta.env.DEV ? 'http://localhost:5174' : '';
+const DRV_DEFAULT_SYMBOLS = [
+  'BTCUSDT',
+  'ETHUSDT',
+  'SOLUSDT',
+  'BNBUSDT',
+  'XRPUSDT',
+  'DOGEUSDT',
+  'ADAUSDT',
+  'AVAXUSDT',
+  'LINKUSDT',
+  'TONUSDT'
+];
+const DRV_BINANCE_FAPI = 'https://fapi.binance.com';
 
 function getDerivativesApiUrls(query = '') {
   const suffix = query ? `?${query}` : '';
@@ -6587,6 +6661,94 @@ function getDerivativesApiUrls(query = '') {
     `${drvApiBase}/api/derivatives${suffix}`,
     `${drvApiBase}/.netlify/functions/derivatives${suffix}`
   ];
+}
+
+async function fetchBinanceJson(url) {
+  const response = await fetch(url);
+  if (!response.ok) throw new Error(`Binance HTTP ${response.status}`);
+  return response.json();
+}
+
+async function fetchDerivativesFromBinance(symbols) {
+  const [premiumAll, tickersAll] = await Promise.all([
+    fetchBinanceJson(`${DRV_BINANCE_FAPI}/fapi/v1/premiumIndex`),
+    fetchBinanceJson(`${DRV_BINANCE_FAPI}/fapi/v1/ticker/24hr`)
+  ]);
+  if (!Array.isArray(premiumAll) || !Array.isArray(tickersAll)) {
+    throw new Error('Binance вернул некорректные данные деривативов');
+  }
+
+  const premiumMap = new Map(premiumAll.map((item) => [item.symbol, item]));
+  const tickerMap = new Map(tickersAll.map((item) => [item.symbol, item]));
+  const items = await Promise.all(symbols.map(async (symbol) => {
+    const premium = premiumMap.get(symbol) || {};
+    const ticker = tickerMap.get(symbol) || {};
+    const markPrice = Number.parseFloat(premium.markPrice || ticker.lastPrice || 0);
+    const indexPrice = Number.parseFloat(premium.indexPrice || markPrice || 0);
+    const fundingRate = Number.parseFloat(premium.lastFundingRate || 0);
+    const fundingPercent = fundingRate * 100;
+    const priceChangePercent24h = Number.parseFloat(ticker.priceChangePercent || 0);
+    const volume24hUsd = Number.parseFloat(ticker.quoteVolume || 0);
+    const [oiResult, longShortResult] = await Promise.allSettled([
+      fetchBinanceJson(`${DRV_BINANCE_FAPI}/fapi/v1/openInterest?symbol=${encodeURIComponent(symbol)}`),
+      fetchBinanceJson(`${DRV_BINANCE_FAPI}/futures/data/globalLongShortAccountRatio?symbol=${encodeURIComponent(symbol)}&period=1h&limit=1`)
+    ]);
+
+    const openInterestContracts = oiResult.status === 'fulfilled'
+      ? Number.parseFloat(oiResult.value.openInterest || 0)
+      : 0;
+    const openInterestUsd = openInterestContracts * markPrice;
+    const longShortItem = longShortResult.status === 'fulfilled' && Array.isArray(longShortResult.value)
+      ? longShortResult.value[0]
+      : null;
+    const longRatio = longShortItem ? Number.parseFloat(longShortItem.longAccount || 0.5) * 100 : 50;
+    const shortRatio = longShortItem ? Number.parseFloat(longShortItem.shortAccount || 0.5) * 100 : 50;
+    const ratio = longShortItem ? Number.parseFloat(longShortItem.longShortRatio || 1) : 1;
+    const baseTicker = symbol.replace(/USDT$/, '');
+
+    return {
+      symbol,
+      ticker: baseTicker,
+      markPrice,
+      indexPrice,
+      priceChangePercent24h,
+      fundingRate,
+      fundingPercent,
+      annualizedFundingPercent: fundingPercent * 3 * 365,
+      nextFundingTime: Number(premium.nextFundingTime || 0),
+      openInterestContracts,
+      openInterestUsd: Number.isFinite(openInterestUsd) ? openInterestUsd : 0,
+      volume24hUsd,
+      oiToVolRatio: volume24hUsd > 0 ? openInterestUsd / volume24hUsd : 0,
+      longRatio: Number(longRatio.toFixed(2)),
+      shortRatio: Number(shortRatio.toFixed(2)),
+      longShortRatio: Number(ratio.toFixed(3)),
+      coinglassUrl: `https://www.coinglass.com/currencies/${baseTicker}`,
+      binanceUrl: `https://www.binance.com/en/futures/${symbol}`
+    };
+  }));
+  const totalOpenInterestUsd = items.reduce((total, item) => total + item.openInterestUsd, 0);
+  const totalVolume24hUsd = items.reduce((total, item) => total + item.volume24hUsd, 0);
+  const avgFundingPercent = items.length
+    ? items.reduce((total, item) => total + item.fundingPercent, 0) / items.length
+    : 0;
+  const avgLongRatio = items.length
+    ? items.reduce((total, item) => total + item.longRatio, 0) / items.length
+    : 50;
+
+  return {
+    source: 'browser',
+    updatedAt: new Date().toISOString(),
+    items,
+    summary: {
+      count: items.length,
+      totalOpenInterestUsd,
+      totalVolume24hUsd,
+      avgFundingPercent,
+      avgLongRatio,
+      avgShortRatio: Number((100 - avgLongRatio).toFixed(2))
+    }
+  };
 }
 
 function normalizeFuturesSymbol(rawInput) {
@@ -6615,6 +6777,7 @@ async function ensureTickerLoaded(rawInput) {
   drvLoadedSymbols.add(symbol);
 
   const query = `symbols=${encodeURIComponent(symbol)}`;
+  let data = null;
 
   for (const url of getDerivativesApiUrls(query)) {
     try {
@@ -6622,31 +6785,45 @@ async function ensureTickerLoaded(rawInput) {
       const text = await res.text();
       if (!res.ok || text.trim().startsWith('<')) continue;
 
-      const data = JSON.parse(text);
-      const fetched = Array.isArray(data.items) ? data.items : [];
+      const responseData = JSON.parse(text);
+      const fetched = Array.isArray(responseData.items) ? responseData.items : [];
       if (fetched.length > 0) {
-        const existingMap = new Map(drvItems.map((item) => [item.symbol, item]));
-        for (const item of fetched) {
-          existingMap.set(item.symbol, item);
-        }
-      drvItems = Array.from(existingMap.values());
-
-        const targetItem = fetched[0];
-        drvPinnedSymbol = targetItem.symbol;
-        drvSelectedSymbol = targetItem.symbol;
-
-        if (data.summary) {
-          drvSummary = data.summary;
-          renderDerivativesSummary();
-        }
-        renderDerivativesTable();
-        renderDerivativesDetail();
+        data = responseData;
         break;
       }
-    } catch {
-      // Игнорируем ошибку, если такой пары нет на Binance Futures
+    } catch (error) {
+      console.warn(`Derivatives API request failed for ${symbol}`, error);
     }
   }
+
+  if (!data) {
+    try {
+      data = await fetchDerivativesFromBinance([symbol]);
+    } catch (error) {
+      console.warn(`Unable to load ${symbol} from Binance Futures`, error);
+    }
+  }
+
+  const fetched = Array.isArray(data?.items) ? data.items : [];
+  if (fetched.length > 0) {
+    const existingMap = new Map(drvItems.map((item) => [item.symbol, item]));
+    for (const item of fetched) {
+      existingMap.set(item.symbol, item);
+    }
+    drvItems = Array.from(existingMap.values());
+
+    const targetItem = fetched[0];
+    drvPinnedSymbol = targetItem.symbol;
+    drvSelectedSymbol = targetItem.symbol;
+
+    if (data.summary) {
+      drvSummary = data.summary;
+      renderDerivativesSummary();
+    }
+    renderDerivativesTable();
+    renderDerivativesDetail();
+  }
+
   drvLoadedSymbols.delete(symbol);
 }
 
@@ -6966,7 +7143,12 @@ async function fetchDerivatives() {
     }
 
     if (!data) {
-      throw lastErr || new Error('Не удалось получить данные деривативов');
+      try {
+        data = await fetchDerivativesFromBinance(DRV_DEFAULT_SYMBOLS);
+      } catch (error) {
+        const apiError = lastErr?.message || 'функция хостинга недоступна';
+        throw new Error(`${apiError}; прямой запрос к Binance: ${error.message}`);
+      }
     }
 
     drvItems = Array.isArray(data.items) ? data.items : [];

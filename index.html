@@ -1188,16 +1188,22 @@ async function loadDailyMarketReview() {
         en: {
             loading: 'Loading the latest market review...',
             unavailable: 'The market review is not available yet.',
+            translationUnavailable: "Today's translation is unavailable. You can read the original in English.",
+            viewEnglishOriginal: 'View the English original',
             connectionError: 'Unable to connect to the server.'
         },
         ru: {
             loading: 'Загрузка свежего обзора рынка...',
             unavailable: 'Статья пока недоступна.',
+            translationUnavailable: 'Сегодня перевод недоступен. Вы можете прочитать оригинал на английском языке.',
+            viewEnglishOriginal: 'Посмотреть оригинал на английском',
             connectionError: 'Ошибка соединения с сервером.'
         },
         ua: {
             loading: 'Завантаження свіжого огляду ринку...',
             unavailable: 'Стаття поки що недоступна.',
+            translationUnavailable: 'Сьогодні переклад недоступний. Ви можете прочитати оригінал англійською мовою.',
+            viewEnglishOriginal: 'Переглянути оригінал англійською',
             connectionError: 'Помилка з’єднання із сервером.'
         }
     }[language];
@@ -1212,11 +1218,36 @@ async function loadDailyMarketReview() {
         if (!response.ok) throw new Error(`Server error: ${response.status}`);
         const result = await response.json();
 
-        if (result.success && result.data) {
-            container.innerHTML = result.data[language] || `<p>${messages.unavailable}</p>`;
-        } else {
+        if (!result.success || !result.data) {
             container.innerHTML = `<p>${messages.unavailable}</p>`;
+            return;
         }
+
+        const article = result.data;
+        const localizedContent = article[language];
+        if (article.status === 'unavailable') {
+            container.innerHTML = localizedContent || `<p>${messages.unavailable}</p>`;
+            return;
+        }
+        if (localizedContent?.trim()) {
+            container.innerHTML = localizedContent;
+            return;
+        }
+        if (language !== 'en' && article.en?.trim()) {
+            const notice = document.createElement('p');
+            notice.textContent = messages.translationUnavailable;
+            const originalButton = document.createElement('button');
+            originalButton.type = 'button';
+            originalButton.className = 'review-original-link';
+            originalButton.textContent = messages.viewEnglishOriginal;
+            originalButton.addEventListener('click', () => {
+                container.innerHTML = article.en;
+            });
+            container.replaceChildren(notice, originalButton);
+            return;
+        }
+
+        container.innerHTML = `<p>${messages.unavailable}</p>`;
     } catch (err) {
         console.error('Ошибка загрузки статьи:', err);
         container.innerHTML = `<p>${messages.connectionError}</p>`;
@@ -1237,16 +1268,22 @@ async function loadTopicOfDay() {
         en: {
             loading: 'Loading the latest topic...',
             unavailable: 'The topic is not available yet.',
+            translationUnavailable: "Today's translation is unavailable. You can read the original in English.",
+            viewEnglishOriginal: 'View the English original',
             connectionError: 'Unable to connect to the server.'
         },
         ru: {
             loading: 'Загрузка свежей темы...',
             unavailable: 'Статья пока недоступна.',
+            translationUnavailable: 'Сегодня перевод недоступен. Вы можете прочитать оригинал на английском языке.',
+            viewEnglishOriginal: 'Посмотреть оригинал на английском',
             connectionError: 'Ошибка соединения с сервером.'
         },
         ua: {
             loading: 'Завантаження свіжої теми...',
             unavailable: 'Стаття поки що недоступна.',
+            translationUnavailable: 'Сьогодні переклад недоступний. Ви можете прочитати оригінал англійською мовою.',
+            viewEnglishOriginal: 'Переглянути оригінал англійською',
             connectionError: 'Помилка з’єднання із сервером.'
         }
     }[language];
@@ -1260,18 +1297,45 @@ async function loadTopicOfDay() {
         const response = await fetch(endpoint);
         if (!response.ok) throw new Error(`Server error: ${response.status}`);
         const result = await response.json();
-        const article = result.data?.translations?.[language];
+        const topic = result.data;
+        const article = topic?.translations?.[language];
+        const englishArticle = topic?.translations?.en;
 
-        if (!result.success || !article?.content) {
+        if (!result.success || !topic) {
             container.innerHTML = `<p>${messages.unavailable}</p>`;
             return;
         }
 
-        const title = document.createElement('h3');
-        title.textContent = article.title;
-        const content = document.createElement('div');
-        content.innerHTML = article.content;
-        container.replaceChildren(title, content);
+        if (topic.status === 'unavailable') {
+            container.innerHTML = article?.content || `<p>${messages.unavailable}</p>`;
+            return;
+        }
+
+        const renderArticle = (selectedArticle) => {
+            const title = document.createElement('h3');
+            title.textContent = selectedArticle.title;
+            const content = document.createElement('div');
+            content.innerHTML = selectedArticle.content;
+            container.replaceChildren(title, content);
+        };
+
+        if (article?.content?.trim()) {
+            renderArticle(article);
+            return;
+        }
+        if (language !== 'en' && englishArticle?.content?.trim()) {
+            const notice = document.createElement('p');
+            notice.textContent = messages.translationUnavailable;
+            const originalButton = document.createElement('button');
+            originalButton.type = 'button';
+            originalButton.className = 'review-original-link';
+            originalButton.textContent = messages.viewEnglishOriginal;
+            originalButton.addEventListener('click', () => renderArticle(englishArticle));
+            container.replaceChildren(notice, originalButton);
+            return;
+        }
+
+        container.innerHTML = `<p>${messages.unavailable}</p>`;
     } catch (err) {
         console.error('Ошибка загрузки темы дня:', err);
         container.innerHTML = `<p>${messages.connectionError}</p>`;

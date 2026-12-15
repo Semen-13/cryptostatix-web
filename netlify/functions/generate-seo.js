@@ -5,6 +5,30 @@ import { submitToGoogleIndex } from '../../src/utils/indexer.js';
 const sleep = (ms) => new Promise((resolve) => setTimeout(resolve, ms));
 const reviewStoreName = "market-reviews";
 const reviewStoreKey = "latest";
+const MIN_REVIEW_TEXT_LENGTH = 2400;
+const TARGET_REVIEW_TEXT_LENGTH = 2500;
+const MAX_ENGLISH_RETRIES = 3;
+const TRANSLATION_ATTEMPTS = 5;
+const RETRY_DELAYS_MS = [2000, 5000, 10000];
+
+export function getRetryDelayMs(failedAttempt) {
+  return RETRY_DELAYS_MS[Math.min(failedAttempt - 1, RETRY_DELAYS_MS.length - 1)];
+}
+
+export function getVisibleTextLength(html = "") {
+  return decodeHtmlEntities(
+    String(html)
+      .replace(/<style[\s\S]*?<\/style>/gi, "")
+      .replace(/<script[\s\S]*?<\/script>/gi, "")
+      .replace(/<[^>]*>/g, " ")
+      .replace(/\s+/g, " ")
+      .trim()
+  ).length;
+}
+
+export function isReviewArticleAcceptable(html, finishReason) {
+  return finishReason !== "length" && getVisibleTextLength(html) >= MIN_REVIEW_TEXT_LENGTH;
+}
 
 function getReviewStore(required = false) {
   const siteID = process.env.NETLIFY_SITE_ID;
@@ -45,9 +69,10 @@ async function saveReview(articlesData, store = getReviewStore()) {
 async function saveNoReviewNotice(store) {
   const articlesData = {
     date: new Date().toISOString(),
-    en: "<p>Our AI assistant is feeling a little under the weather today, so there will be no market review. Thank you for your understanding—we'll be back once our silicon patient has recovered!</p>",
-    ru: "<p>Наш ИИ сегодня немного приболел, поэтому обзора рынка не будет. Спасибо за понимание — вернемся, как только наш кремниевый пациент поправится!</p>",
-    ua: "<p>Наш ШІ сьогодні трохи прихворів, тому огляду ринку не буде. Дякуємо за розуміння — повернемося, щойно наш кремнієвий пацієнт одужає!</p>"
+    status: "unavailable",
+    en: "<p>There will be no market review today because a complete article could not be generated.</p>",
+    ru: "<p>Сегодня обзора рынка не будет: не удалось подготовить полноценную статью.</p>",
+    ua: "<p>Сьогодні огляду ринку не буде: не вдалося підготувати повноцінну статтю.</p>"
   };
 
   await saveReview(articlesData, store);
@@ -130,6 +155,74 @@ async function sendEnglishReviewToTelegram(htmlContent) {
     console.error("Ошибка соединения с Telegram:", err.response?.data || err.message);
   }
 }
+
+async function translateReview(englishContent, targetLanguage) {
+  const systemPrompt = `You are a professional translator. Translate the provided English cryptocurrency market review into professional ${targetLanguage}. Preserve all facts, HTML tags, numbers, prices, percentages, tickers, and important details. Output ONLY the translated HTML string. Do NOT include markdown code blocks, introductory phrases, analysis, or thinking process. Start directly with the HTML tags and complete the entire text without cutting it off.`;
+  const totalAttempts = TRANSLATION_ATTEMPTS;
+  let lastError;
+
+  for (let attempt = 1; attempt <= totalAttempts; attempt++) {
+    try {
+      console.log(`Попытка перевода на ${targetLanguage} (${attempt}/${totalAttempts})...`);
+      const response = await axios.post(
+        "https://openrouter.ai/api/v1/chat/completions",
+        {
+          model: "openrouter/free",
+          messages: [
+            { role: "system", content: systemPrompt },
+            { role: "user", content: englishContent }
+          ],
+          temperature: 0.2,
+          max_tokens: 8000,
+          reasoning: { effort: "none" }
+        },
+        {
+          headers: {
+            "Authorization": `Bearer ${process.env.OPENROUTER_API_KEY}`,
+            "Content-Type": "application/json",
+            "HTTP-Referer": "http://localhost:8888",
+            "X-Title": "CryptoStatix PRO"
+          }
+        }
+      );
+
+      const choice = response.data?.choices?.[0];
+      const translatedContent = (choice?.message?.content || choice?.text || "")
+        .replace(/<think>[\s\S]*?<\/think>/gi, "")
+        .replace(/```html/gi, "")
+        .replace(/```/g, "")
+        .trim();
+      const hasModelArtifacts = /Analyze the Request|\*Sentence|\*Draft:/i.test(translatedContent);
+      const endsWithHtmlTag = /<\/(p|ul|ol|li|div|h[3-6])>$/i.test(translatedContent);
+
+      if (
+        translatedContent.length >= 100 &&
+        !hasModelArtifacts &&
+        choice?.finish_reason !== "length" &&
+        endsWithHtmlTag
+      ) {
+        console.log(`Перевод на ${targetLanguage} готов.`);
+        return translatedContent;
+      }
+
+      lastError = new Error(`Incomplete translation (finish_reason: ${choice?.finish_reason || "unknown"})`);
+      console.warn(`Перевод на ${targetLanguage} не прошёл проверку (${attempt}/${totalAttempts}).`);
+    } catch (error) {
+      lastError = error;
+      console.warn(`Ошибка перевода на ${targetLanguage} (${attempt}/${totalAttempts}):`, error.response?.data || error.message);
+    }
+
+    if (attempt < totalAttempts) {
+      const delay = getRetryDelayMs(attempt);
+      console.log(`Повтор перевода на ${targetLanguage} через ${delay / 1000} сек.`);
+      await sleep(delay);
+    }
+  }
+
+  console.error(`Перевод на ${targetLanguage} недоступен после ${totalAttempts} попыток.`, lastError?.message || "");
+  return null;
+}
+
 async function runGeneration(store = getReviewStore()) {
   console.log("Получение актуальных рыночных данных...");
 
@@ -156,7 +249,7 @@ async function runGeneration(store = getReviewStore()) {
   }
 
   const englishPrompt = `
-Write a detailed, analytical daily cryptocurrency market review for the opening of the new trading day. 
+Write a detailed, analytical daily cryptocurrency market review of about ${TARGET_REVIEW_TEXT_LENGTH} visible characters, excluding HTML tags. The final article must contain at least ${MIN_REVIEW_TEXT_LENGTH} visible characters.
 Incorporate these exact real-time parameters at the very beginning of the article: ${marketDataSummary}
 
 Include:
@@ -169,8 +262,8 @@ Output ONLY raw HTML content without markdown formatting blocks like \`\`\`html.
 
   let englishContent = "";
   let englishGenerationError;
-  let emptyEnglishResponseReceived = false;
-  for (let attempt = 1; attempt <= 3; attempt++) {
+  const totalEnglishAttempts = MAX_ENGLISH_RETRIES + 1;
+  for (let attempt = 1; attempt <= totalEnglishAttempts; attempt++) {
     try {
       const responseEn = await axios.post(
         "https://openrouter.ai/api/v1/chat/completions",
@@ -194,196 +287,60 @@ Output ONLY raw HTML content without markdown formatting blocks like \`\`\`html.
       );
 
       const choice = responseEn.data?.choices?.[0];
-      englishContent = choice?.message?.content || choice?.text || responseEn.data?.response || "";
-      englishContent = englishContent.replace(/```html/g, "").replace(/```/g, "").trim();
+      const generatedContent = (choice?.message?.content || choice?.text || responseEn.data?.response || "")
+        .replace(/<think>[\s\S]*?<\/think>/gi, "")
+        .replace(/```html/gi, "")
+        .replace(/```/g, "")
+        .trim();
+      const visibleLength = getVisibleTextLength(generatedContent);
 
-      if (englishContent) break;
+      if (!isReviewArticleAcceptable(generatedContent, choice?.finish_reason)) {
+        if (choice?.finish_reason === "length") {
+          throw new Error("The generated review was cut off by the output token limit");
+        }
+        throw new Error(`Generated review is too short (${visibleLength}/${MIN_REVIEW_TEXT_LENGTH} visible characters)`);
+      }
 
-      emptyEnglishResponseReceived = true;
-      console.warn(`Получен пустой ответ при генерации английской версии (${attempt}/3).`);
+      englishContent = generatedContent;
+      console.log(`Английская версия прошла проверку длины: ${visibleLength} символов.`);
     } catch (apiError) {
       englishGenerationError = apiError;
-      console.error(`Ошибка при генерации английской версии (${attempt}/3):`, apiError.response?.data || apiError.message);
+      console.warn(`Английская версия не прошла проверку (${attempt}/${totalEnglishAttempts}):`, apiError.response?.data || apiError.message);
     }
 
-    if (attempt < 3) await sleep(3000);
+    if (englishContent) break;
+    if (attempt < totalEnglishAttempts) {
+      const delay = getRetryDelayMs(attempt);
+      console.log(`Повторная генерация через ${delay / 1000} сек.`);
+      await sleep(delay);
+    }
   }
 
   if (!englishContent) {
-    console.warn(
-      emptyEnglishResponseReceived
-        ? "После трех пустых ответов публикуем уведомление об отсутствии обзора."
-        : "Не удалось получить ответ от OpenRouter; публикуем уведомление об отсутствии обзора.",
-      englishGenerationError?.message || ""
-    );
+    console.warn("После исчерпания попыток публикуем уведомление об отсутствии обзора.", englishGenerationError?.message || "");
     return saveNoReviewNotice(store);
   }
-  console.log("Английская версия успешно подготовлена. Длина:", englishContent.length);
-await sendEnglishReviewToTelegram(englishContent);
+  console.log("Английская версия успешно подготовлена. Длина текста:", getVisibleTextLength(englishContent));
+  await sendEnglishReviewToTelegram(englishContent);
   
-// Пауза перед переводом на русский
   console.log("Ожидание перед переводом на русский...");
   await sleep(5000);
+  const russianContent = await translateReview(englishContent, "Russian");
 
-  let russianContent = "";
-  let success = false;
-  let attempts = 5;
-
-  for (let i = 1; i <= attempts; i++) {
-    try {
-      console.log(`Попытка перевода на русский (${i}/${attempts})...`);
-      const responseRu = await axios.post(
-        "https://openrouter.ai/api/v1/chat/completions",
-        {
-          model: "openrouter/free",
-          messages: [
-            { 
-              role: "system", 
-              content: "You are a professional translator. Translate the provided English text into professional Russian. Output ONLY the translated HTML string. Do NOT include markdown code blocks, introductory phrases, analysis, or thinking process. Start directly with the HTML tags and ensure you complete the entire text without cutting off." 
-            },
-            { role: "user", content: englishContent }
-          ],
-          temperature: 0.2,
-          max_tokens: 4000 // Увеличили лимит токенов, чтобы текст не обрывался
-        },
-        {
-          headers: {
-            "Authorization": `Bearer ${openRouterApiKey}`,
-            "Content-Type": "application/json",
-            "HTTP-Referer": "http://localhost:8888",
-            "X-Title": "CryptoStatix PRO"
-          }
-        }
-      );
-      
-      const choiceRu = responseRu.data?.choices?.[0];
-      russianContent = choiceRu?.message?.content || choiceRu?.text || "";
-
-      russianContent = russianContent
-        .replace(/<think>[\s\S]*?<\/think>/gi, "")
-        .replace(/```html/gi, "")
-        .replace(/```/g, "")
-        .trim();
-
-      // Проверяем, не оборвался ли ответ из-за лимита токенов
-      const finishReason = choiceRu?.finish_reason;
-      const isCutOff = finishReason === 'length';
-
-      // Проверяем, что текст достаточно длинный, не содержит мусора и заканчивается корректным HTML-тегом
-      const endsWithHtmlTag = /<\/(p|ul|ol|li|div|h[3-6])>$/i.test(russianContent);
-
-      if (
-        russianContent && 
-        russianContent.length >= 100 && 
-        !russianContent.includes("Analyze the Request") &&
-        !isCutOff &&
-        endsWithHtmlTag
-      ) {
-        success = true;
-        break;
-      }
-      
-      console.warn(`Получен некорректный или об обрезанный ответ (finish_reason: ${finishReason}), пробуем снова...`);
-      await sleep(3000);
-    } catch (err) {
-      console.warn(`Попытка ${i} не удалась:`, err.response?.data || err.message);
-      await sleep(3000);
-    }
-  }
-
-  if (!success) {
-    console.warn("Не удалось подготовить русский перевод; публикуем уведомление об отсутствии обзора.");
-    return saveNoReviewNotice(store);
-  }
-
-  console.log("Русская версия успешно переведена! Длина:", russianContent.length);
-
-// Пауза перед переводом на украинский
   console.log("Ожидание перед переводом на украинский...");
   await sleep(5000);
+  const ukrainianContent = await translateReview(englishContent, "Ukrainian");
 
-  let ukrainianContent = "";
-  let uaSuccess = false;
-  let uaAttempts = 5;
-
-  for (let i = 1; i <= uaAttempts; i++) {
-    try {
-      console.log(`Попытка перевода на украинский (${i}/${uaAttempts})...`);
-      const responseUa = await axios.post(
-        "https://openrouter.ai/api/v1/chat/completions",
-        {
-          model: "openrouter/free",
-          messages: [
-            { 
-                role: "system", 
-                content: "You are a professional crypto translator. Translate the provided English text into professional Ukrainian. Preserve all HTML tags and important details. Output ONLY the translated HTML string. Do NOT include markdown code blocks, introductory phrases, analysis, or thinking process. Start directly with the HTML tags and ensure you complete the entire text without cutting off." 
-              },
-              { role: "user", content: englishContent }
-          ],
-          temperature: 0.2,
-          max_tokens: 4000
-        },
-        {
-          headers: {
-            "Authorization": `Bearer ${openRouterApiKey}`,
-            "Content-Type": "application/json",
-            "HTTP-Referer": "http://localhost:8888",
-            "X-Title": "CryptoStatix PRO"
-          }
-        }
-      );
-
-      const choiceUa = responseUa.data?.choices?.[0];
-      let uaRes = choiceUa?.message?.content || choiceUa?.text || "";
-      
-      uaRes = uaRes
-        .replace(/<think>[\s\S]*?<\/think>/gi, "")
-        .replace(/```html/gi, "")
-        .replace(/```/g, "")
-        .trim();
-
-      const finishReason = choiceUa?.finish_reason;
-      const isCutOff = finishReason === 'length';
-      const endsWithHtmlTag = /<\/(p|ul|ol|li|div|h[3-6])>$/i.test(uaRes);
-
-      if (
-        uaRes && 
-        uaRes.length >= 100 && 
-        !uaRes.includes("*Sentence") && 
-        !uaRes.includes("*Draft:") &&
-        !isCutOff &&
-        endsWithHtmlTag
-      ) {
-        ukrainianContent = uaRes;
-        uaSuccess = true;
-        console.log("Украинская версия успешно переведена! Длина:", ukrainianContent.length);
-        break;
-      }
-
-      console.warn(`Получен некорректный или об обрезанный украинский ответ (finish_reason: ${finishReason}), пробуем снова...`);
-      await sleep(3000);
-    } catch (err) {
-      console.warn(`Попытка ${i} на украинском не удалась:`, err.response?.data || err.message);
-      if (i === uaAttempts) {
-        console.error("Ошибка перевода на украинский: исчерпаны все попытки.");
-      }
-      await sleep(3000);
-    }
-  }
-
-  // Если все попытки провалились, в качестве подстраховки берем английский контент, 
-  // чтобы не записывать ломанный или смешанный русско-украинский текст
-  if (!uaSuccess) {
-    console.warn("Внимание: не удалось получить чистый украинский перевод. Используем английскую версию как запасной вариант.");
-    ukrainianContent = englishContent;
-  }
-
-  // Финальная сборка в JSON
   const articlesData = {
     date: new Date().toISOString(),
+    status: "published",
     en: englishContent,
     ru: russianContent,
-    ua: ukrainianContent
+    ua: ukrainianContent,
+    translations: {
+      ru: russianContent ? "available" : "unavailable",
+      ua: ukrainianContent ? "available" : "unavailable"
+    }
   };
 
   await saveReview(articlesData, store);
