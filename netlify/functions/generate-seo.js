@@ -5,11 +5,12 @@ import { submitToGoogleIndex } from '../../src/utils/indexer.js';
 const sleep = (ms) => new Promise((resolve) => setTimeout(resolve, ms));
 const reviewStoreName = "market-reviews";
 const reviewStoreKey = "latest";
-const MIN_REVIEW_TEXT_LENGTH = 2400;
+const MIN_REVIEW_TEXT_LENGTH = 2100;
 const TARGET_REVIEW_TEXT_LENGTH = 2500;
 const MAX_ENGLISH_RETRIES = 3;
 const TRANSLATION_ATTEMPTS = 5;
 const RETRY_DELAYS_MS = [2000, 5000, 10000];
+const OPENROUTER_TIMEOUT_MS = 60000;
 
 export function getRetryDelayMs(failedAttempt) {
   return RETRY_DELAYS_MS[Math.min(failedAttempt - 1, RETRY_DELAYS_MS.length - 1)];
@@ -87,6 +88,7 @@ async function readReview(store) {
 
   return {};
 }
+
 function decodeHtmlEntities(str = "") {
   return String(str)
     .replace(/&amp;/g, "&")
@@ -113,6 +115,17 @@ function htmlToTelegramText(html = "") {
   );
 }
 
+function truncateTelegramBody(text, maxLength) {
+  if (text.length <= maxLength) {
+    return text;
+  }
+
+  const sliced = text.slice(0, Math.max(0, maxLength - 3));
+  const lastSpace = sliced.lastIndexOf(" ");
+  const cleanCut = lastSpace > maxLength * 0.7 ? sliced.slice(0, lastSpace) : sliced;
+  return `${cleanCut.trimEnd()}...`;
+}
+
 async function sendEnglishReviewToTelegram(htmlContent) {
   const token = process.env.TELEGRAM_TOKEN;
   const chatId = process.env.TELEGRAM_CHAT_ID || process.env.CHAT_ID;
@@ -127,11 +140,7 @@ async function sendEnglishReviewToTelegram(htmlContent) {
   const header = `📈 <b>DAILY CRYPTO MARKET REVIEW</b>\n\n`;
   const maxBodyLength = 4000 - header.length - footer.length;
 
-  const shortText =
-    cleanText.length > maxBodyLength
-      ? cleanText.slice(0, maxBodyLength).trimEnd() + "..."
-      : cleanText;
-
+  const shortText = truncateTelegramBody(cleanText, maxBodyLength);
   const message = `${header}${shortText}${footer}`;
 
   try {
@@ -182,7 +191,8 @@ async function translateReview(englishContent, targetLanguage) {
             "Content-Type": "application/json",
             "HTTP-Referer": "http://localhost:8888",
             "X-Title": "CryptoStatix PRO"
-          }
+          },
+          timeout: OPENROUTER_TIMEOUT_MS
         }
       );
 
@@ -228,7 +238,10 @@ async function runGeneration(store = getReviewStore()) {
 
   let marketDataSummary = "Bitcoin price is around current market levels.";
   try {
-    const marketRes = await axios.get("https://api.coingecko.com/api/v3/simple/price?ids=bitcoin&vs_currencies=usd&include_24hr_change=true");
+    const marketRes = await axios.get(
+      "https://api.coingecko.com/api/v3/simple/price?ids=bitcoin&vs_currencies=usd&include_24hr_change=true",
+      { timeout: 10000 }
+    );
     const btcPrice = marketRes.data?.bitcoin?.usd;
     const btcChange = marketRes.data?.bitcoin?.usd_24h_change?.toFixed(2);
 
@@ -274,7 +287,7 @@ Output ONLY raw HTML content without markdown formatting blocks like \`\`\`html.
             { role: "user", content: englishPrompt }
           ],
           temperature: 0.4,
-          max_tokens: 3000
+          max_tokens: 5000
         },
         {
           headers: {
@@ -282,7 +295,8 @@ Output ONLY raw HTML content without markdown formatting blocks like \`\`\`html.
             "Content-Type": "application/json",
             "HTTP-Referer": "http://localhost:8888",
             "X-Title": "CryptoStatix PRO"
-          }
+          },
+          timeout: OPENROUTER_TIMEOUT_MS
         }
       );
 
@@ -322,7 +336,7 @@ Output ONLY raw HTML content without markdown formatting blocks like \`\`\`html.
   }
   console.log("Английская версия успешно подготовлена. Длина текста:", getVisibleTextLength(englishContent));
   await sendEnglishReviewToTelegram(englishContent);
-  
+
   console.log("Ожидание перед переводом на русский...");
   await sleep(5000);
   const russianContent = await translateReview(englishContent, "Russian");

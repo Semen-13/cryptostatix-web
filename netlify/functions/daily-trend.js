@@ -5,11 +5,12 @@ import { submitToGoogleIndex } from '../../src/utils/indexer.js';
 const sleep = (ms) => new Promise((resolve) => setTimeout(resolve, ms));
 const trendStoreName = 'trending-topics';
 const marketDataMaxAgeMs = 2 * 60 * 60 * 1000;
-const MIN_ARTICLE_TEXT_LENGTH = 2400;
+const MIN_ARTICLE_TEXT_LENGTH = 2100;
 const TARGET_ARTICLE_TEXT_LENGTH = 2500;
 const MAX_ARTICLE_RETRIES = 3;
 const TRANSLATION_ATTEMPTS = 5;
 const RETRY_DELAYS_MS = [2000, 5000, 10000];
+const OPENROUTER_TIMEOUT_MS = 60000;
 
 function getRetryDelayMs(failedAttempt) {
   return RETRY_DELAYS_MS[Math.min(failedAttempt - 1, RETRY_DELAYS_MS.length - 1)];
@@ -246,6 +247,7 @@ async function readTopic(store = getTrendStore()) {
 
   return null;
 }
+
 function decodeHtmlEntities(str = "") {
   return String(str)
     .replace(/&amp;/g, "&")
@@ -272,6 +274,17 @@ function htmlToTelegramText(html = "") {
   );
 }
 
+function truncateTelegramBody(text, maxLength) {
+  if (text.length <= maxLength) {
+    return text;
+  }
+
+  const sliced = text.slice(0, Math.max(0, maxLength - 3));
+  const lastSpace = sliced.lastIndexOf(" ");
+  const cleanCut = lastSpace > maxLength * 0.7 ? sliced.slice(0, lastSpace) : sliced;
+  return `${cleanCut.trimEnd()}...`;
+}
+
 async function sendEnglishTrendToTelegram(htmlContent, ticker, priceChange) {
   const token = process.env.TELEGRAM_TOKEN;
   const chatId = process.env.TELEGRAM_CHAT_ID || process.env.CHAT_ID;
@@ -286,11 +299,7 @@ async function sendEnglishTrendToTelegram(htmlContent, ticker, priceChange) {
   const header = `🔥 <b>TRENDING TOPIC: #${ticker} (${priceChange})</b>\n\n`;
   const maxBodyLength = 4000 - header.length - footer.length;
 
-  const shortText =
-    cleanText.length > maxBodyLength
-      ? cleanText.slice(0, maxBodyLength).trimEnd() + "..."
-      : cleanText;
-
+  const shortText = truncateTelegramBody(cleanText, maxBodyLength);
   const message = `${header}${shortText}${footer}`;
 
   try {
@@ -315,8 +324,8 @@ async function sendEnglishTrendToTelegram(htmlContent, ticker, priceChange) {
   }
 }
 
-async function translateTopicArticle(englishContent, targetLanguage) {
-  const systemPrompt = `You are a professional crypto translator. Translate the provided English topic article into professional ${targetLanguage}. Preserve all facts, HTML tags, numbers, prices, percentages, tickers, and market details exactly. Output ONLY the translated HTML. Do not include markdown, introductions, analysis, or thinking. Complete the entire translation without cutting it off.`;
+async function translateTopicArticle(englishContent, targetLanguage, apiKey = process.env.OPENROUTER_API_KEY) {
+  const systemPrompt = `You are a professional crypto translator. Translate the provided English topic article into professional ${targetLanguage}. Preserve every number, price, percentage, ticker, HTML tag, and market fact exactly; do not add, remove, or recalculate any. Output ONLY the translated HTML string. Do NOT include markdown code blocks, introductory phrases, analysis, or thinking process. Start directly with the HTML tags and ensure you complete the entire text without cutting it off.`;
 
   for (let attempt = 1; attempt <= TRANSLATION_ATTEMPTS; attempt++) {
     try {
@@ -335,11 +344,12 @@ async function translateTopicArticle(englishContent, targetLanguage) {
         },
         {
           headers: {
-            Authorization: `Bearer ${process.env.OPENROUTER_API_KEY}`,
+            Authorization: `Bearer ${apiKey}`,
             'Content-Type': 'application/json',
             'HTTP-Referer': 'http://localhost:8888',
             'X-Title': 'CryptoStatix PRO'
-          }
+          },
+          timeout: OPENROUTER_TIMEOUT_MS
         }
       );
 
@@ -362,7 +372,7 @@ async function translateTopicArticle(englishContent, targetLanguage) {
         return translatedContent;
       }
 
-      console.warn(`Перевод на ${targetLanguage} не прошёл проверку (попытка ${attempt}/${TRANSLATION_ATTEMPTS}).`);
+      console.warn(`Повтор перевода (finish_reason: ${choice?.finish_reason || 'unknown'})...`);
     } catch (error) {
       console.warn(`Ошибка перевода на ${targetLanguage} (${attempt}/${TRANSLATION_ATTEMPTS}):`, error.response?.data || error.message);
     }
@@ -388,15 +398,17 @@ async function runGeneration(store = getTrendStore()) {
       return saveNoTopicNotice(store);
     }
 
- // ==========================================
+    // ==========================================
     // ШАГ 1: ДЕТЕКТОР ТРЕНДОВ (CoinGecko API)
     // ==========================================
     console.log('Шаг 1: Поиск трендового актива через CoinGecko...');
-    
+
     let selectedCoin = { id: 'bitcoin', symbol: 'BTC', name: 'Bitcoin' };
 
     try {
-      const cgTrendingRes = await axios.get('https://api.coingecko.com/api/v3/search/trending');
+      const cgTrendingRes = await axios.get('https://api.coingecko.com/api/v3/search/trending', {
+        timeout: 15000
+      });
       const trendingCoins = cgTrendingRes.data.coins;
 
       if (trendingCoins && trendingCoins.length > 0) {
@@ -461,7 +473,7 @@ Output ONLY raw HTML content without markdown formatting blocks like \`\`\`html.
               { role: "user", content: englishPrompt }
             ],
             temperature: 0.4,
-            max_tokens: 3000
+            max_tokens: 5000
           },
           {
             headers: {
@@ -469,14 +481,15 @@ Output ONLY raw HTML content without markdown formatting blocks like \`\`\`html.
               "Content-Type": "application/json",
               "HTTP-Referer": "http://localhost:8888",
               "X-Title": "CryptoStatix PRO"
-            }
+            },
+            timeout: OPENROUTER_TIMEOUT_MS
           }
         );
 
         const choice = responseEn.data?.choices?.[0];
         const generatedContent = (choice?.message?.content || choice?.text || "")
           .replace(/<think>[\s\S]*?<\/think>/gi, "")
-          .replace(/```html/g, "")
+          .replace(/```html/gi, "")
           .replace(/```/g, "")
           .trim();
         const visibleLength = getVisibleTextLength(generatedContent);
@@ -509,139 +522,27 @@ Output ONLY raw HTML content without markdown formatting blocks like \`\`\`html.
     }
     console.log("Английская версия успешно подготовлена. Длина текста:", getVisibleTextLength(englishContent));
     await sendEnglishTrendToTelegram(englishContent, selectedTicker, priceChange);
+
     // ==========================================
-    // ШАГ 3: ПЕРЕВОД НА РУССКИЙ (5 попыток)
+    // ШАГ 3: ПЕРЕВОД НА РУССКИЙ
     // ==========================================
     console.log("Ожидание перед переводом на русский...");
     await sleep(4000);
-
-    let russianContent = "";
-    let successRu = false;
-
-    for (let i = 1; i <= TRANSLATION_ATTEMPTS; i++) {
-      try {
-        console.log(`Попытка перевода на русский (${i}/5)...`);
-        const responseRu = await axios.post(
-          "https://openrouter.ai/api/v1/chat/completions",
-          {
-            model: "openrouter/free",
-            messages: [
-              { 
-                role: "system", 
-                content: "You are a professional crypto translator. Translate the provided English text into professional Russian. Preserve every number, price, percentage, ticker, and market fact exactly; do not add, remove, or recalculate any. Output ONLY the translated HTML string. Do NOT include markdown code blocks, introductory phrases, analysis, or thinking process. Start directly with the HTML tags and ensure you complete the entire text without cutting off."
-              },
-              { role: "user", content: englishContent }
-            ],
-            temperature: 0.2,
-            max_tokens: 8000,
-            reasoning: { effort: 'none' }
-          },
-          {
-            headers: {
-              "Authorization": `Bearer ${openRouterApiKey}`,
-              "Content-Type": "application/json",
-              "HTTP-Referer": "http://localhost:8888",
-              "X-Title": "CryptoStatix PRO"
-            }
-          }
-        );
-        
-        const choiceRu = responseRu.data?.choices?.[0];
-        russianContent = choiceRu?.message?.content || choiceRu?.text || "";
-
-        russianContent = russianContent
-          .replace(/<think>[\s\S]*?<\/think>/gi, "")
-          .replace(/```html/gi, "")
-          .replace(/```/g, "")
-          .trim();
-
-        const finishReason = choiceRu?.finish_reason;
-        const isCutOff = finishReason === 'length';
-        const endsWithHtmlTag = /<\/(p|ul|ol|li|div|h[3-6])>$/i.test(russianContent);
-
-        if (russianContent && russianContent.length >= 100 && !isCutOff && endsWithHtmlTag) {
-          successRu = true;
-          break;
-        }
-        console.warn(`Повтор перевода (finish_reason: ${finishReason})...`);
-        if (i < TRANSLATION_ATTEMPTS) await sleep(getRetryDelayMs(i));
-      } catch (err) {
-        console.warn(`Попытка перевода на русский (${i}/5) не удалась:`, err.response?.data || err.message);
-        if (i < TRANSLATION_ATTEMPTS) await sleep(getRetryDelayMs(i));
-      }
-    }
-
-    if (!successRu) {
-      russianContent = null;
+    const russianContent = await translateTopicArticle(englishContent, "Russian", openRouterApiKey);
+    if (!russianContent) {
       console.warn("Не удалось подготовить русский перевод; статья будет опубликована с уведомлением о недоступном переводе.");
     }
-    console.log("Русская версия успешно переведена!");
-// ==========================================
-    // ШАГ 4: ПЕРЕВОД НА УКРАИНСКИЙ (с авто-фолбэком на английский)
+
+    // ==========================================
+    // ШАГ 4: ПЕРЕВОД НА УКРАИНСКИЙ
     // ==========================================
     console.log("Ожидание перед переводом на украинский...");
     await sleep(4000);
-
-    let ukrainianContent = "";
-    let successUa = false;
-
-    for (let i = 1; i <= TRANSLATION_ATTEMPTS; i++) {
-      try {
-        console.log(`Попытка перевода на украинский (${i}/5)...`);
-        const responseUa = await axios.post(
-          "https://openrouter.ai/api/v1/chat/completions",
-          {
-            model: "openrouter/free",
-            messages: [
-              { 
-                role: "system", 
-                content: "You are a professional crypto translator. Translate the provided English text into professional Ukrainian. Preserve all HTML tags, numbers, prices, percentages, tickers, and market facts exactly; do not add, remove, or recalculate any. Output ONLY the translated HTML string. Do NOT include markdown code blocks, introductory phrases, analysis, or thinking process. Start directly with the HTML tags and ensure you complete the entire text without cutting off."
-              },
-              { role: "user", content: englishContent }
-            ],
-            temperature: 0.2,
-            max_tokens: 8000,
-            reasoning: { effort: 'none' }
-          },
-          {
-            headers: {
-              "Authorization": `Bearer ${openRouterApiKey}`,
-              "Content-Type": "application/json",
-              "HTTP-Referer": "http://localhost:8888",
-              "X-Title": "CryptoStatix PRO"
-            }
-          }
-        );
-        
-        const choiceUa = responseUa.data?.choices?.[0];
-        ukrainianContent = choiceUa?.message?.content || choiceUa?.text || "";
-
-        ukrainianContent = ukrainianContent
-          .replace(/<think>[\s\S]*?<\/think>/gi, "")
-          .replace(/```html/gi, "")
-          .replace(/```/g, "")
-          .trim();
-
-        const finishReason = choiceUa?.finish_reason;
-        const isCutOff = finishReason === 'length';
-        const endsWithHtmlTag = /<\/(p|ul|ol|li|div|h[3-6])>$/i.test(ukrainianContent);
-
-        if (ukrainianContent && ukrainianContent.length >= 100 && !isCutOff && endsWithHtmlTag) {
-          successUa = true;
-          break;
-        }
-        console.warn(`Повтор перевода (finish_reason: ${finishReason})...`);
-        if (i < TRANSLATION_ATTEMPTS) await sleep(getRetryDelayMs(i));
-      } catch (err) {
-        console.warn(`Попытка ${i} не удалась:`, err.message);
-        if (i < TRANSLATION_ATTEMPTS) await sleep(getRetryDelayMs(i));
-      }
-    }
-
-    if (!successUa || !ukrainianContent) {
-      ukrainianContent = null;
+    const ukrainianContent = await translateTopicArticle(englishContent, "Ukrainian", openRouterApiKey);
+    if (!ukrainianContent) {
       console.warn("Не удалось подготовить украинский перевод; статья будет опубликована с уведомлением о недоступном переводе.");
     }
+
     // ==========================================
     // ШАГ 5: СОХРАНЕНИЕ В NETLIFY BLOBS (стор "trending-topics")
     // ==========================================
@@ -676,7 +577,7 @@ Output ONLY raw HTML content without markdown formatting blocks like \`\`\`html.
       }
     };
 
-await saveTopic(finalPayload, store);
+    await saveTopic(finalPayload, store);
 
     // Добавляем в sitemap и пингуем Google Indexing API
     await submitToGoogleIndex(`trending/${selectedTicker.toLowerCase()}`);
@@ -684,7 +585,6 @@ await saveTopic(finalPayload, store);
     console.log('✅ Топ тема дня успешно сформирована!');
 
     return finalPayload;
-
   } catch (error) {
     console.error('❌ Ошибка в daily-trend:', error.message);
     throw error;
