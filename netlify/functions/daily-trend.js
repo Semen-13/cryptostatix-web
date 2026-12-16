@@ -5,7 +5,7 @@ import { submitToGoogleIndex } from '../../src/utils/indexer.js';
 const sleep = (ms) => new Promise((resolve) => setTimeout(resolve, ms));
 const trendStoreName = 'trending-topics';
 const marketDataMaxAgeMs = 2 * 60 * 60 * 1000;
-const MIN_ARTICLE_TEXT_LENGTH = 1750;
+const MIN_ARTICLE_TEXT_LENGTH = 1200;
 const TARGET_ARTICLE_TEXT_LENGTH = 2000;
 const MAX_ARTICLE_RETRIES = 3;
 const TRANSLATION_ATTEMPTS = 5;
