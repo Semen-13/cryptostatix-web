@@ -10,7 +10,7 @@ const MACRO_DRIVERS = [
   { code: 'US_PCE', name: 'US PCE Price Index', seriesId: 'PCEPI' },
   { code: 'US_FED_RATE', name: 'Federal Funds Effective Rate', seriesId: 'FEDFUNDS' }
 ];
-const MIN_ARTICLE_TEXT_LENGTH = 2400;
+const MIN_ARTICLE_TEXT_LENGTH = 2100;
 const TARGET_ARTICLE_TEXT_LENGTH = 2500;
 const MAX_ARTICLE_RETRIES = 3;
 const TRANSLATION_ATTEMPTS = 5;
@@ -243,19 +243,23 @@ async function generateEnglishDriverArticle(verifiedData, cryptoContext) {
     cryptoContext: cryptoContext || 'Unavailable'
   };
 
-  const englishPrompt = `
-Write an authoritative cryptocurrency market analysis article of about ${TARGET_ARTICLE_TEXT_LENGTH} visible characters, excluding HTML tags, triggered by a new US macroeconomic release: ${verifiedData.name} (${verifiedData.code}). The final article must contain at least ${MIN_ARTICLE_TEXT_LENGTH} visible characters.
+const englishPrompt = `
+Write an authoritative cryptocurrency market analysis article of about ${TARGET_ARTICLE_TEXT_LENGTH} visible characters (roughly 380–430 words, excluding HTML tags), triggered by a new US macroeconomic release: ${verifiedData.name} (${verifiedData.code}). The final article must contain at least ${MIN_ARTICLE_TEXT_LENGTH} visible characters and stay close to ${TARGET_ARTICLE_TEXT_LENGTH} characters without filler or repetition.
 
 Use ONLY the verified data below:
 ${JSON.stringify(factSheet, null, 2)}
 
+Structure the article into 4 balanced sections to reach ~${TARGET_ARTICLE_TEXT_LENGTH} visible characters naturally:
+1. Opening summary (<p>): Report the exact ${verifiedData.name} figures (actualValue vs previousValue, changeAbsolute, changePercent), observationDate, fetchedAtUtc with "(UTC)", and the immediate market takeaway (~450–550 characters).
+2. Macro & Liquidity Transmission (<h3> + <p>): Explain how this reading affects USD liquidity, Treasury yield pressure, and Federal Reserve rate-path expectations (~650–750 characters).
+3. Crypto Market Implications (<h3> + <p> + <ul> with 3–4 concise bullet points): Analyze the impact on Bitcoin, high-beta altcoins, derivatives funding/leverage positioning, and overall risk appetite (~750–850 characters).
+4. Market Outlook & Disclaimer (<h3> + <p> + closing disclaimer <p>): Summarize what macro and liquidity signals traders should monitor next, followed by a short <p> disclaimer noting this is informational analysis and not financial advice (~450–550 characters).
+
 Strict factual & formatting rules:
 - Use the exact numbers from the JSON above (actualValue, previousValue, changeAbsolute, changePercent, and cryptoContext if present).
-- Do NOT invent consensus forecasts, Fed officials' quotes, or news events that are not in the JSON.
-- Explain clearly how this US macro reading affects USD liquidity, interest rate expectations, and crypto market risk appetite.
-- Mention the observationDate and fetchedAtUtc timestamp (always including "(UTC)" in parentheses, never raw ISO timestamps like 2026-12-14T09:39:19.916Z) so readers know this is a fresh data-driven update.
-- CRITICAL FORMATTING RULE: Do NOT use <h1> or <h2> at the beginning. Start directly with the first paragraph using a <p> tag. Use clean HTML (<p>, <ul>, <li>, <strong>, <h3>) without markdown code blocks like \`\`\`html.
-- End with a short <p> disclaimer noting this is informational analysis and not financial advice.
+- Do NOT invent consensus forecasts, Fed officials' quotes, price targets, or news events that are not in the JSON.
+- Always include "(UTC)" in parentheses for timestamps and never output raw ISO timestamps like 2026-12-14T09:39:19.916Z.
+- CRITICAL FORMATTING RULE: Do NOT use <h1> or <h2> anywhere. Start directly with the first paragraph using a <p> tag. Use clean HTML (<p>, <ul>, <li>, <strong>, <h3>) without markdown code blocks like \`\`\`html.
   `.trim();
 
   let englishContent = '';
@@ -276,7 +280,7 @@ Strict factual & formatting rules:
             { role: 'user', content: englishPrompt }
           ],
           temperature: 0.35,
-          max_tokens: 2500
+          max_tokens: 4500
         },
         {
           headers: {
@@ -342,20 +346,36 @@ function decodeHtmlEntities(str = '') {
     .replace(/&nbsp;/g, ' ');
 }
 
+function escapeTelegramHtml(str = '') {
+  return String(str)
+    .replace(/&/g, '&amp;')
+    .replace(/</g, '&lt;')
+    .replace(/>/g, '&gt;');
+}
+
 function htmlToTelegramText(html = '') {
-  return decodeHtmlEntities(
-    String(html)
-      .replace(/<style[\s\S]*?<\/style>/gi, '')
-      .replace(/<script[\s\S]*?<\/script>/gi, '')
-      .replace(/<br\s*\/?>/gi, '\n')
-      .replace(/<\/(p|div|h[1-6]|li|tr)>/gi, '\n\n')
-      .replace(/<li[^>]*>/gi, '• ')
-      .replace(/<\/?(strong|b)>/gi, '<b>')
-      .replace(/<\/?(em|i)>/gi, '<i>')
-      .replace(/<(?!\/?(b|i|u|s|code|pre|a)\b)[^>]+>/gi, '')
-      .replace(/\n{3,}/g, '\n\n')
-      .trim()
-  );
+  const prepared = String(html)
+    .replace(/<style[\s\S]*?<\/style>/gi, '')
+    .replace(/<script[\s\S]*?<\/script>/gi, '')
+    .replace(/<h[1-6][^>]*>([\s\S]*?)<\/h[1-6]>/gi, (_, inner) => `\n\n<b>${inner.trim()}</b>\n`)
+    .replace(/<br\s*\/?>/gi, '\n')
+    .replace(/<\/(p|div|li|tr)>/gi, '\n\n')
+    .replace(/<li[^>]*>/gi, '• ')
+    .replace(/<(strong|b)>/gi, '<b>')
+    .replace(/<\/(strong|b)>/gi, '</b>')
+    .replace(/<(em|i)>/gi, '<i>')
+    .replace(/<\/(em|i)>/gi, '</i>')
+    .replace(/<(?!\/?(b|i|u|s|code|pre|a)\b)[^>]+>/gi, '');
+
+  const decoded = decodeHtmlEntities(prepared);
+  const safeText = escapeTelegramHtml(decoded)
+    .replace(/&lt;(\/?(?:b|i|u|s|code|pre))&gt;/gi, '<$1>')
+    .replace(/&lt;(a\b[^&]*?)&gt;/gi, (_, attrs) => `<${attrs.replace(/&quot;/g, '"')}>`)
+    .replace(/&lt;\/a&gt;/gi, '</a>');
+
+  return safeText
+    .replace(/\n{3,}/g, '\n\n')
+    .trim();
 }
 
 async function sendDriverToTelegram(htmlContent, driverCode, value, observationDate) {
@@ -431,7 +451,7 @@ async function translateDriverArticle(englishContent, targetLanguage) {
             'HTTP-Referer': 'https://cryptostatix.pp.ua',
             'X-Title': 'CryptoStatix PRO'
           },
-          timeout: 30000
+          timeout: 60000
         }
       );
 
@@ -446,9 +466,10 @@ async function translateDriverArticle(englishContent, targetLanguage) {
       );
 
       const isCutOff = choice?.finish_reason === 'length';
-      const endsWithHtmlTag = /<\/(p|ul|ol|li|div|h[3-6])>$/i.test(cleaned);
+      const hasReasonableLength = cleaned.length >= Math.min(400, Math.floor(englishContent.length * 0.6));
+      const endsWithHtmlTag = /<\/(p|ul|ol|li|div|h[3-6])>\s*$/i.test(cleaned);
 
-      if (cleaned && cleaned.length >= 100 && !isCutOff && endsWithHtmlTag) {
+      if (cleaned && hasReasonableLength && !isCutOff && endsWithHtmlTag) {
         console.log(`Перевод на ${targetLanguage} готов.`);
         return cleaned;
       }
