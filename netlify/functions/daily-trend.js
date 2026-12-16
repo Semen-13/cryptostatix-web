@@ -67,7 +67,72 @@ export function normalizeOhlcCandles(rawCandles) {
       || low > Math.min(open, close)
       || high < Math.max(open, close)
     ) {
-      throw new Error(`CoinGecko returned invalid OHLC values at index ${index}`); }  return { timestamp, open, high, low, close }; }).sort((a, b) => a.timestamp - b.timestamp);  if (candles.length < 3) { throw new Error('CoinGecko returned too few candles to calculate price levels'); }  return candles; }  export function calculatePriceLevels(candles, currentPrice) { if (!Array.isArray(candles) \vert{}\vert{} candles.length < 3 \vert{}\vert{} !Number.isFinite(currentPrice)) { throw new Error('Valid candles and current price are required to calculate price levels'); }  const swingHighs = []; const swingLows = []; for (let index = 1; index < candles.length - 1; index++) { const previous = candles[index - 1]; const current = candles[index]; const next = candles[index + 1];  if (current.high >= previous.high && current.high > next.high) { swingHighs.push(current.high); } if (current.low <= previous.low && current.low < next.low) { swingLows.push(current.low); } }  const high24h = Math.max(...candles.map((candle) => candle.high)); const low24h = Math.min(...candles.map((candle) => candle.low)); const nearestLevels = (levels, isOnCorrectSide, sortDescending) => { const sorted = levels .filter((level) => isOnCorrectSide(level)) .sort((a, b) => sortDescending ? b - a : a - b);  return sorted.filter((level, index) => index === 0 \vert{}\vert{} Math.abs(level - sorted[index - 1]) / level > 0.001 ).slice(0, 3); };  return { high24h, low24h, support: nearestLevels([...swingLows, low24h], (level) => level < currentPrice, true), resistance: nearestLevels([...swingHighs, high24h], (level) => level > currentPrice, false) }; }  async function fetchMarketData(coinId) { const [priceResponse, ohlcResponse] = await Promise.all([ axios.get('https://api.coingecko.com/api/v3/simple/price', { params: { ids: coinId, vs_currencies: 'usd', include_24hr_vol: true, include_24hr_change: true, include_last_updated_at: true }, timeout: 15000 }), axios.get(`https://api.coingecko.com/api/v3/coins/${encodeURIComponent(coinId)}/ohlc`, {
+      throw new Error(`CoinGecko returned invalid OHLC values at index ${index}`);
+    }
+
+    return { timestamp, open, high, low, close };
+  }).sort((a, b) => a.timestamp - b.timestamp);
+
+  if (candles.length < 3) {
+    throw new Error('CoinGecko returned too few candles to calculate price levels');
+  }
+
+  return candles;
+}
+
+export function calculatePriceLevels(candles, currentPrice) {
+  if (!Array.isArray(candles) || candles.length < 3 || !Number.isFinite(currentPrice)) {
+    throw new Error('Valid candles and current price are required to calculate price levels');
+  }
+
+  const swingHighs = [];
+  const swingLows = [];
+  for (let index = 1; index < candles.length - 1; index++) {
+    const previous = candles[index - 1];
+    const current = candles[index];
+    const next = candles[index + 1];
+
+    if (current.high >= previous.high && current.high > next.high) {
+      swingHighs.push(current.high);
+    }
+    if (current.low <= previous.low && current.low < next.low) {
+      swingLows.push(current.low);
+    }
+  }
+
+  const high24h = Math.max(...candles.map((candle) => candle.high));
+  const low24h = Math.min(...candles.map((candle) => candle.low));
+  const nearestLevels = (levels, isOnCorrectSide, sortDescending) => {
+    const sorted = levels
+      .filter((level) => isOnCorrectSide(level))
+      .sort((a, b) => sortDescending ? b - a : a - b);
+
+    return sorted.filter((level, index) =>
+      index === 0 || Math.abs(level - sorted[index - 1]) / level > 0.001
+    ).slice(0, 3);
+  };
+
+  return {
+    high24h,
+    low24h,
+    support: nearestLevels([...swingLows, low24h], (level) => level < currentPrice, true),
+    resistance: nearestLevels([...swingHighs, high24h], (level) => level > currentPrice, false)
+  };
+}
+
+async function fetchMarketData(coinId) {
+  const [priceResponse, ohlcResponse] = await Promise.all([
+    axios.get('https://api.coingecko.com/api/v3/simple/price', {
+      params: {
+        ids: coinId,
+        vs_currencies: 'usd',
+        include_24hr_vol: true,
+        include_24hr_change: true,
+        include_last_updated_at: true
+      },
+      timeout: 15000
+    }),
+    axios.get(`https://api.coingecko.com/api/v3/coins/${encodeURIComponent(coinId)}/ohlc`, {
       params: { vs_currency: 'usd', days: 1 },
       timeout: 15000
     })
@@ -226,58 +291,4 @@ function htmlToTelegramText(html = '') {
       .replace(/<script[\s\S]*?<\/script>/gi, '')
       .replace(/<br\s*\/?>/gi, '\n')
       .replace(/<\/(p|div|h[1-6]|li|tr)>/gi, '\n\n')
-      .replace(/<li[^>]*>/gi, '• ')
-      .replace(/<\/?(strong|b)>/gi, '<b>')
-      .replace(/<\/?(em|i)>/gi, '<i>')
-      .replace(/<(?!\/?(b|i|u|s|code|pre|a)\b)[^>]+>/gi, '')
-      .replace(/\n{3,}/g, '\n\n')
-      .trim()
-  );
-}
-
-function truncateTelegramBody(text, maxLength) {
-  if (text.length <= maxLength) {
-    return text;
-  }
-
-  const sliced = text.slice(0, Math.max(0, maxLength - 3));
-  const lastSpace = sliced.lastIndexOf(' ');
-  const cleanCut = lastSpace > maxLength * 0.7 ? sliced.slice(0, lastSpace) : sliced;
-  return `${cleanCut.trimEnd()}...`; }  function buildTopicTitles(ticker, priceChange, isPositive) { if (isPositive) { return { en: `Why ${ticker} is Trending: Metrics & Market Analysis`,
-      ru: `Почему растет ${ticker}: Анализ метрик и рыночного тренда`, ua: `Чому зростає ${ticker}: Аналіз метрик та ринкового тренду`
-    };
-  }
-
-  return {
-    en: `${ticker} (${priceChange}) in Focus: Metrics & Price Action`,
-    ru: `${ticker} (${priceChange}) в фокусе рынка: Анализ метрик и динамики`,
-    ua: `${ticker} (${priceChange}) у фокусі ринку: Аналіз метрик та динаміки`
-  };
-}
-
-async function sendEnglishTrendToTelegram(htmlContent, ticker, priceChange) {
-  const token = process.env.TELEGRAM_TOKEN;
-  const chatId = process.env.TELEGRAM_CHAT_ID || process.env.CHAT_ID;
-
-  if (!token || !chatId) {
-    console.warn('Не заданы TELEGRAM_TOKEN или TELEGRAM_CHAT_ID');
-    return;
-  }
-
-  const cleanText = htmlToTelegramText(htmlContent);
-  const footer = `\n\n🌐 <a href="https://cryptostatix.pp.ua">Read full trend analysis on CryptoStatix</a>`;
-  const header = `🔥 <b>TRENDING TOPIC: #${ticker} (${priceChange})</b>\n\n`; const maxBodyLength = 4000 - header.length - footer.length;  const shortText = truncateTelegramBody(cleanText, maxBodyLength); const message = `${header}${shortText}${footer}`;
-
-  try {
-    const res = await axios.post(
-      `https://api.telegram.org/bot${token}/sendMessage`, { chat_id: chatId, text: message, parse_mode: 'HTML', disable_web_page_preview: false }, { timeout: 10000 } );  if (res.data?.ok) { console.log(`Английский обзор тренда (${ticker}) отправлен в Telegram!`);
-    } else {
-      console.error('Ошибка Telegram:', res.data);
-    }
-  } catch (err) {
-    console.error('Ошибка соединения с Telegram:', err.response?.data || err.message);
-  }
-}
-
-async function translateTopicArticle(englishContent, targetLanguage, apiKey = process.env.OPENROUTER_API_KEY) {
-  const systemPrompt = `You are a professional crypto translator. Translate the provided English topic article into professional ${targetLanguage}.
+      .replace
