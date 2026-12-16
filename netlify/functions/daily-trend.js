@@ -5,12 +5,12 @@ import { submitToGoogleIndex } from '../../src/utils/indexer.js';
 const sleep = (ms) => new Promise((resolve) => setTimeout(resolve, ms));
 const trendStoreName = 'trending-topics';
 const marketDataMaxAgeMs = 2 * 60 * 60 * 1000;
-const MIN_ARTICLE_TEXT_LENGTH = 2100;
-const TARGET_ARTICLE_TEXT_LENGTH = 2500;
+const MIN_ARTICLE_TEXT_LENGTH = 1750;
+const TARGET_ARTICLE_TEXT_LENGTH = 2000;
 const MAX_ARTICLE_RETRIES = 3;
 const TRANSLATION_ATTEMPTS = 5;
 const RETRY_DELAYS_MS = [2000, 5000, 10000];
-const OPENROUTER_TIMEOUT_MS = 60000;
+const OPENROUTER_TIMEOUT_MS = 35000;
 
 function getRetryDelayMs(failedAttempt) {
   return RETRY_DELAYS_MS[Math.min(failedAttempt - 1, RETRY_DELAYS_MS.length - 1)];
@@ -199,6 +199,19 @@ async function fetchMarketData(coinId) {
       };
     }),
     levels: calculatePriceLevels(candles, currentPriceUsd)
+  };
+}
+
+function buildCompactPromptMarketData(marketData) {
+  return {
+    source: marketData.source,
+    fetchedAtReadable: marketData.fetchedAtReadable,
+    priceUpdatedAtReadable: marketData.priceUpdatedAtReadable,
+    currentPriceUsd: marketData.currentPriceUsd,
+    change24hPct: marketData.change24hPct,
+    volume24hUsd: marketData.volume24hUsd,
+    levels: marketData.levels,
+    recentCandles: Array.isArray(marketData.candles) ? marketData.candles.slice(-10) : []
   };
 }
 
@@ -488,13 +501,14 @@ async function runGeneration(store = getTrendStore()) {
     console.log(`Шаг 2: Генерация обзора ${selectedTicker} по актуальным рыночным данным...`);
 
     const snapshotTimeLabel = marketData.priceUpdatedAtReadable || marketData.fetchedAtReadable;
+    const compactMarketData = buildCompactPromptMarketData(marketData);
     const englishPrompt = `
 Write a detailed, analytical cryptocurrency market review of about ${TARGET_ARTICLE_TEXT_LENGTH} visible characters, excluding HTML tags, focused on the trending asset ${selectedCoin.name} (${selectedTicker}). The final article must contain at least ${MIN_ARTICLE_TEXT_LENGTH} visible characters.
 Use only the verified market data below. The data was fetched at ${marketData.fetchedAtReadable} (latest price update: ${snapshotTimeLabel}) from ${marketData.source}:
-${JSON.stringify(marketData, null, 2)}
+${JSON.stringify(compactMarketData, null, 2)}
 
 Rules for factual accuracy:
-- Use the exact current price, 24-hour change, 24-hour volume, candles, and calculated price levels from this data.
+- Use the exact current price, 24-hour change, 24-hour volume, recent candles, and calculated price levels from this data.
 - Always format dates and times using human-readable fields like ${marketData.fetchedAtReadable} or ${snapshotTimeLabel}; never write raw ISO timestamps like 2026-12-16T11:02:27.677Z.
 - Do not use remembered or guessed prices. Do not invent support/resistance levels, volume figures, RSI, open interest, or other indicators absent from the data.
 - The listed support and resistance values are candidates calculated from 24-hour candle swing highs/lows and range extremes. If either list is empty, say no level was identified on that side instead of inventing one.
