@@ -291,4 +291,380 @@ function htmlToTelegramText(html = '') {
       .replace(/<script[\s\S]*?<\/script>/gi, '')
       .replace(/<br\s*\/?>/gi, '\n')
       .replace(/<\/(p|div|h[1-6]|li|tr)>/gi, '\n\n')
-      .replace
+      .replace(/<li[^>]*>/gi, '• ')
+      .replace(/<\/?(strong|b)>/gi, '<b>')
+      .replace(/<\/?(em|i)>/gi, '<i>')
+      .replace(/<(?!\/?(b|i|u|s|code|pre|a)\b)[^>]+>/gi, '')
+      .replace(/\n{3,}/g, '\n\n')
+      .trim()
+  );
+}
+
+function truncateTelegramBody(text, maxLength) {
+  if (text.length <= maxLength) {
+    return text;
+  }
+
+  const sliced = text.slice(0, Math.max(0, maxLength - 3));
+  const lastSpace = sliced.lastIndexOf(' ');
+  const cleanCut = lastSpace > maxLength * 0.7 ? sliced.slice(0, lastSpace) : sliced;
+  return `${cleanCut.trimEnd()}...`;
+}
+
+function buildTopicTitles(ticker, priceChange, isPositive) {
+  if (isPositive) {
+    return {
+      en: `Why ${ticker} is Trending: Metrics & Market Analysis`,
+      ru: `Почему растет ${ticker}: Анализ метрик и рыночного тренда`,
+      ua: `Чому зростає ${ticker}: Аналіз метрик та ринкового тренду`
+    };
+  }
+
+  return {
+    en: `${ticker} (${priceChange}) in Focus: Metrics & Price Action`,
+    ru: `${ticker} (${priceChange}) в фокусе рынка: Анализ метрик и динамики`,
+    ua: `${ticker} (${priceChange}) у фокусі ринку: Аналіз метрик та динаміки`
+  };
+}
+
+async function sendEnglishTrendToTelegram(htmlContent, ticker, priceChange) {
+  const token = process.env.TELEGRAM_TOKEN;
+  const chatId = process.env.TELEGRAM_CHAT_ID || process.env.CHAT_ID;
+
+  if (!token || !chatId) {
+    console.warn('Не заданы TELEGRAM_TOKEN или TELEGRAM_CHAT_ID');
+    return;
+  }
+
+  const cleanText = htmlToTelegramText(htmlContent);
+  const footer = `\n\n🌐 <a href="https://cryptostatix.pp.ua">Read full trend analysis on CryptoStatix</a>`;
+  const header = `🔥 <b>TRENDING TOPIC: #${ticker} (${priceChange})</b>\n\n`;
+  const maxBodyLength = 4000 - header.length - footer.length;
+
+  const shortText = truncateTelegramBody(cleanText, maxBodyLength);
+  const message = `${header}${shortText}${footer}`;
+
+  try {
+    const res = await axios.post(
+      `https://api.telegram.org/bot${token}/sendMessage`,
+      {
+        chat_id: chatId,
+        text: message,
+        parse_mode: 'HTML',
+        disable_web_page_preview: false
+      },
+      { timeout: 10000 }
+    );
+
+    if (res.data?.ok) {
+      console.log(`Английский обзор тренда (${ticker}) отправлен в Telegram!`);
+    } else {
+      console.error('Ошибка Telegram:', res.data);
+    }
+  } catch (err) {
+    console.error('Ошибка соединения с Telegram:', err.response?.data || err.message);
+  }
+}
+
+async function translateTopicArticle(englishContent, targetLanguage, apiKey = process.env.OPENROUTER_API_KEY) {
+  const systemPrompt = `You are a professional crypto translator. Translate the provided English topic article into professional ${targetLanguage}. Preserve every number, price, percentage, ticker, HTML tag, and market fact exactly; do not add, remove, or recalculate any. Output ONLY the translated HTML string. Do NOT include markdown code blocks, introductory phrases, analysis, or thinking process. Start directly with the HTML tags and ensure you complete the entire text without cutting it off.`;
+
+  for (let attempt = 1; attempt <= TRANSLATION_ATTEMPTS; attempt++) {
+    try {
+      console.log(`Попытка перевода на ${targetLanguage} (${attempt}/${TRANSLATION_ATTEMPTS})...`);
+      const response = await axios.post(
+        'https://openrouter.ai/api/v1/chat/completions',
+        {
+          model: 'openrouter/free',
+          messages: [
+            { role: 'system', content: systemPrompt },
+            { role: 'user', content: englishContent }
+          ],
+          temperature: 0.2,
+          max_tokens: 8000,
+          reasoning: { effort: 'none' }
+        },
+        {
+          headers: {
+            Authorization: `Bearer ${apiKey}`,
+            'Content-Type': 'application/json',
+            'HTTP-Referer': 'http://localhost:8888',
+            'X-Title': 'CryptoStatix PRO'
+          },
+          timeout: OPENROUTER_TIMEOUT_MS
+        }
+      );
+
+      const choice = response.data?.choices?.[0];
+      const translatedContent = (choice?.message?.content || choice?.text || '')
+        .replace(/<think>[\s\S]*?<\/think>/gi, '')
+        .replace(/```html/gi, '')
+        .replace(/```/g, '')
+        .trim();
+      const endsWithHtmlTag = /<\/(p|ul|ol|li|div|h[3-6])>$/i.test(translatedContent);
+      const hasModelArtifacts = /Analyze the Request|\*Sentence|\*Draft:/i.test(translatedContent);
+
+      if (
+        translatedContent.length >= 100
+        && choice?.finish_reason !== 'length'
+        && endsWithHtmlTag
+        && !hasModelArtifacts
+      ) {
+        console.log(`Перевод на ${targetLanguage} готов.`);
+        return translatedContent;
+      }
+
+      console.warn(`Повтор перевода (finish_reason: ${choice?.finish_reason || 'unknown'})...`);
+    } catch (error) {
+      console.warn(`Ошибка перевода на ${targetLanguage} (${attempt}/${TRANSLATION_ATTEMPTS}):`, error.response?.data || error.message);
+    }
+
+    if (attempt < TRANSLATION_ATTEMPTS) {
+      const delay = getRetryDelayMs(attempt);
+      console.log(`Повтор перевода на ${targetLanguage} через ${delay / 1000} сек.`);
+      await sleep(delay);
+    }
+  }
+
+  console.error(`Перевод на ${targetLanguage} недоступен после ${TRANSLATION_ATTEMPTS} попыток.`);
+  return null;
+}
+
+async function runGeneration(store = getTrendStore()) {
+  try {
+    console.log('🚀 Запуск автопилота: Топ тема дня...');
+
+    const openRouterApiKey = process.env.OPENROUTER_API_KEY;
+    if (!openRouterApiKey) {
+      console.error('OpenRouter API key is missing; publishing the no-topic notice.');
+      return saveNoTopicNotice(store);
+    }
+
+    // ==========================================
+    // ШАГ 1: ДЕТЕКТОР ТРЕНДОВ (CoinGecko API)
+    // ==========================================
+    console.log('Шаг 1: Поиск трендового актива через CoinGecko...');
+
+    let selectedCoin = { id: 'bitcoin', symbol: 'BTC', name: 'Bitcoin' };
+
+    try {
+      const cgTrendingRes = await axios.get('https://api.coingecko.com/api/v3/search/trending', {
+        timeout: 15000
+      });
+      const trendingCoins = cgTrendingRes.data.coins;
+
+      if (trendingCoins && trendingCoins.length > 0) {
+        const topCoin = trendingCoins[0].item;
+        if (topCoin.id && topCoin.symbol) {
+          selectedCoin = {
+            id: topCoin.id,
+            symbol: topCoin.symbol.toUpperCase(),
+            name: topCoin.name || topCoin.symbol.toUpperCase()
+          };
+        }
+      }
+    } catch (cgError) {
+      console.warn('Не удалось получить тренды с CoinGecko, используем резервный актив (BTC):', cgError.message);
+    }
+
+    const selectedTicker = selectedCoin.symbol;
+    console.log(`🎯 Выбран актив дня: ${selectedCoin.name} (${selectedTicker})`);
+
+    let marketData;
+    try {
+      marketData = await fetchMarketData(selectedCoin.id);
+    } catch (marketDataError) {
+      console.error(`Не удалось получить актуальные данные ${selectedTicker}; статья не будет сгенерирована:`, marketDataError.message);
+      return saveNoTopicNotice(store, selectedTicker);
+    }
+
+    const isPositive = marketData.change24hPct >= 0;
+    const priceChange = `${isPositive ? '+' : ''}${marketData.change24hPct.toFixed(2)}%`;
+    console.log(`Актуальная цена ${selectedTicker}: $${marketData.currentPriceUsd}; изменение за 24ч: ${priceChange}`);
+
+    // ==========================================
+    // ШАГ 2: ГЕНЕРАЦИЯ АНГЛИЙСКОЙ ВЕРСИИ ОБЗОРА
+    // ==========================================
+    console.log(`Шаг 2: Генерация обзора ${selectedTicker} по актуальным рыночным данным...`);
+
+    const snapshotTimeLabel = marketData.priceUpdatedAtReadable || marketData.fetchedAtReadable;
+    const englishPrompt = `
+Write a detailed, analytical cryptocurrency market review of about ${TARGET_ARTICLE_TEXT_LENGTH} visible characters, excluding HTML tags, focused on the trending asset ${selectedCoin.name} (${selectedTicker}). The final article must contain at least ${MIN_ARTICLE_TEXT_LENGTH} visible characters.
+Use only the verified market data below. The data was fetched at ${marketData.fetchedAtReadable} (latest price update: ${snapshotTimeLabel}) from ${marketData.source}:
+${JSON.stringify(marketData, null, 2)}
+
+Rules for factual accuracy:
+- Use the exact current price, 24-hour change, 24-hour volume, candles, and calculated price levels from this data.
+- Always format dates and times using human-readable fields like ${marketData.fetchedAtReadable} or ${snapshotTimeLabel}; never write raw ISO timestamps like 2026-12-16T11:02:27.677Z.
+- Do not use remembered or guessed prices. Do not invent support/resistance levels, volume figures, RSI, open interest, or other indicators absent from the data.
+- The listed support and resistance values are candidates calculated from 24-hour candle swing highs/lows and range extremes. If either list is empty, say no level was identified on that side instead of inventing one.
+- Describe only price/volume movements that can be seen in the supplied candles. Do not call volume a surge unless the supplied data supports that claim.
+- Mention the human-readable data timestamp, and make clear that the figures are a market snapshot, not a prediction.
+CRITICAL FORMATTING RULE: DO NOT use any <h2>, <h1> or titles at the beginning. Start directly with the first paragraph using a <p> tag. Make it rich, analytical, and professional.
+Output ONLY raw HTML content without markdown formatting blocks like \`\`\`html.
+    `;
+
+    let englishContent = '';
+    let englishGenerationError;
+    const totalEnglishAttempts = MAX_ARTICLE_RETRIES + 1;
+    for (let attempt = 1; attempt <= totalEnglishAttempts; attempt++) {
+      try {
+        const responseEn = await axios.post(
+          'https://openrouter.ai/api/v1/chat/completions',
+          {
+            model: 'openrouter/free',
+            messages: [
+              { role: 'system', content: 'You are a professional crypto analyst. Treat the supplied market data as the only source of numerical facts. Do not invent prices, levels, volumes, or indicators, and always use human-readable timestamps instead of raw ISO strings. Output ONLY raw HTML starting directly with <p>.' },
+              { role: 'user', content: englishPrompt }
+            ],
+            temperature: 0.4,
+            max_tokens: 5000
+          },
+          {
+            headers: {
+              Authorization: `Bearer ${openRouterApiKey}`,
+              'Content-Type': 'application/json',
+              'HTTP-Referer': 'http://localhost:8888',
+              'X-Title': 'CryptoStatix PRO'
+            },
+            timeout: OPENROUTER_TIMEOUT_MS
+          }
+        );
+
+        const choice = responseEn.data?.choices?.[0];
+        const generatedContent = (choice?.message?.content || choice?.text || '')
+          .replace(/<think>[\s\S]*?<\/think>/gi, '')
+          .replace(/```html/gi, '')
+          .replace(/```/g, '')
+          .trim();
+        const visibleLength = getVisibleTextLength(generatedContent);
+
+        if (!isArticleAcceptable(generatedContent, choice?.finish_reason)) {
+          const reason = choice?.finish_reason === 'length'
+            ? 'The generated article was cut off by the output token limit'
+            : `Generated article is too short (${visibleLength}/${MIN_ARTICLE_TEXT_LENGTH} visible characters)`;
+          throw new Error(reason);
+        }
+
+        englishContent = generatedContent;
+        console.log(`Английская версия прошла проверку длины: ${visibleLength} символов.`);
+      } catch (generationError) {
+        englishGenerationError = generationError;
+        console.warn(`Английская версия не прошла проверку (${attempt}/${totalEnglishAttempts}):`, generationError.response?.data || generationError.message);
+      }
+
+      if (englishContent) break;
+      if (attempt < totalEnglishAttempts) {
+        const delay = getRetryDelayMs(attempt);
+        console.log(`Повторная генерация через ${delay / 1000} сек.`);
+        await sleep(delay);
+      }
+    }
+
+    if (!englishContent) {
+      console.warn('После исчерпания попыток публикуем уведомление об отсутствии темы дня.', englishGenerationError?.message || '');
+      return saveNoTopicNotice(store, selectedTicker, priceChange);
+    }
+    console.log('Английская версия успешно подготовлена. Длина текста:', getVisibleTextLength(englishContent));
+    await sendEnglishTrendToTelegram(englishContent, selectedTicker, priceChange);
+
+    // ==========================================
+    // ШАГ 3: ПЕРЕВОД НА РУССКИЙ
+    // ==========================================
+    console.log('Ожидание перед переводом на русский...');
+    await sleep(4000);
+    const russianContent = await translateTopicArticle(englishContent, 'Russian', openRouterApiKey);
+    if (!russianContent) {
+      console.warn('Не удалось подготовить русский перевод; статья будет опубликована с уведомлением о недоступном переводе.');
+    }
+
+    // ==========================================
+    // ШАГ 4: ПЕРЕВОД НА УКРАИНСКИЙ
+    // ==========================================
+    console.log('Ожидание перед переводом на украинский...');
+    await sleep(4000);
+    const ukrainianContent = await translateTopicArticle(englishContent, 'Ukrainian', openRouterApiKey);
+    if (!ukrainianContent) {
+      console.warn('Не удалось подготовить украинский перевод; статья будет опубликована с уведомлением о недоступном переводе.');
+    }
+
+    // ==========================================
+    // ШАГ 5: СОХРАНЕНИЕ В NETLIFY BLOBS (стор "trending-topics")
+    // ==========================================
+    const currentDate = new Date().toISOString().split('T')[0];
+    const titles = buildTopicTitles(selectedTicker, priceChange, isPositive);
+
+    const finalPayload = {
+      status: 'published',
+      ticker: selectedTicker,
+      price_change: priceChange,
+      market_data: marketData,
+      date: currentDate,
+      timestamp: new Date().toISOString(),
+      translations: {
+        en: {
+          title: titles.en,
+          meta_description: `Explore why ${selectedTicker} is in focus (${priceChange}). Swappy AI analyzes key volume, price range, and market trends on CryptoStatix PRO.`,
+          content: englishContent
+        },
+        ru: {
+          title: titles.ru,
+          meta_description: `Разбор динамики ${selectedTicker} (${priceChange}). ИИ Swappy проанализировал объемы, уровни и тренды на платформе CryptoStatix.`,
+          content: russianContent
+        },
+        ua: {
+          title: titles.ua,
+          meta_description: `Огляд динаміки ${selectedTicker} (${priceChange}). ШІ Swappy проаналізував обсяги, рівні та тренди на CryptoStatix PRO.`,
+          content: ukrainianContent
+        }
+      },
+      translationStatus: {
+        ru: russianContent ? 'available' : 'unavailable',
+        ua: ukrainianContent ? 'available' : 'unavailable'
+      }
+    };
+
+    await saveTopic(finalPayload, store);
+
+    // Добавляем в sitemap и пингуем Google Indexing API
+    await submitToGoogleIndex(`trending/${selectedTicker.toLowerCase()}`);
+
+    console.log('✅ Топ тема дня успешно сформирована!');
+
+    return finalPayload;
+  } catch (error) {
+    console.error('❌ Ошибка в daily-trend:', error.message);
+    throw error;
+  }
+}
+
+export default async () => {
+  try {
+    const data = await readTopic();
+    return new Response(JSON.stringify({ success: true, data }), {
+      headers: {
+        'Content-Type': 'application/json',
+        'Cache-Control': 'public, max-age=60, stale-while-revalidate=300'
+      }
+    });
+  } catch (error) {
+    console.error('❌ Ошибка чтения темы дня:', error.message);
+    return new Response(JSON.stringify({ success: false, error: error.message }), {
+      status: 500,
+      headers: { 'Content-Type': 'application/json' }
+    });
+  }
+};
+
+if (process.argv[1] && process.argv[1].endsWith('daily-trend.js')) {
+  const store = getTrendStore(Boolean(process.env.CI));
+  runGeneration(store)
+    .then((topic) => {
+      console.log(`Тема дня (${topic.ticker}) создана и сохранена.`);
+      process.exit(0);
+    })
+    .catch((error) => {
+      console.error('Ошибка запуска daily-trend из CLI:', error.message);
+      process.exit(1);
+    });
+}
