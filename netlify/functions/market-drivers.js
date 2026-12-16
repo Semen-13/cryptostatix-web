@@ -10,8 +10,8 @@ const MACRO_DRIVERS = [
   { code: 'US_PCE', name: 'US PCE Price Index', seriesId: 'PCEPI' },
   { code: 'US_FED_RATE', name: 'Federal Funds Effective Rate', seriesId: 'FEDFUNDS' }
 ];
-const MIN_ARTICLE_TEXT_LENGTH = 2100;
-const TARGET_ARTICLE_TEXT_LENGTH = 2500;
+const MIN_ARTICLE_TEXT_LENGTH = 1200;
+const TARGET_ARTICLE_TEXT_LENGTH = 2000;
 const MAX_ARTICLE_RETRIES = 3;
 const TRANSLATION_ATTEMPTS = 5;
 const RETRY_DELAYS_MS = [2000, 5000, 10000];

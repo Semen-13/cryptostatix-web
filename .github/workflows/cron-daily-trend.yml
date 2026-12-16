@@ -2,7 +2,7 @@ name: Generate Topic of the Day
 
 on:
   schedule:
-    - cron: '0 2 * * *' # Daily at 02:00 UTC, two hours after the market review
+    - cron: '17 2 * * *' # Daily at 02:17 UTC, two hours after the market review
   workflow_dispatch:
 
 jobs:
