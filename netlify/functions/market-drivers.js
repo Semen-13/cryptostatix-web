@@ -579,11 +579,15 @@ async function processSingleDriver(store, state, driverCfg) {
     englishContent = await generateEnglishDriverArticle(verifiedData, cryptoContext);
   } catch (error) {
     console.error(`Не удалось создать статью ${verifiedData.code}:`, error.message);
-    return saveNoDriverArticleNotice(store, state, verifiedData, cryptoContext, error);
+    return {
+      code: verifiedData.code,
+      triggered: false,
+      reason: `Generation failed, keeping previous article: ${error.message}`,
+      current
+    };
   }
 
   console.log('EN статья сгенерирована, длина текста:', getVisibleTextLength(englishContent));
-
   await sendDriverToTelegram(
     englishContent,
     verifiedData.code,
