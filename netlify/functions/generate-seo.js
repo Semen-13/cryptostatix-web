@@ -67,20 +67,6 @@ async function saveReview(articlesData, store = getReviewStore()) {
   await submitToGoogleIndex(`reviews/${currentDate}`);
 }
 
-async function saveNoReviewNotice(store) {
-  const articlesData = {
-    date: new Date().toISOString(),
-    status: "unavailable",
-    en: "<p>There will be no market review today because a complete article could not be generated.</p>",
-    ru: "<p>Сегодня обзора рынка не будет: не удалось подготовить полноценную статью.</p>",
-    ua: "<p>Сьогодні огляду ринку не буде: не вдалося підготувати повноцінну статтю.</p>"
-  };
-
-  await saveReview(articlesData, store);
-  console.warn("Сохранено уведомление: сегодня обзора рынка не будет.");
-  return articlesData;
-}
-
 async function readReview(store) {
   if (store) {
     return await store.get(reviewStoreKey, { type: "json" }) || {};
@@ -257,8 +243,7 @@ async function runGeneration(store = getReviewStore()) {
 
   const openRouterApiKey = process.env.OPENROUTER_API_KEY;
   if (!openRouterApiKey) {
-    console.error("OpenRouter API key is missing; publishing the no-review notice.");
-    return saveNoReviewNotice(store);
+    throw new Error("OPENROUTER_API_KEY is missing; keeping previous market review in Netlify Blobs.");
   }
 
   const englishPrompt = `
@@ -331,8 +316,7 @@ Output ONLY raw HTML content without markdown formatting blocks like \`\`\`html.
   }
 
   if (!englishContent) {
-    console.warn("После исчерпания попыток публикуем уведомление об отсутствии обзора.", englishGenerationError?.message || "");
-    return saveNoReviewNotice(store);
+    throw new Error(`Failed to generate a complete English market review: ${englishGenerationError?.message || "unknown error"}`);
   }
   console.log("Английская версия успешно подготовлена. Длина текста:", getVisibleTextLength(englishContent));
   await sendEnglishReviewToTelegram(englishContent);
@@ -340,20 +324,26 @@ Output ONLY raw HTML content without markdown formatting blocks like \`\`\`html.
   console.log("Ожидание перед переводом на русский...");
   await sleep(5000);
   const russianContent = await translateReview(englishContent, "Russian");
+  if (!russianContent) {
+    console.warn("Не удалось подготовить русский перевод; используем английскую версию в качестве фолбэка.");
+  }
 
   console.log("Ожидание перед переводом на украинский...");
   await sleep(5000);
   const ukrainianContent = await translateReview(englishContent, "Ukrainian");
+  if (!ukrainianContent) {
+    console.warn("Не удалось подготовить украинский перевод; используем английскую версию в качестве фолбэка.");
+  }
 
   const articlesData = {
     date: new Date().toISOString(),
     status: "published",
     en: englishContent,
-    ru: russianContent,
-    ua: ukrainianContent,
+    ru: russianContent && russianContent.trim() ? russianContent : englishContent,
+    ua: ukrainianContent && ukrainianContent.trim() ? ukrainianContent : englishContent,
     translations: {
-      ru: russianContent ? "available" : "unavailable",
-      ua: ukrainianContent ? "available" : "unavailable"
+      ru: russianContent ? "available" : "fallback_en",
+      ua: ukrainianContent ? "available" : "fallback_en"
     }
   };
 
@@ -378,7 +368,25 @@ export default async (req, context) => {
     const isNewDay = articlesData && articlesData.date ? !articlesData.date.startsWith(todayStr) : true;
 
     if (isAuthorized && isNewDay) {
-      articlesData = await runGeneration(store);
+      try {
+        articlesData = await runGeneration(store);
+      } catch (genError) {
+        console.error("Генерация обзора не удалась, сохраняем предыдущую версию:", genError.message);
+        if (articlesData && (articlesData.en || articlesData.date)) {
+          return new Response(JSON.stringify({
+            success: true,
+            warning: `Generation failed, keeping previous review: ${genError.message}`,
+            data: articlesData
+          }), {
+            status: 200,
+            headers: {
+              "Content-Type": "application/json",
+              "Cache-Control": "public, max-age=60, stale-while-revalidate=300"
+            }
+          });
+        }
+        throw genError;
+      }
     }
 
     return new Response(JSON.stringify({
@@ -403,10 +411,19 @@ export default async (req, context) => {
 
 // Если скрипт запущен напрямую через Node.js из GitHub Actions
 if (process.argv[1] && process.argv[1].endsWith('generate-seo.js')) {
-  runGeneration(getReviewStore(true))
+  const store = getReviewStore(true);
+  runGeneration(store)
     .then(() => process.exit(0))
-    .catch((err) => {
+    .catch(async (err) => {
       console.error("Ошибка при генерации из CLI:", err);
+      try {
+        const existing = await readReview(store);
+        if (existing && (existing.en || existing.date)) {
+          console.log("Сохранён предыдущий обзор рынка в Netlify Blobs.");
+        }
+      } catch (readErr) {
+        console.warn("Не удалось прочитать предыдущий обзор:", readErr.message);
+      }
       process.exit(1);
     });
 }

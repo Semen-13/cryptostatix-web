@@ -116,7 +116,7 @@ function formatArticleHtmlDates(html = '') {
     );
 }
 
-function renderMarketDriversArticle(languageCode = localStorage.getItem('selectedLanguage') || 'RUS') {
+function renderMarketDriversArticle(languageCode = localStorage.getItem('selectedLanguage') || 'ENG') {
   const container = document.getElementById('market-drivers-article-container');
   if (!container || !latestMarketDriversArticle) return;
 
@@ -175,7 +175,7 @@ window.loadMarketDrivers = async function loadMarketDrivers() {
   const container = document.getElementById('market-drivers-article-container');
   if (!container) return;
 
-  const selectedLanguage = localStorage.getItem('selectedLanguage') || 'RUS';
+ const selectedLanguage = localStorage.getItem('selectedLanguage') || 'ENG';
   const messages = marketDriversMessages[selectedLanguage] || marketDriversMessages.ENG;
   container.textContent = messages.loading;
 
@@ -2335,7 +2335,7 @@ function formatCalculatorCoins(value) {
 }
 
 window.calculateCalculator = function () {
-  const lang = localStorage.getItem('selectedLanguage') || 'RUS';
+  const lang = localStorage.getItem('selectedLanguage') || 'ENG';
   const t = calculatorTranslations[lang] || calculatorTranslations.RUS;
   const deposit = parseFloat(document.getElementById('calculatorDeposit').value) || 0;
   const entry = parseFloat(document.getElementById('calculatorEntry').value) || 0;
@@ -2465,7 +2465,7 @@ window.calculateCalculator = function () {
 
 window.copyCalculatorSummary = function () {
   if (!calculatorSummary) return;
-  const lang = localStorage.getItem('selectedLanguage') || 'RUS';
+  const lang = localStorage.getItem('selectedLanguage') || 'ENG';
   const t = calculatorTranslations[lang] || calculatorTranslations.RUS;
   navigator.clipboard?.writeText(calculatorSummary).catch(() => {});
   const button = document.getElementById('calculatorCopy');
@@ -2475,7 +2475,7 @@ window.copyCalculatorSummary = function () {
 };
 
 document.addEventListener('DOMContentLoaded', () => {
-  window.updateCalculatorLanguage(localStorage.getItem('selectedLanguage') || 'RUS');
+  window.updateCalculatorLanguage(localStorage.getItem('selectedLanguage') || 'ENG');
   window.calculateCalculator();
 });
 
@@ -2483,7 +2483,7 @@ window.renderRulesSectionsGrid = function () {
   const container = document.getElementById('cheatsheet-cards-container');
   if (!container) return;
 
-  const lang = localStorage.getItem('selectedLanguage') || 'RUS';
+  const lang = localStorage.getItem('selectedLanguage') || 'ENG';
   const sections = {
     ENG: ['Terminology', 'Indicators', 'Market mechanics'],
     RUS: ['Терминология', 'Индикаторы', 'Механика рынка'],
@@ -2513,7 +2513,7 @@ window.openTerminologyNumberDetail = function (number) {
   const cheatsheet = document.getElementById('cheatsheet');
   const topic = terminologyTopics[number - 1];
   if (!topic) return;
-  const lang = localStorage.getItem('selectedLanguage') || 'RUS';
+  const lang = localStorage.getItem('selectedLanguage') || 'ENG';
   const title = topic.title[lang] || topic.title.ENG;
 
   if (detailTitle) detailTitle.textContent = title;
@@ -2537,7 +2537,7 @@ window.openTerminologyNumberDetail = function (number) {
 };
 
 window.openRulesSectionDetail = function (sectionIndex) {
-  const lang = localStorage.getItem('selectedLanguage') || 'RUS';
+  const lang = localStorage.getItem('selectedLanguage') || 'ENG';
   const sections = {
     ENG: ['Terminology', 'Indicators', 'Market mechanics'],
     RUS: ['Терминология', 'Индикаторы', 'Механика рынка'],
@@ -2691,7 +2691,7 @@ window.openMarketMechanicDetail = function (index) {
   const topic = marketMechanicsTopics[index];
   if (!topic) return;
 
-  const lang = localStorage.getItem('selectedLanguage') || 'RUS';
+  const lang = localStorage.getItem('selectedLanguage') || 'ENG';
   const detailTitle = document.getElementById('detail-title');
   const detailBody = document.getElementById('detail-body');
   const detailPage = document.getElementById('detail-page');
@@ -2719,7 +2719,7 @@ window.renderCheatSheetGrid = function () {
   const container = document.getElementById('cheatsheet-cards-container');
   if (!container) return;
 
-  const lang = localStorage.getItem('selectedLanguage') || 'RUS';
+  const lang = localStorage.getItem('selectedLanguage') || 'ENG';
   container.innerHTML = terminologyTopics.map((topic, index) => {
     const title = topic.title[lang] || topic.title.ENG;
     return `
@@ -2742,7 +2742,7 @@ window.renderTradingStylesGrid = function () {
   const container = document.getElementById('cheatsheet-cards-container');
   if (!container) return;
 
-  const lang = localStorage.getItem('selectedLanguage') || 'RUS';
+  const lang = localStorage.getItem('selectedLanguage') || 'ENG';
   const styles = {
     ENG: ['Scalping / Pip Trading', 'Intraday Trading', 'Swing Trading', 'Position Trading', 'Long-Term / Investing', 'News / Event Trading', 'Arbitrage / Delta-Neutral', 'Algorithmic Trading / Grid Bots'],
     RUS: ['Скальпинг и пипсовка', 'Интрадей', 'Свинг-трейдинг', 'Позиционный трейдинг', 'Долгосрок / Инвестирование', 'Новостной / Событийный трейдинг', 'Арбитраж и дельта-нейтральный стиль', 'Алготрейдинг и сеточные боты'],
@@ -2774,7 +2774,7 @@ window.renderTradingStylesGrid = function () {
 };
 
 window.openTradingStyleDetail = function (styleIndex) {
-  const lang = localStorage.getItem('selectedLanguage') || 'RUS';
+  const lang = localStorage.getItem('selectedLanguage') || 'ENG';
   const styles = {
     ENG: ['Scalping / Pip Trading', 'Intraday Trading', 'Swing Trading', 'Position Trading', 'Long-Term / Investing', 'News / Event Trading', 'Arbitrage / Delta-Neutral', 'Algorithmic Trading / Grid Bots'],
     RUS: ['Скальпинг и пипсовка', 'Интрадей', 'Свинг-трейдинг', 'Позиционный трейдинг', 'Долгосрок / Инвестирование', 'Новостной / Событийный трейдинг', 'Арбитраж и дельта-нейтральный стиль', 'Алготрейдинг и сеточные боты'],
@@ -3473,7 +3473,7 @@ window.renderPopularStrategiesGrid = function () {
   const container = document.getElementById('cheatsheet-cards-container');
   if (!container) return;
 
-  const lang = localStorage.getItem('selectedLanguage') || 'RUS';
+  const lang = localStorage.getItem('selectedLanguage') || 'ENG';
   const strategies = {
     ENG: [
       'Trading from Levels (S/R) and Liquidity',
@@ -3517,7 +3517,7 @@ window.renderPopularStrategiesGrid = function () {
 };
 
 window.openPopularStrategyDetail = function (strategyIndex) {
-  const lang = localStorage.getItem('selectedLanguage') || 'RUS';
+  const lang = localStorage.getItem('selectedLanguage') || 'ENG';
   const strategies = {
     ENG: [
       'Trading from Levels (S/R) and Liquidity',
@@ -3637,7 +3637,7 @@ window.renderSafetyTopicsGrid = function () {
   const container = document.getElementById('cheatsheet-cards-container');
   if (!container) return;
 
-  const lang = localStorage.getItem('selectedLanguage') || 'RUS';
+  const lang = localStorage.getItem('selectedLanguage') || 'ENG';
   const labels = safetyTopicTitles[lang] || safetyTopicTitles.ENG;
 
   container.classList.remove('trading-styles-grid', 'popular-strategies-grid');
@@ -3655,7 +3655,7 @@ window.renderSafetyTopicsGrid = function () {
 };
 
 window.openSafetyTopicDetail = function (topicIndex) {
-  const lang = localStorage.getItem('selectedLanguage') || 'RUS';
+  const lang = localStorage.getItem('selectedLanguage') || 'ENG';
   const labels = safetyTopicTitles[lang] || safetyTopicTitles.ENG;
   if (!labels[topicIndex]) return;
 
@@ -3969,7 +3969,7 @@ window.openCheatSheetCategory = function (category) {
   const placeholder = document.getElementById('cheatsheet-placeholder');
   const menu = document.getElementById('cheatsheet-category-grid');
   const page = document.getElementById('cheatsheet');
-  const lang = localStorage.getItem('selectedLanguage') || 'RUS';
+  const lang = localStorage.getItem('selectedLanguage') || 'ENG';
   if (!categoryText[category] || !label || !content || !menu) return;
 
   if (title) title.textContent = label.textContent;
@@ -4019,7 +4019,7 @@ window.closeCheatSheetCategory = function () {
   const menu = document.getElementById('cheatsheet-category-grid');
   const content = document.getElementById('cheatsheet-content');
   const title = document.getElementById('cheatsheet-title-text');
-  const lang = localStorage.getItem('selectedLanguage') || 'RUS';
+  const lang = localStorage.getItem('selectedLanguage') || 'ENG';
   const titleByLanguage = {
     ENG: 'Cheat Sheet',
     RUS: 'Шпаргалка',
@@ -4054,7 +4054,7 @@ window.openCheatDetail = function (index, origin = 'cheatsheet', returnToIndex =
   const topic = terminologyTopics[index];
   if (!topic) return;
 
-  const lang = localStorage.getItem('selectedLanguage') || 'RUS';
+  const lang = localStorage.getItem('selectedLanguage') || 'ENG';
   const title = topic.title[lang] || topic.title.ENG;
   const detailTitle = document.getElementById('detail-title');
   const detailBody = document.getElementById('detail-body');
@@ -6315,7 +6315,7 @@ document.addEventListener('keydown', (e) => {
 // Start everything
 document.addEventListener('DOMContentLoaded', () => {
   // Initialize language from localStorage
-  const savedLang = localStorage.getItem('selectedLanguage') || 'RUS';
+  const savedLang = localStorage.getItem('selectedLanguage') || 'ENG';
   window.selectLanguage(savedLang);
   if (typeof window.renderCheatSheetGrid === 'function') {
     window.renderCheatSheetGrid();
@@ -6465,12 +6465,12 @@ const NTS_UI_TRANSLATIONS = {
 };
 
 function getNewTokensScreenerText() {
-  const lang = localStorage.getItem('selectedLanguage') || 'RUS';
+  const lang = localStorage.getItem('selectedLanguage') || 'ENG';
   return NTS_UI_TRANSLATIONS[lang] || NTS_UI_TRANSLATIONS.RUS;
 }
 
 function getNewTokensScreenerLanguage() {
-  const lang = localStorage.getItem('selectedLanguage') || 'RUS';
+  const lang = localStorage.getItem('selectedLanguage') || 'ENG';
   return NTS_HELP_TRANSLATIONS[lang] || NTS_HELP_TRANSLATIONS.RUS;
 }
 
@@ -6949,7 +6949,7 @@ const DRV_UI_TRANSLATIONS = {
   }
 };
 
-function getDerivativesText(lang = localStorage.getItem('selectedLanguage') || 'RUS') {
+function getDerivativesText(lang = localStorage.getItem('selectedLanguage') || 'ENG') {
   return DRV_UI_TRANSLATIONS[lang] || DRV_UI_TRANSLATIONS.RUS;
 }
 

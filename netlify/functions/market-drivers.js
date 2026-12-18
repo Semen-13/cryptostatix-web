@@ -43,7 +43,7 @@ function formatObservationDate(value) {
 }
 
 function stripRawIsoTimestamps(html = '') {
-  let formatted = String(html).replace(
+  const formatted = String(html).replace(
     /\b\d{4}-\d{2}-\d{2}T\d{2}:\d{2}:\d{2}(?:\.\d+)?(?:Z|[+-]\d{2}:?\d{2})\b/g,
     (match) => formatUtcDateTime(match)
   );
@@ -221,37 +221,39 @@ async function fetchCryptoContext() {
   }
 }
 
-// 3. Генерация английской статьи через OpenRouter
-async function generateEnglishDriverArticle(verifiedData, cryptoContext) {
+// 3. Генерация единой английской статьи по всем изменившимся индикаторам через OpenRouter
+async function generateCombinedDriverArticle(verifiedList, cryptoContext) {
   const openRouterApiKey = process.env.OPENROUTER_API_KEY;
   if (!openRouterApiKey) {
     throw new Error('OPENROUTER_API_KEY is missing');
   }
 
-  const fetchedAtUtcFormatted = formatUtcDateTime(verifiedData.updatedAt);
-
   const factSheet = {
-    indicatorName: verifiedData.name,
-    indicatorCode: verifiedData.code,
-    seriesId: verifiedData.seriesId,
-    observationDate: formatObservationDate(verifiedData.observationDate),
-    fetchedAtUtc: fetchedAtUtcFormatted,
-    actualValue: verifiedData.value,
-    previousValue: verifiedData.previous,
-    changeAbsolute: verifiedData.changeAbs,
-    changePercent: verifiedData.changePct,
+    updatedIndicatorsCount: verifiedList.length,
+    indicators: verifiedList.map((d) => ({
+      indicatorName: d.name,
+      indicatorCode: d.code,
+      seriesId: d.seriesId,
+      observationDate: formatObservationDate(d.observationDate),
+      fetchedAtUtc: formatUtcDateTime(d.updatedAt),
+      actualValue: d.value,
+      previousValue: d.previous,
+      changeAbsolute: d.changeAbs,
+      changePercent: d.changePct,
+      direction: d.direction
+    })),
     cryptoContext: cryptoContext || 'Unavailable'
   };
 
-const englishPrompt = `
-Write an authoritative cryptocurrency market analysis article of about ${TARGET_ARTICLE_TEXT_LENGTH} visible characters (roughly 380–430 words, excluding HTML tags), triggered by a new US macroeconomic release: ${verifiedData.name} (${verifiedData.code}). The final article must contain at least ${MIN_ARTICLE_TEXT_LENGTH} visible characters and stay close to ${TARGET_ARTICLE_TEXT_LENGTH} characters without filler or repetition.
+  const englishPrompt = `
+Write an authoritative cryptocurrency market analysis article of about ${TARGET_ARTICLE_TEXT_LENGTH} visible characters (roughly 380–430 words, excluding HTML tags), triggered by ${verifiedList.length} updated US macroeconomic release(s). The final article must contain at least ${MIN_ARTICLE_TEXT_LENGTH} visible characters and stay close to ${TARGET_ARTICLE_TEXT_LENGTH} characters without filler or repetition.
 
 Use ONLY the verified data below:
 ${JSON.stringify(factSheet, null, 2)}
 
 Structure the article into 4 balanced sections to reach ~${TARGET_ARTICLE_TEXT_LENGTH} visible characters naturally:
-1. Opening summary (<p>): Report the exact ${verifiedData.name} figures (actualValue vs previousValue, changeAbsolute, changePercent), observationDate, fetchedAtUtc with "(UTC)", and the immediate market takeaway (~450–550 characters).
-2. Macro & Liquidity Transmission (<h3> + <p>): Explain how this reading affects USD liquidity, Treasury yield pressure, and Federal Reserve rate-path expectations (~650–750 characters).
+1. Opening summary (<p>): Report the exact figures (actualValue vs previousValue, changeAbsolute, changePercent) and observationDate for EVERY indicator in "indicators", fetchedAtUtc with "(UTC)", and the immediate combined market takeaway (~450–550 characters).
+2. Macro & Liquidity Transmission (<h3> + <p>): Explain how these readings together affect USD liquidity, Treasury yield pressure, and Federal Reserve rate-path expectations (~650–750 characters).
 3. Crypto Market Implications (<h3> + <p> + <ul> with 3–4 concise bullet points): Analyze the impact on Bitcoin, high-beta altcoins, derivatives funding/leverage positioning, and overall risk appetite (~750–850 characters).
 4. Market Outlook & Disclaimer (<h3> + <p> + closing disclaimer <p>): Summarize what macro and liquidity signals traders should monitor next, followed by a short <p> disclaimer noting this is informational analysis and not financial advice (~450–550 characters).
 
@@ -310,12 +312,15 @@ Strict factual & formatting rules:
       if (visibleLength < MIN_ARTICLE_TEXT_LENGTH) {
         throw new Error(`Generated article is too short (${visibleLength}/${MIN_ARTICLE_TEXT_LENGTH} visible characters)`);
       }
-      if (!cleaned.includes(String(verifiedData.value))) {
-        throw new Error(`Number guardrail failed: actual value ${verifiedData.value} missing in EN article`);
+
+      for (const item of verifiedList) {
+        if (!cleaned.includes(String(item.value))) {
+          throw new Error(`Number guardrail failed: actual value ${item.value} (${item.code}) missing in EN article`);
+        }
       }
 
       englishContent = cleaned;
-      console.log(`EN статья прошла проверку длины: ${visibleLength} символов.`);
+      console.log(`EN сводная статья прошла проверку длины: ${visibleLength} символов.`);
     } catch (err) {
       lastGenerationError = err;
       console.warn(`Генерация EN не прошла проверку (${attempt}/${totalAttempts}):`, err.response?.data || err.message);
@@ -389,7 +394,7 @@ async function sendDriverToTelegram(htmlContent, driverCode, value, observationD
 
   const cleanText = htmlToTelegramText(htmlContent);
   const footer = '\n\n🌐 <a href="https://cryptostatix.pp.ua">Read full macro driver analysis on CryptoStatix</a>';
-  const header = `📊 <b>MARKET DRIVER UPDATE: #${driverCode}</b> (${value} | ${observationDate})\n\n`;
+  const header = `📊 <b>MARKET DRIVER UPDATE: ${driverCode}</b> (${value} | ${observationDate})\n\n`;
   const maxBodyLength = 4000 - header.length - footer.length;
 
   const shortText = cleanText.length > maxBodyLength
@@ -512,153 +517,142 @@ async function markDriverProcessed(store, state, current) {
   await saveDriverState(store, state);
 }
 
-async function saveNoDriverArticleNotice(store, state, verifiedData, cryptoContext, error) {
-  const formattedObservationDate = formatObservationDate(verifiedData.observationDate);
-  const articlePayload = {
-    status: 'unavailable',
-    code: verifiedData.code,
-    name: verifiedData.name,
-    seriesId: verifiedData.seriesId,
-    eventId: verifiedData.eventId,
-    observationDate: verifiedData.observationDate,
-    formattedObservationDate,
-    metrics: verifiedData,
-    cryptoContext,
-    timestamp: new Date().toISOString(),
-    translations: {
-      en: {
-        title: 'Market driver article unavailable today',
-        content: '<p>There will be no market-driver article today because a complete article could not be generated.</p>'
-      },
-      ru: {
-        title: 'Сегодня статьи о драйверах рынка не будет',
-        content: '<p>Сегодня статьи о драйверах рынка не будет: не удалось подготовить полноценный материал.</p>'
-      },
-      ua: {
-        title: 'Сьогодні статті про драйвери ринку не буде',
-        content: '<p>Сьогодні статті про драйвери ринку не буде: не вдалося підготувати повноцінний матеріал.</p>'
-      }
-    }
-  };
-
-  await saveDriverArticle(store, articlePayload);
-  await markDriverProcessed(store, state, verifiedData);
-  console.warn(`Сохранено уведомление об отсутствии статьи ${verifiedData.code}:`, error.message);
-  return {
-    code: verifiedData.code,
-    triggered: true,
-    articleAvailable: false,
-    reason: 'article-generation-failed'
-  };
-}
-
-async function processSingleDriver(store, state, driverCfg) {
-  const current = await fetchMacroDriver(
-    driverCfg.seriesId,
-    driverCfg.code,
-    driverCfg.name
-  );
-  const prevDriverState = state.drivers?.[driverCfg.code] || null;
-  const check = hasDriverUpdated(current, prevDriverState);
-
-  console.log(`Проверка драйвера ${driverCfg.code}:`, check);
-
-  if (!check.updated) {
-    return {
-      code: driverCfg.code,
-      triggered: false,
-      reason: check.reason,
-      current
-    };
-  }
-
-  const verifiedData = verifyAndEnrichMetrics(current);
-  const cryptoContext = await fetchCryptoContext();
-  let englishContent;
-  try {
-    englishContent = await generateEnglishDriverArticle(verifiedData, cryptoContext);
-  } catch (error) {
-    console.error(`Не удалось создать статью ${verifiedData.code}:`, error.message);
-    return {
-      code: verifiedData.code,
-      triggered: false,
-      reason: `Generation failed, keeping previous article: ${error.message}`,
-      current
-    };
-  }
-
-  console.log('EN статья сгенерирована, длина текста:', getVisibleTextLength(englishContent));
-  await sendDriverToTelegram(
-    englishContent,
-    verifiedData.code,
-    verifiedData.value,
-    formatObservationDate(verifiedData.observationDate)
-  );
-
-  const russianContent = await translateDriverArticle(englishContent, 'Russian');
-  const ukrainianContent = await translateDriverArticle(englishContent, 'Ukrainian');
-  const formattedObservationDate = formatObservationDate(verifiedData.observationDate);
-
-  const articlePayload = {
-    status: 'published',
-    code: verifiedData.code,
-    name: verifiedData.name,
-    seriesId: verifiedData.seriesId,
-    eventId: verifiedData.eventId,
-    observationDate: verifiedData.observationDate,
-    formattedObservationDate,
-    metrics: verifiedData,
-    cryptoContext,
-    timestamp: new Date().toISOString(),
-    translations: {
-      en: {
-        title: `${verifiedData.name} Update (${formattedObservationDate}): Crypto Market Impact`,
-        meta_description: `Data-driven analysis of ${verifiedData.name} (${verifiedData.value}) on ${formattedObservationDate} and its implications for crypto liquidity and risk appetite.`,
-        content: englishContent
-      },
-      ru: {
-        title: `Обновление ${verifiedData.name} (${formattedObservationDate}): влияние на крипторынок`,
-        meta_description: `Разбор показателя ${verifiedData.name} (${verifiedData.value}) за ${formattedObservationDate} и его влияния на ликвидность и крипторынок.`,
-        content: russianContent
-      },
-      ua: {
-        title: `Оновлення ${verifiedData.name} (${formattedObservationDate}): вплив на крипторинок`,
-        meta_description: `Аналіз показника ${verifiedData.name} (${verifiedData.value}) за ${formattedObservationDate} та його впливу на ліквідність і крипторинок.`,
-        content: ukrainianContent
-      }
-    },
-    translationStatus: {
-      ru: russianContent ? 'available' : 'unavailable',
-      ua: ukrainianContent ? 'available' : 'unavailable'
-    }
-  };
-
-  await saveDriverArticle(store, articlePayload);
-
-  await markDriverProcessed(store, state, current);
-
-  return {
-    triggered: true,
-    reason: check.reason,
-    current
-  };
-}
-
 export async function runDriverCheck(externalStore = null) {
   const store = externalStore || getDriversStore(false);
   const state = await readDriverState(store);
   const results = [];
+  const updatedDrivers = [];
 
+  // Шаг 1: сначала опрашиваем ВСЕ индикаторы без запуска ИИ
   for (const driverCfg of MACRO_DRIVERS) {
-    const res = await processSingleDriver(store, state, driverCfg);
-    results.push(res);
+    const current = await fetchMacroDriver(
+      driverCfg.seriesId,
+      driverCfg.code,
+      driverCfg.name
+    );
+    const prevDriverState = state.drivers?.[driverCfg.code] || null;
+    const check = hasDriverUpdated(current, prevDriverState);
+
+    console.log(`Проверка драйвера ${driverCfg.code}:`, check);
+
+    if (check.updated) {
+      const verified = verifyAndEnrichMetrics(current);
+      updatedDrivers.push({ raw: current, verified, reason: check.reason });
+    } else {
+      results.push({
+        code: driverCfg.code,
+        triggered: false,
+        reason: check.reason,
+        current
+      });
+    }
   }
 
-  const triggeredItems = results.filter((r) => r.triggered);
+  // Шаг 2: если изменений нет — генерация не запускается
+  if (updatedDrivers.length === 0) {
+    return {
+      triggered: false,
+      triggeredCount: 0,
+      skippedAi: true,
+      results
+    };
+  }
+
+  // Шаг 3: генерируем одну общую статью по всем изменившимся индикаторам
+  const cryptoContext = await fetchCryptoContext();
+  let englishContent;
+
+  try {
+    englishContent = await generateCombinedDriverArticle(
+      updatedDrivers.map((d) => d.verified),
+      cryptoContext
+    );
+  } catch (error) {
+    console.error('Не удалось создать сводную статью:', error.message);
+    return {
+      triggered: false,
+      triggeredCount: 0,
+      skippedAi: false,
+      reason: `Generation failed, keeping previous article: ${error.message}`,
+      pendingDrivers: updatedDrivers.map((d) => d.raw.code),
+      results
+    };
+  }
+
+  const codesLabel = updatedDrivers.map((d) => d.verified.code).join(', ');
+  const summaryValues = updatedDrivers
+    .map((d) => `${d.verified.code}: ${d.verified.value}`)
+    .join(' | ');
+  const primaryDate = formatObservationDate(updatedDrivers[0].verified.observationDate);
+  const combinedEventId = updatedDrivers.map((d) => d.verified.eventId).join('__');
+
+  console.log('EN сводная статья сгенерирована, длина текста:', getVisibleTextLength(englishContent));
+
+  await sendDriverToTelegram(
+    englishContent,
+    codesLabel,
+    summaryValues,
+    primaryDate
+  );
+
+  const russianContent = await translateDriverArticle(englishContent, 'Russian');
+  const ukrainianContent = await translateDriverArticle(englishContent, 'Ukrainian');
+  const primaryMetric = updatedDrivers[0].verified;
+
+  const articlePayload = {
+    status: 'published',
+    code: codesLabel,
+    name: updatedDrivers.length === 1
+      ? primaryMetric.name
+      : `US Macro Update (${codesLabel})`,
+    seriesId: updatedDrivers.map((d) => d.verified.seriesId).join(','),
+    eventId: combinedEventId,
+    observationDate: primaryMetric.observationDate,
+    formattedObservationDate: primaryDate,
+    metrics: updatedDrivers.length === 1
+      ? primaryMetric
+      : updatedDrivers.map((d) => d.verified),
+    cryptoContext,
+    timestamp: new Date().toISOString(),
+    translations: {
+      en: {
+        title: `${codesLabel} Update (${primaryDate}): Crypto Market Impact`,
+        meta_description: `Data-driven analysis of updated US macro drivers (${codesLabel}) on ${primaryDate} and their implications for crypto liquidity and risk appetite.`,
+        content: englishContent
+      },
+      ru: {
+        title: `Обновление ${codesLabel} (${primaryDate}): влияние на крипторынок`,
+        meta_description: `Разбор обновлённых макропоказателей (${codesLabel}) за ${primaryDate} и их влияния на ликвидность и крипторынок.`,
+        content: russianContent && russianContent.trim() ? russianContent : englishContent
+      },
+      ua: {
+        title: `Оновлення ${codesLabel} (${primaryDate}): вплив на крипторинок`,
+        meta_description: `Аналіз оновлених макропоказників (${codesLabel}) за ${primaryDate} та їхнього впливу на ліквідність і крипторинок.`,
+        content: ukrainianContent && ukrainianContent.trim() ? ukrainianContent : englishContent
+      }
+    },
+    translationStatus: {
+      ru: russianContent ? 'available' : 'fallback_en',
+      ua: ukrainianContent ? 'available' : 'fallback_en'
+    }
+  };
+
+  await saveDriverArticle(store, articlePayload);
+
+  for (const item of updatedDrivers) {
+    await markDriverProcessed(store, state, item.raw);
+    results.push({
+      code: item.raw.code,
+      triggered: true,
+      reason: item.reason,
+      current: item.raw
+    });
+  }
 
   return {
-    triggered: triggeredItems.length > 0,
-    triggeredCount: triggeredItems.length,
+    triggered: true,
+    triggeredCount: updatedDrivers.length,
+    codes: updatedDrivers.map((d) => d.raw.code),
     results
   };
 }

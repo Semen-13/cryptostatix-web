@@ -247,38 +247,6 @@ async function saveTopic(topic, store) {
   console.log('Тема дня сохранена в Netlify Blobs.');
 }
 
-async function saveNoTopicNotice(store, ticker = null, priceChange = null) {
-  const currentDate = new Date().toISOString().split('T')[0];
-  const topic = {
-    status: 'unavailable',
-    ticker,
-    price_change: priceChange,
-    date: currentDate,
-    timestamp: new Date().toISOString(),
-    translations: {
-      en: {
-        title: 'Topic of the Day Unavailable',
-        meta_description: 'Today’s topic could not be prepared because reliable market data or the generation service was unavailable.',
-        content: "<p>We couldn't prepare today's Topic of the Day because reliable market data or the generation service was unavailable. Please check back later.</p>"
-      },
-      ru: {
-        title: 'Тема дня сегодня недоступна',
-        meta_description: 'Не удалось подготовить тему дня: нет надёжных рыночных данных или сервис генерации временно недоступен.',
-        content: '<p>Не удалось подготовить «Тему дня»: надёжные рыночные данные или сервис генерации временно недоступны. Попробуйте позже.</p>'
-      },
-      ua: {
-        title: 'Тема дня сьогодні недоступна',
-        meta_description: 'Не вдалося підготувати тему дня: немає надійних ринкових даних або сервіс генерації тимчасово недоступний.',
-        content: '<p>Не вдалося підготувати «Тему дня»: надійні ринкові дані або сервіс генерації тимчасово недоступні. Спробуйте пізніше.</p>'
-      }
-    }
-  };
-
-  await saveTopic(topic, store);
-  console.warn('Сохранено уведомление: сегодня темы дня не будет.');
-  return topic;
-}
-
 async function readTopic(store = getTrendStore()) {
   if (store) {
     return await store.get('latest', { type: 'json' }) || null;
@@ -449,8 +417,7 @@ async function runGeneration(store = getTrendStore()) {
 
     const openRouterApiKey = process.env.OPENROUTER_API_KEY;
     if (!openRouterApiKey) {
-      console.error('OpenRouter API key is missing; publishing the no-topic notice.');
-      return saveNoTopicNotice(store);
+      throw new Error('OPENROUTER_API_KEY is missing; keeping previous topic in Netlify Blobs.');
     }
 
     // ==========================================
@@ -487,8 +454,7 @@ async function runGeneration(store = getTrendStore()) {
     try {
       marketData = await fetchMarketData(selectedCoin.id);
     } catch (marketDataError) {
-      console.error(`Не удалось получить актуальные данные ${selectedTicker}; статья не будет сгенерирована:`, marketDataError.message);
-      return saveNoTopicNotice(store, selectedTicker);
+      throw new Error(`Failed to fetch fresh market data for ${selectedTicker}; keeping previous topic: ${marketDataError.message}`);
     }
 
     const isPositive = marketData.change24hPct >= 0;
@@ -576,8 +542,7 @@ Output ONLY raw HTML content without markdown formatting blocks like \`\`\`html.
     }
 
     if (!englishContent) {
-      console.warn('После исчерпания попыток публикуем уведомление об отсутствии темы дня.', englishGenerationError?.message || '');
-      return saveNoTopicNotice(store, selectedTicker, priceChange);
+      throw new Error(`Failed to generate a complete English topic article: ${englishGenerationError?.message || 'unknown error'}`);
     }
     console.log('Английская версия успешно подготовлена. Длина текста:', getVisibleTextLength(englishContent));
     await sendEnglishTrendToTelegram(englishContent, selectedTicker, priceChange);
@@ -589,7 +554,7 @@ Output ONLY raw HTML content without markdown formatting blocks like \`\`\`html.
     await sleep(4000);
     const russianContent = await translateTopicArticle(englishContent, 'Russian', openRouterApiKey);
     if (!russianContent) {
-      console.warn('Не удалось подготовить русский перевод; статья будет опубликована с уведомлением о недоступном переводе.');
+      console.warn('Не удалось подготовить русский перевод; используем английскую версию в качестве фолбэка.');
     }
 
     // ==========================================
@@ -599,7 +564,7 @@ Output ONLY raw HTML content without markdown formatting blocks like \`\`\`html.
     await sleep(4000);
     const ukrainianContent = await translateTopicArticle(englishContent, 'Ukrainian', openRouterApiKey);
     if (!ukrainianContent) {
-      console.warn('Не удалось подготовить украинский перевод; статья будет опубликована с уведомлением о недоступном переводе.');
+      console.warn('Не удалось подготовить украинский перевод; используем английскую версию в качестве фолбэка.');
     }
 
     // ==========================================
@@ -624,17 +589,17 @@ Output ONLY raw HTML content without markdown formatting blocks like \`\`\`html.
         ru: {
           title: titles.ru,
           meta_description: `Разбор динамики ${selectedTicker} (${priceChange}). ИИ Swappy проанализировал объемы, уровни и тренды на платформе CryptoStatix.`,
-          content: russianContent
+          content: russianContent && russianContent.trim() ? russianContent : englishContent
         },
         ua: {
           title: titles.ua,
           meta_description: `Огляд динаміки ${selectedTicker} (${priceChange}). ШІ Swappy проаналізував обсяги, рівні та тренди на CryptoStatix PRO.`,
-          content: ukrainianContent
+          content: ukrainianContent && ukrainianContent.trim() ? ukrainianContent : englishContent
         }
       },
       translationStatus: {
-        ru: russianContent ? 'available' : 'unavailable',
-        ua: ukrainianContent ? 'available' : 'unavailable'
+        ru: russianContent ? 'available' : 'fallback_en',
+        ua: ukrainianContent ? 'available' : 'fallback_en'
       }
     };
 
@@ -677,8 +642,16 @@ if (process.argv[1] && process.argv[1].endsWith('daily-trend.js')) {
       console.log(`Тема дня (${topic.ticker}) создана и сохранена.`);
       process.exit(0);
     })
-    .catch((error) => {
+    .catch(async (error) => {
       console.error('Ошибка запуска daily-trend из CLI:', error.message);
+      try {
+        const existing = await readTopic(store);
+        if (existing) {
+          console.log(`Сохранена предыдущая тема дня в Blobs (${existing.ticker || 'latest'}).`);
+        }
+      } catch (readErr) {
+        console.warn('Не удалось прочитать предыдущую тему дня:', readErr.message);
+      }
       process.exit(1);
     });
 }

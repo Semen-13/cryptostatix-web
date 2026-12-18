@@ -8,7 +8,8 @@
   <title>CryptoStatix PRO — Premium Analytics Dashboard</title>
   <meta name="description"
     content="Professional crypto market monitoring: Fear & Greed Index, RSI, and Volume Anomalies. Real-time trading data for Ukraine and worldwide.">
-
+  <meta name="robots" content="index, follow" />
+  <link rel="canonical" href="https://cryptostatix.pp.ua/" />
   <link rel="alternate" hreflang="x-default" href="https://cryptostatix.pp.ua/" />
   <link rel="alternate" hreflang="en" href="https://cryptostatix.pp.ua/?lang=en" />
   <link rel="alternate" hreflang="ru" href="https://cryptostatix.pp.ua/?lang=ru" />
@@ -75,7 +76,17 @@
     }
   })();
 </script>
-
+<script type="application/ld+json">
+{
+  "@context": "https://schema.org",
+  "@type": "WebApplication",
+  "name": "CryptoStatix PRO",
+  "url": "https://cryptostatix.pp.ua/",
+  "applicationCategory": "FinanceApplication",
+  "operatingSystem": "Web",
+  "description": "Professional crypto market monitoring: Fear & Greed Index, RSI, and Volume Anomalies."
+}
+</script>
 </head>
 
 <body>
@@ -1075,7 +1086,7 @@
                 detailSection: window.currentDetailSection || null,
                 detailIndex: window.currentDetailIndex || null,
                 detailTitle: document.getElementById('detail-title')?.textContent || null,
-                language: localStorage.getItem('selectedLanguage') || 'RUS'
+                language: localStorage.getItem('selectedLanguage') || 'ENG'
             };
         }
 
@@ -1178,7 +1189,7 @@ async function loadDailyMarketReview() {
     const container = document.getElementById('seo-article-container');
     if (!container) return;
 
-    const savedLanguage = localStorage.getItem('selectedLanguage') || localStorage.getItem('siteLang') || 'RUS';
+   const savedLanguage = localStorage.getItem('selectedLanguage') || localStorage.getItem('siteLang') || 'ENG';
     const language = savedLanguage === 'ENG' || savedLanguage === 'en'
         ? 'en'
         : savedLanguage === 'UKR' || savedLanguage === 'ua'
@@ -1258,7 +1269,7 @@ async function loadTopicOfDay() {
     const container = document.getElementById('topic-day-article-container');
     if (!container) return;
 
-    const savedLanguage = localStorage.getItem('selectedLanguage') || localStorage.getItem('siteLang') || 'RUS';
+   const savedLanguage = localStorage.getItem('selectedLanguage') || localStorage.getItem('siteLang') || 'ENG';
     const language = savedLanguage === 'ENG' || savedLanguage === 'en'
         ? 'en'
         : savedLanguage === 'UKR' || savedLanguage === 'ua'
@@ -1346,7 +1357,7 @@ async function loadWeeklyHeadliners() {
     const container = document.getElementById('weekly-headliners-container');
     if (!container) return;
 
-    const savedLanguage = localStorage.getItem('selectedLanguage') || localStorage.getItem('siteLang') || 'RUS';
+    const savedLanguage = localStorage.getItem('selectedLanguage') || localStorage.getItem('siteLang') || 'ENG';
     const language = savedLanguage === 'ENG' || savedLanguage === 'en'
         ? 'en'
         : savedLanguage === 'UKR' || savedLanguage === 'ua'
@@ -1426,7 +1437,7 @@ async function loadNewCryptoFaces() {
     const container = document.getElementById('new-crypto-faces-container');
     if (!container) return;
 
-    const savedLanguage = localStorage.getItem('selectedLanguage') || localStorage.getItem('siteLang') || 'RUS';
+    const savedLanguage = localStorage.getItem('selectedLanguage') || localStorage.getItem('siteLang') || 'ENG';
     const language = savedLanguage === 'ENG' || savedLanguage === 'en'
         ? 'en'
         : savedLanguage === 'UKR' || savedLanguage === 'ua'
