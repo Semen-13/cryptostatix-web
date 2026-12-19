@@ -1,4 +1,5 @@
 User-agent: *
 Allow: /
+Disallow: /.netlify/functions/
 
 Sitemap: https://cryptostatix.pp.ua/sitemap.xml
