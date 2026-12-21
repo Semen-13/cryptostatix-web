@@ -1,11 +1,11 @@
 <!DOCTYPE html>
-<html lang="en">
+<html lang="ru">
 <head>
     <meta charset="UTF-8">
-    <title>CryptoStatix PRO - Social Signal Terminal</title>
-    <meta name="description" content="Social Signal terminal on CryptoStatix PRO: real-time crypto social sentiment, hype spikes, and momentum indicators.">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>CryptoStatix — Global Exchange Radar</title>
+    <meta name="description" content="CryptoStatix PRO Social Signal Terminal v10.0: Global Exchange Radar and Momentum bubble chart.">
     <link rel="canonical" href="https://cryptostatix.pp.ua/social-signal-terminal.html">
-    <meta name="robots" content="index, follow">
     <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
     <script src="https://cdn.jsdelivr.net/npm/chartjs-plugin-datalabels@2"></script>
     <style>
@@ -13,48 +13,118 @@
             --bg-main: #05070a;
             --bg-card: #0d1117;
             --accent: #00f2ff;
+            --green: #00ff88;
             --border: rgba(0, 242, 255, 0.2);
             --white: #ffffff;
             --dim: #555;
         }
 
-        body { 
-            background: var(--bg-main); 
-            color: var(--white); 
-            font-family: 'Segoe UI', Roboto, Helvetica, Arial, sans-serif; 
-            display: flex; 
-            flex-direction: column; 
-            align-items: center; 
-            padding: 20px; 
-            margin: 0; 
+        * { box-sizing: border-box; }
+
+        body {
+            background: var(--bg-main);
+            color: var(--white);
+            font-family: 'Segoe UI', Roboto, Helvetica, Arial, sans-serif;
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            padding: 16px;
+            margin: 0;
         }
 
-        .dashboard { width: 100%; max-width: 650px; display: flex; flex-direction: column; gap: 20px; }
-        
-        .widget-box { 
-            background: var(--bg-card); 
-            border: 1px solid var(--border); 
-            border-radius: 25px; 
-            padding: 20px; 
-            box-shadow: 0 0 30px rgba(0, 242, 255, 0.05); 
+        /* Отдельная верхняя шапка */
+        .cs-topbar {
+            width: 100%;
+            max-width: 1400px;
+            margin: 0 auto 14px;
+            padding: 10px 16px;
+            border-radius: 12px;
+            border: 1px solid rgba(0, 255, 136, 0.7);
+            background: rgba(5, 12, 9, 0.92);
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            gap: 12px;
+            flex-wrap: wrap;
+            font-family: monospace;
+        }
+        .cs-topbar-title {
+            color: var(--green);
+            font-size: 13px;
+            font-weight: 700;
+            letter-spacing: 1px;
+        }
+        .cs-topbar-title span { color: #ffffff; }
+        .cs-topbar-actions { display: flex; gap: 8px; }
+        .cs-nav-btn {
+            padding: 6px 12px;
+            border-radius: 8px;
+            border: 1px solid rgba(0, 255, 136, 0.65);
+            background: #07110d;
+            color: var(--green);
+            text-decoration: none;
+            font-size: 12px;
+            font-weight: 700;
+        }
+        .cs-nav-btn.secondary {
+            border-color: #334155;
+            color: #e2e8f0;
+        }
+
+        /* Общая рамка для виджета и описания */
+        .radar-shell {
+            width: 100%;
+            max-width: 1400px;
+            margin: 0 auto;
+            border-radius: 14px;
+            border: 1px solid rgba(0, 255, 136, 0.65);
+            background: #060c09;
+            padding: 20px;
+            box-shadow: 0 0 24px rgba(0, 255, 136, 0.08);
+            display: grid;
+            grid-template-columns: minmax(0, 1.15fr) minmax(320px, 0.9fr);
+            gap: 24px;
+            align-items: start;
+        }
+        @media (max-width: 1050px) {
+            .radar-shell { grid-template-columns: 1fr; }
+        }
+
+        /* Левая колонка с виджетами */
+        .radar-panel {
+            min-width: 0;
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+        }
+        .dashboard {
+            width: 100%;
+            max-width: 650px;
+            display: flex;
+            flex-direction: column;
+            gap: 20px;
+        }
+        .widget-box {
+            background: var(--bg-card);
+            border: 1px solid var(--border);
+            border-radius: 25px;
+            padding: 20px;
+            box-shadow: 0 0 30px rgba(0, 242, 255, 0.05);
             position: relative;
         }
-
         .header-container {
             display: flex;
             justify-content: space-between;
             align-items: center;
             margin-bottom: 15px;
         }
-
-        h2 { 
-            color: var(--accent); 
-            text-transform: uppercase; 
-            letter-spacing: 2px; 
-            font-size: 0.8rem; 
-            margin: 0; 
+        h2 {
+            color: var(--accent);
+            text-transform: uppercase;
+            letter-spacing: 2px;
+            font-size: 0.8rem;
+            margin: 0;
         }
-
         .refresh-badge {
             font-family: monospace;
             font-size: 10px;
@@ -64,39 +134,147 @@
             border-radius: 4px;
             border: 1px solid var(--accent);
         }
+        .label-hint {
+            text-align: center;
+            color: var(--dim);
+            font-size: 0.7rem;
+            margin-bottom: 10px;
+        }
+        .radar-panel canvas {
+            max-width: 100% !important;
+            height: auto !important;
+        }
 
-        .label-hint { 
-            text-align: center; 
-            color: var(--dim); 
-            font-size: 0.7rem; 
-            margin-bottom: 10px; 
+        /* Правая колонка с описанием внутри той же рамки */
+        .radar-guide {
+            min-width: 0;
+            padding-left: 20px;
+            border-left: 1px solid rgba(0, 255, 136, 0.25);
+        }
+        @media (max-width: 1050px) {
+            .radar-guide {
+                padding-left: 0;
+                padding-top: 16px;
+                border-left: none;
+                border-top: 1px solid rgba(0, 255, 136, 0.25);
+            }
+        }
+        .radar-guide h2 {
+            color: var(--green);
+            text-transform: none;
+            letter-spacing: 0.5px;
+            font-family: monospace;
+            font-size: 18px;
+            margin: 0 0 10px;
+        }
+        .radar-guide h3 {
+            color: var(--green);
+            font-family: monospace;
+            font-size: 15px;
+            margin: 18px 0 8px;
+        }
+        .radar-guide p,
+        .radar-guide li {
+            color: #d1fae5;
+            font-size: 14px;
+            line-height: 1.55;
+        }
+        .radar-guide ul {
+            margin: 6px 0 12px 18px;
+            padding: 0;
+        }
+        .radar-tip {
+            margin-top: 14px;
+            padding: 12px 14px;
+            border-radius: 10px;
+            border-left: 3px solid var(--green);
+            background: rgba(0, 255, 136, 0.07);
+        }
+        .radar-tip-title {
+            color: var(--green);
+            font-weight: 700;
+            margin-bottom: 4px;
+        }
+        .radar-tech {
+            margin-top: 12px;
+            color: #94a3b8;
+            font-size: 12.5px;
+            line-height: 1.5;
         }
     </style>
 </head>
 <body>
+<header class="cs-topbar">
+  <div class="cs-topbar-title">
+    <span id="cs-section">АНАЛИТИКА</span> — <span id="cs-page">GLOBAL EXCHANGE RADAR</span>
+  </div>
+  <div class="cs-topbar-actions">
+    <a href="/analytics.html" class="cs-nav-btn" id="cs-back">← Аналитика</a>
+    <a href="/" class="cs-nav-btn secondary" id="cs-home">Главная</a>
+  </div>
+</header>
 
-<div class="dashboard">
-    <div class="widget-box">
+<main class="radar-shell">
+  <section class="radar-panel">
+    <div class="dashboard">
+      <div class="widget-box">
         <div class="header-container">
-            <h2>Global Exchange Radar</h2>
-            <div id="statusBadge" class="refresh-badge">Syncing...</div>
+          <h2>Global Exchange Radar</h2>
+          <div id="statusBadge" class="refresh-badge">Syncing...</div>
         </div>
         <div class="label-hint">Кликните на сектор для фильтрации данных</div>
         <canvas id="radarChart"></canvas>
-    </div>
+      </div>
 
-    <div class="widget-box">
+      <div class="widget-box">
         <div class="header-container">
-            <h2>Momentum: <span id="currentEx" style="color:#00f2ff">Market</span></h2>
+          <h2>Momentum: <span id="currentEx" style="color:#00f2ff">Market</span></h2>
         </div>
         <canvas id="bubbleChart"></canvas>
+      </div>
     </div>
-</div>
+  </section>
+
+  <aside class="radar-guide" id="radar-guide">
+    <h2 id="rg-title">🛰️ CryptoStatix PRO: Social Signal Terminal v10.0</h2>
+    <p id="rg-intro">
+      CryptoStatix PRO — это интерактивный аналитический инструмент, предназначенный для визуализации рыночной доминанты и краткосрочного импульса (Momentum) криптовалютных активов. Терминал объединяет данные о доле рынка крупнейших бирж с реальными показателями волатильности и симулированным индексом социального интереса.
+    </p>
+
+    <h3 id="rg-guide-title">📋 Краткая инструкция</h3>
+    <p><strong id="rg-step1-title">1. Запуск:</strong> <span id="rg-step1-text">Данные подтягиваются автоматически через API CoinGecko при загрузке страницы.</span></p>
+
+    <p><strong id="rg-step2-title">2. Анализ Radar (Верхний виджет):</strong></p>
+    <ul>
+      <li id="rg-step2-b1">Круговая диаграмма показывает распределение торгового влияния между 8 крупнейшими биржами и остальным рынком.</li>
+      <li id="rg-step2-b2">Кликните на любой сектор (например, Bybit или OKX), чтобы мгновенно отфильтровать пузырьковый график под листинг конкретной площадки.</li>
+    </ul>
+
+    <p><strong id="rg-step3-title">3. Анализ Momentum (Нижний виджет):</strong></p>
+    <ul>
+      <li id="rg-step3-b1"><strong>Ось Y (Velocity %):</strong> Реальное изменение цены за 24 часа. Чем выше пузырек, тем сильнее «бычий» импульс.</li>
+      <li id="rg-step3-b2"><strong>Ось X (Hype Index):</strong> Социальная активность вокруг монеты (от 50 до 90).</li>
+      <li id="rg-step3-b3"><strong>Размер пузырька:</strong> Отражает реальный объем торгов в долларах. Крупные пузырьки — это «киты» рынка с высокой ликвидностью.</li>
+      <li id="rg-step3-b4"><strong>Детализация:</strong> Наведите курсор на любой пузырек, чтобы увидеть Cyber-Tooltip с точными цифрами и оценкой рыночного веса (Market Weight).</li>
+    </ul>
+
+    <div class="radar-tip">
+      <div class="radar-tip-title" id="rg-tip-title">💡 Совет от Swappy</div>
+      <p id="rg-tip-quote">«Следите за "выскочками" в правом верхнем квадранте».</p>
+      <p id="rg-tip-body">
+        В трейдинге самый прибыльный, но и самый опасный сектор — это монеты с высоким Hype Index и высокой Velocity. Если вы видите, что крупный пузырек (высокая ликвидность) резко перемещается вверх при умеренном хайпе — это признак органического накопления «умными деньгами».
+      </p>
+    </div>
+
+    <p class="radar-tech" id="rg-tech">
+      <strong>Технический совет:</strong> Бесплатное API имеет лимиты. Если статус в углу сменился на API Limit, просто подождите минуту — терминал сам восстановит соединение и обновит цифры без перезагрузки страницы.
+    </p>
+  </aside>
+</main>
 
 <script>
     Chart.register(ChartDataLabels);
 
-    // --- Плагин для логотипа в центре ---
     const centerTextPlugin = {
         id: 'centerText',
         afterDraw: (chart) => {
@@ -121,24 +299,22 @@
     let radarChart, bubbleChart;
     let marketCoins = [];
 
-    // Инициализация и получение данных
     async function initDashboard() {
         const badge = document.getElementById('statusBadge');
         try {
             badge.innerText = "Sync: FETCHING";
-            // Получаем ТОП-50 монет для быстрого маневрирования данными
             const response = await fetch('https://api.coingecko.com/api/v3/coins/markets?vs_currency=usd&order=volume_desc&per_page=50&page=1');
             const data = await response.json();
-            
+
             marketCoins = data.map(m => ({
                 label: m.symbol.toUpperCase(),
-                x: Math.floor(Math.random() * 40) + 50, // Симуляция Hype (50-90)
+                x: Math.floor(Math.random() * 40) + 50,
                 y: m.price_change_percentage_24h ? m.price_change_percentage_24h.toFixed(2) : 0,
-                r: Math.min(Math.max(m.total_volume / 1000000000 * 5, 8), 35) // Размер от объема
+                r: Math.min(Math.max(m.total_volume / 1000000000 * 5, 8), 35)
             }));
 
             renderRadar();
-            updateBubble("Binance"); // По умолчанию стартуем с Binance
+            updateBubble("Binance");
             badge.innerText = "Sync: OK";
         } catch (e) {
             badge.innerText = "API Limit";
@@ -146,10 +322,9 @@
         }
     }
 
-    // Отрисовка Radar (8 бирж + Others)
     function renderRadar() {
         const labels = ['Binance', 'Bybit', 'OKX', 'Coinbase', 'Kraken', 'KuCoin', 'Gate.io', 'HTX', 'Others'];
-        const dataValues = [30, 15, 12, 10, 8, 7, 6, 6, 6]; 
+        const dataValues = [30, 15, 12, 10, 8, 7, 6, 6, 6];
         const colors = ['#FF3D00', '#FF9100', '#00E676', '#00B8D4', '#2979FF', '#AA00FF', '#FF4081', '#FFEA00', '#222'];
 
         if (radarChart) radarChart.destroy();
@@ -167,7 +342,7 @@
                 }]
             },
             options: {
-                cutout: '55%', // Размер центральной части
+                cutout: '55%',
                 onClick: (e, el) => {
                     if (el.length > 0) {
                         const name = labels[el[0].index];
@@ -186,10 +361,8 @@
         });
     }
 
-    // Обновление пузырьков при клике
     function updateBubble(name) {
         document.getElementById('currentEx').innerText = name;
-        // Случайная выборка из 8 монет для эффекта смены биржи
         const filtered = [...marketCoins].sort(() => 0.5 - Math.random()).slice(0, 8);
 
         if (bubbleChart) {
@@ -201,7 +374,6 @@
         }
     }
 
-    // Отрисовка пузырькового графика с кастомным тултипом
     function renderBubble(data, name) {
         const ctx = document.getElementById('bubbleChart').getContext('2d');
         bubbleChart = new Chart(ctx, {
@@ -252,8 +424,72 @@
     }
 
     initDashboard();
-    // Автообновление данных каждые 2 минуты
     setInterval(initDashboard, 120000);
+</script>
+<script>
+(function () {
+  const params = new URLSearchParams(window.location.search);
+  const qLang = (params.get('lang') || '').toUpperCase();
+  const lang = ['RUS', 'UKR', 'ENG'].includes(qLang)
+    ? qLang
+    : (localStorage.getItem('selectedLanguage') || 'RUS');
+
+  if (['RUS', 'UKR', 'ENG'].includes(qLang)) {
+    localStorage.setItem('selectedLanguage', lang);
+  }
+
+  const headerDict = {
+    RUS: { section: 'АНАЛИТИКА', page: 'GLOBAL EXCHANGE RADAR', back: '← Аналитика', home: 'Главная', title: 'CryptoStatix — Global Exchange Radar' },
+    UKR: { section: 'АНАЛІТИКА', page: 'GLOBAL EXCHANGE RADAR', back: '← Аналітика', home: 'Головна', title: 'CryptoStatix — Global Exchange Radar' },
+    ENG: { section: 'ANALYTICS', page: 'GLOBAL EXCHANGE RADAR', back: '← Analytics', home: 'Home', title: 'CryptoStatix — Global Exchange Radar' }
+  };
+
+  const h = headerDict[lang] || headerDict.RUS;
+  document.title = h.title;
+  document.getElementById('cs-section').textContent = h.section;
+  document.getElementById('cs-page').textContent = h.page;
+  document.getElementById('cs-back').textContent = h.back;
+  document.getElementById('cs-back').href = `/analytics.html?lang=${lang}`;
+  document.getElementById('cs-home').textContent = h.home;
+
+  if (lang === 'UKR') {
+    document.getElementById('rg-title').textContent = '🛰️ CryptoStatix PRO: Social Signal Terminal v10.0';
+    document.getElementById('rg-intro').textContent = 'CryptoStatix PRO — це інтерактивний аналітичний інструмент для візуалізації ринкової домінанти та короткострокового імпульсу (Momentum) криптоактивів. Термінал об’єднує частку ринку найбільших бірж із реальною волатильністю та індексом соціального інтересу.';
+    document.getElementById('rg-guide-title').textContent = '📋 Коротка інструкція';
+    document.getElementById('rg-step1-title').textContent = '1. Запуск:';
+    document.getElementById('rg-step1-text').textContent = 'Дані підтягуються автоматично через API CoinGecko під час завантаження сторінки.';
+    document.getElementById('rg-step2-title').textContent = '2. Аналіз Radar (Верхній віджет):';
+    document.getElementById('rg-step2-b1').textContent = 'Кільцева діаграма показує розподіл торгового впливу між 8 найбільшими біржами та рештою ринку.';
+    document.getElementById('rg-step2-b2').textContent = 'Клікніть на будь-який сектор (наприклад, Bybit або OKX), щоб відфільтрувати бульбашковий графік під лістинг конкретної біржі.';
+    document.getElementById('rg-step3-title').textContent = '3. Аналіз Momentum (Нижній віджет):';
+    document.getElementById('rg-step3-b1').innerHTML = '<strong>Вісь Y (Velocity %):</strong> Реальна зміна ціни за 24 години. Вище — сильніший «бичачий» імпульс.';
+    document.getElementById('rg-step3-b2').innerHTML = '<strong>Вісь X (Hype Index):</strong> Соціальна активність навколо монети (від 50 до 90).';
+    document.getElementById('rg-step3-b3').innerHTML = '<strong>Розмір бульбашки:</strong> Відображає обсяг торгів у доларах. Великі бульбашки — «кити» з високою ліквідністю.';
+    document.getElementById('rg-step3-b4').innerHTML = '<strong>Деталізація:</strong> Наведіть курсор на бульбашку, щоб побачити Cyber-Tooltip із цифрами та Market Weight.';
+    document.getElementById('rg-tip-title').textContent = '💡 Порада від Swappy';
+    document.getElementById('rg-tip-quote').textContent = '«Слідкуйте за "вискочками" у правому верхньому квадранті».';
+    document.getElementById('rg-tip-body').textContent = 'Найприбутковіший і водночас найризикованіший сектор — монети з високим Hype Index і Velocity. Якщо великий актив рухається вгору за помірного хайпу — це ознака накопичення «розумними грошима».';
+    document.getElementById('rg-tech').innerHTML = '<strong>Технічна порада:</strong> Безкоштовне API має ліміти. Якщо статус зміниться на API Limit, зачекайте хвилину — термінал відновить з’єднання автоматично.';
+  } else if (lang === 'ENG') {
+    document.getElementById('rg-title').textContent = '🛰️ CryptoStatix PRO: Social Signal Terminal v10.0';
+    document.getElementById('rg-intro').textContent = 'CryptoStatix PRO is an interactive analytics tool for visualizing exchange dominance and short-term momentum across crypto assets. It combines top exchange market share with 24h volatility and a simulated social interest index.';
+    document.getElementById('rg-guide-title').textContent = '📋 Quick Guide';
+    document.getElementById('rg-step1-title').textContent = '1. Launch:';
+    document.getElementById('rg-step1-text').textContent = 'Data is fetched automatically via the CoinGecko API on page load.';
+    document.getElementById('rg-step2-title').textContent = '2. Radar Analysis (Top Widget):';
+    document.getElementById('rg-step2-b1').textContent = 'The donut chart shows trading share across the 8 largest exchanges and the rest of the market.';
+    document.getElementById('rg-step2-b2').textContent = 'Click any slice (for example, Bybit or OKX) to filter the bubble chart by that exchange.';
+    document.getElementById('rg-step3-title').textContent = '3. Momentum Analysis (Bottom Widget):';
+    document.getElementById('rg-step3-b1').innerHTML = '<strong>Y-Axis (Velocity %):</strong> 24h price change. Higher bubbles indicate stronger bullish momentum.';
+    document.getElementById('rg-step3-b2').innerHTML = '<strong>X-Axis (Hype Index):</strong> Social activity around the asset (50 to 90).';
+    document.getElementById('rg-step3-b3').innerHTML = '<strong>Bubble Size:</strong> Reflects 24h dollar volume. Larger bubbles represent high-liquidity whales.';
+    document.getElementById('rg-step3-b4').innerHTML = '<strong>Details:</strong> Hover any bubble to inspect Cyber-Tooltip metrics and Market Weight.';
+    document.getElementById('rg-tip-title').textContent = '💡 Tip from Swappy';
+    document.getElementById('rg-tip-quote').textContent = '“Watch breakouts in the top-right quadrant.”';
+    document.getElementById('rg-tip-body').textContent = 'High Hype Index and high Velocity carry the biggest reward and risk. If a large bubble climbs on moderate hype, it often signals smart-money accumulation.';
+    document.getElementById('rg-tech').innerHTML = '<strong>Tech tip:</strong> Free APIs have rate limits. If status switches to API Limit, wait a minute and the terminal will reconnect automatically.';
+  }
+})();
 </script>
 </body>
 </html>

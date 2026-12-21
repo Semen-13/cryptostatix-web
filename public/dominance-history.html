@@ -8,248 +8,361 @@
     <meta name="description" content="Dominance History on CryptoStatix Pro: historical BTC and altcoin market dominance charts and long-term trend analysis.">
     <link rel="canonical" href="https://cryptostatix.pp.ua/dominance-history.html">
     <meta name="robots" content="index, follow">
-    <style>
-        body {
+    <script type="text/javascript" src="https://s3.tradingview.com/tv.js"></script>
+   <style>
+        *, *::before, *::after { box-sizing: border-box; }
+
+        html, body {
+            width: 100%;
+            min-height: 100vh;
             margin: 0;
-            background-color: #0b0e11;
-            display: flex;
-            justify-content: center;
-            align-items: center;
-            height: 100vh;
-            font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Helvetica, Arial, sans-serif;
+            padding: 16px;
+            background: #05070a;
+            color: #e6fff2;
+            font-family: 'Segoe UI', Roboto, Helvetica, Arial, sans-serif;
+            display: block;
+            overflow-x: hidden;
         }
 
+        /* Верхняя шапка */
+        .cs-topbar {
+            width: 100%;
+            max-width: 1400px;
+            margin: 0 auto 14px;
+            padding: 10px 16px;
+            border-radius: 12px;
+            border: 1px solid rgba(0, 255, 136, 0.7);
+            background: rgba(5, 12, 9, 0.92);
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            gap: 12px;
+            flex-wrap: wrap;
+            font-family: monospace;
+        }
+        .cs-topbar-title {
+            color: #00ff88;
+            font-size: 13px;
+            font-weight: 700;
+            letter-spacing: 1px;
+        }
+        .cs-topbar-title span { color: #ffffff; }
+        .cs-topbar-actions {
+            display: flex;
+            align-items: center;
+            gap: 8px;
+        }
+        .cs-nav-btn,
+        .cs-nav-btn.secondary,
+        .cs-info-btn {
+            display: inline-flex;
+            align-items: center;
+            justify-content: center;
+            height: 30px;
+            border-radius: 8px;
+            border: 1px solid rgba(0, 255, 136, 0.65);
+            background: #07110d;
+            color: #00ff88;
+            font-size: 12px;
+            font-weight: 700;
+            text-decoration: none;
+            cursor: pointer;
+            transition: background 0.15s ease;
+        }
+        .cs-nav-btn {
+            padding: 0 12px;
+        }
+        .cs-info-btn {
+            width: 30px;
+            padding: 0;
+            font-family: Georgia, serif;
+            font-style: italic;
+            font-size: 16px;
+            line-height: 1;
+        }
+        .cs-nav-btn:hover,
+        .cs-info-btn:hover {
+            background: rgba(0, 255, 136, 0.14);
+        }
+
+        /* Общая рамка графика */
+        .cs-chart-shell {
+            width: 100%;
+            max-width: 1400px;
+            margin: 0 auto;
+            border-radius: 14px;
+            border: 1px solid rgba(0, 255, 136, 0.65);
+            background: #060c09;
+            padding: 14px;
+            box-shadow: 0 0 24px rgba(0, 255, 136, 0.08);
+        }
         .widget-wrapper {
             position: relative;
-            width: 98%;
-            height: 95vh;
+            width: 100%;
+            height: calc(100vh - 120px);
+            min-height: 540px;
             background: #161a1e;
             border-radius: 12px;
             overflow: hidden;
             border: 1px solid #2b2f36;
         }
-
-        /* Кнопка "Справка" */
-        .info-trigger {
-            position: absolute;
-            top: 50px;
-            right: 20px;
-            z-index: 101;
-            background: #f7931a;
-            /* Оранжевый BTC */
-            color: #000;
-            border: none;
-            padding: 8px 18px;
-            border-radius: 6px;
-            cursor: pointer;
-            font-size: 14px;
-            font-weight: bold;
-            box-shadow: 0 4px 12px rgba(0, 0, 0, 0.5);
-            transition: transform 0.2s, background 0.2s;
+        .widget-wrapper iframe,
+        .widget-wrapper > div {
+            width: 100% !important;
+            height: 100% !important;
         }
 
-        .info-trigger:hover {
-            background: #ffab4a;
-            transform: translateY(-1px);
-        }
-
-        /* Модальное окно */
-        .modal-overlay {
+        /* Модальное окно справки */
+        .cs-modal-backdrop {
             position: fixed;
-            top: 0;
-            left: 0;
-            width: 100%;
-            height: 100%;
-            background: rgba(0, 0, 0, 0.85);
+            inset: 0;
+            background: rgba(0, 0, 0, 0.78);
             backdrop-filter: blur(5px);
             display: none;
-            justify-content: center;
             align-items: center;
-            z-index: 1000;
+            justify-content: center;
+            padding: 16px;
+            z-index: 9999;
         }
-
-        .modal-window {
-            background: #1e222d;
-            border: 1px solid #363a45;
-            color: #d1d4dc;
-            padding: 30px;
-            border-radius: 16px;
-            max-width: 500px;
-            width: 90%;
-            box-shadow: 0 25px 50px rgba(0, 0, 0, 0.6);
+        .cs-modal-backdrop.is-open { display: flex; }
+        .cs-modal {
+            width: 100%;
+            max-width: 560px;
+            max-height: 85vh;
+            overflow-y: auto;
+            border-radius: 14px;
+            border: 1px solid rgba(0, 255, 136, 0.7);
+            background: #07100c;
+            color: #d1fae5;
+            padding: 22px 24px;
+            box-shadow: 0 12px 40px rgba(0, 0, 0, 0.65);
         }
-
-        .modal-header {
-            font-size: 22px;
-            font-weight: bold;
-            margin-bottom: 20px;
-            color: #ffffff;
-            border-bottom: 1px solid #363a45;
+        .cs-modal-head {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            gap: 12px;
+            margin-bottom: 14px;
             padding-bottom: 10px;
+            border-bottom: 1px solid rgba(0, 255, 136, 0.25);
         }
-
-        .modal-body {
-            line-height: 1.7;
-            font-size: 15px;
+        .cs-modal-head h2 {
+            margin: 0;
+            color: #00ff88;
+            font-family: monospace;
+            font-size: 17px;
         }
-
-        .modal-body ul {
-            padding-left: 20px;
-            margin: 15px 0;
-        }
-
-        .modal-body li {
-            margin-bottom: 10px;
-        }
-
-        .modal-footer {
-            margin-top: 25px;
-            text-align: center;
-        }
-
-        .close-modal {
-            background: #363a45;
-            color: white;
-            border: none;
-            padding: 10px 30px;
+        .cs-modal-close {
+            border: 1px solid rgba(0, 255, 136, 0.65);
+            background: #07110d;
+            color: #00ff88;
             border-radius: 8px;
+            padding: 4px 10px;
             cursor: pointer;
-            font-weight: 600;
-            transition: background 0.2s;
+            font-size: 14px;
         }
-
-        .close-modal:hover {
-            background: #454a59;
+        .cs-modal p, .cs-modal li {
+            font-size: 14px;
+            line-height: 1.6;
+        }
+        .cs-modal ul {
+            margin: 8px 0 14px 18px;
+            padding: 0;
+        }
+        .cs-modal li { margin-bottom: 8px; }
+        .cs-modal-footer {
+            margin-top: 18px;
+            text-align: right;
         }
     </style>
 </head>
 
 <body>
+<header class="cs-topbar">
+  <div class="cs-topbar-title">
+    <span id="cs-section">АНАЛИТИКА</span> — <span id="cs-page">DOMINANCE HISTORY</span>
+  </div>
+  <div class="cs-topbar-actions">
+    <button type="button" class="cs-info-btn" id="cs-guide-btn" aria-label="Справка" title="Справка">i</button>
+    <a href="/analytics.html" class="cs-nav-btn" id="cs-back">← Аналитика</a>
+    <a href="/" class="cs-nav-btn secondary" id="cs-home">Главная</a>
+  </div>
+</header>
 
-    <div class="widget-wrapper">
-        <button class="info-trigger" id="info-btn" onclick="openModal()">Справка</button>
+<main class="cs-chart-shell">
+  <div class="widget-wrapper">
+    <div id="tradingview_synced"></div>
+  </div>
+</main>
 
-        <div id="tradingview_synced" style="height: 100%; width: 100%;"></div>
-
-        <script type="text/javascript" src="https://s3.tradingview.com/tv.js"></script>
+<div class="cs-modal-backdrop" id="cs-guide-modal" role="dialog" aria-modal="true" aria-labelledby="cs-modal-title">
+  <div class="cs-modal">
+    <div class="cs-modal-head">
+      <h2 id="cs-modal-title">Руководство по дашборду</h2>
+      <button type="button" class="cs-modal-close" id="cs-modal-close" aria-label="Закрыть">✕</button>
     </div>
-
-    <div class="modal-overlay" id="infoModal" onclick="if(event.target === this) closeModal()">
-        <div class="modal-window">
-            <div class="modal-header" id="modal-header">Руководство по дашборду</div>
-            <div class="modal-body" id="modal-body">
-                <!-- Контент заполняется через JS -->
-            </div>
-            <div class="modal-footer">
-                <button class="close-modal" id="close-btn" onclick="closeModal()">Закрыть инструкцию</button>
-            </div>
-        </div>
+    <div id="cs-modal-body"></div>
+    <div class="cs-modal-footer">
+      <button type="button" class="cs-nav-btn secondary" id="cs-modal-close-btn">Закрыть инструкцию</button>
     </div>
+  </div>
+</div>
 
-    <script>
-        const modal = document.getElementById('infoModal');
-        function openModal() { modal.style.display = 'flex'; }
-        function closeModal() { modal.style.display = 'none'; }
+<script>
+(function () {
+  const params = new URLSearchParams(window.location.search);
+  const qLang = (params.get('lang') || '').toUpperCase();
+  let lang = ['RUS', 'UKR', 'ENG'].includes(qLang)
+    ? qLang
+    : (localStorage.getItem('selectedLanguage') || 'RUS');
 
-        function initLanguage() {
-            const lang = localStorage.getItem('selectedLanguage') || 'RUS';
-            const locale = lang === 'RUS' ? 'ru' : (lang === 'UKR' ? 'uk' : 'en');
-            
-            const translations = {
-                'ENG': {
-                    btn: 'Guide',
-                    header: 'Dashboard Guide',
-                    body: `
-                        <p>This tool analyzes liquidity and the balance of power in the crypto market:</p>
-                        <ul>
-                            <li><strong>Synchronization:</strong> Move any chart, and the second one will follow automatically. This allows you to correlate market growth with changes in BTC dominance.</li>
-                            <li><strong>Separation:</strong> Right-click on <em>BTC Dominance</em> in the corner → <em>"Move to -> New pane below"</em> for a convenient "stacked" view.</li>
-                            <li><strong>4H Timeframe:</strong> The optimal balance between long-term trends and quick reactions to capital rotation.</li>
-                            <li><strong>Interactivity:</strong> Hover over any point on the chart to see the exact market cap values and percentages.</li>
-                        </ul>
-                    `,
-                    close: 'Close Instructions'
-                },
-                'UKR': {
-                    btn: 'Довідка',
-                    header: 'Посібник по дашборду',
-                    body: `
-                        <p>Цей інструмент аналізує ліквідність та баланс сил на крипторинку:</p>
-                        <ul>
-                            <li><strong>Синхронізація:</strong> Рухайте будь-який графік — другий переміститься автоматично. Це дозволяє зіставити ріст ринку зі зміною домінації BTC.</li>
-                            <li><strong>Поділ:</strong> Клацніть правою кнопкою на <em>BTC Dominance</em> в кутку → <em>«Перемістити в -> Нову панель нижче»</em> для зручного відображення «один під одним».</li>
-                            <li><strong>Таймфрейм 4H:</strong> Оптимальний баланс між довгостроковим трендом та швидкою реакцією на перелив капіталу.</li>
-                            <li><strong>Інтерактивність:</strong> Наводьте курсор на будь-яку точку графіка, щоб побачити точні значення капіталізації та відсотків.</li>
-                        </ul>
-                    `,
-                    close: 'Закрити інструкцію'
-                },
-                'RUS': {
-                    btn: 'Справка',
-                    header: 'Руководство по дашборду',
-                    body: `
-                        <p>Этот инструмент анализирует ликвидность и баланс сил на крипторынке:</p>
-                        <ul>
-                            <li><strong>Синхронизация:</strong> Двигайте любой график — второй переместится автоматически. Это позволяет сопоставить рост рынка с изменением доминации BTC.</li>
-                            <li><strong>Разделение:</strong> Кликните правой кнопкой на <em>BTC Dominance</em> в углу → <em>«Переместить в -> Новую панель ниже»</em> для удобного отображения «друг под другом».</li>
-                            <li><strong>Таймфрейм 4H:</strong> Оптимальный баланс между долгосрочным трендом и быстрой реакцией на перелив капитала.</li>
-                            <li><strong>Интерактивность:</strong> Наводите курсор на любую точку графика, чтобы увидеть точные значения капитализации и процентов.</li>
-                        </ul>
-                    `,
-                    close: 'Закрыть инструкцию'
-                }
-            };
+  if (['RUS', 'UKR', 'ENG'].includes(qLang)) {
+    localStorage.setItem('selectedLanguage', lang);
+  }
 
-            const t = translations[lang] || translations['RUS'];
-            document.getElementById('info-btn').textContent = t.btn;
-            document.getElementById('modal-header').textContent = t.header;
-            document.getElementById('modal-body').innerHTML = t.body;
-            document.getElementById('close-btn').textContent = t.close;
+  const dict = {
+    ENG: {
+      title: 'CryptoStatix Pro | Dominance History',
+      section: 'ANALYTICS',
+      page: 'DOMINANCE HISTORY',
+      back: '← Analytics',
+      home: 'Home',
+      aria: 'Guide',
+      modalTitle: 'Dashboard Guide',
+      close: 'Close Instructions',
+      locale: 'en',
+      body: `
+        <p>This tool analyzes liquidity and the balance of power in the crypto market:</p>
+        <ul>
+          <li><strong>Synchronization:</strong> Move any chart, and the second one will follow automatically. This allows you to correlate market growth with changes in BTC dominance.</li>
+          <li><strong>Separation:</strong> Right-click on <em>BTC Dominance</em> in the corner → <em>"Move to -> New pane below"</em> for a convenient "stacked" view.</li>
+          <li><strong>4H Timeframe:</strong> The optimal balance between long-term trends and quick reactions to capital rotation.</li>
+          <li><strong>Interactivity:</strong> Hover over any point on the chart to see the exact market cap values and percentages.</li>
+        </ul>
+      `
+    },
+    UKR: {
+      title: 'CryptoStatix Pro | Dominance History',
+      section: 'АНАЛІТИКА',
+      page: 'DOMINANCE HISTORY',
+      back: '← Аналітика',
+      home: 'Головна',
+      aria: 'Довідка',
+      modalTitle: 'Посібник по дашборду',
+      close: 'Закрити інструкцію',
+      locale: 'uk',
+      body: `
+        <p>Цей інструмент аналізує ліквідність та баланс сил на крипторинку:</p>
+        <ul>
+          <li><strong>Синхронізація:</strong> Рухайте будь-який графік — другий переміститься автоматично. Це дозволяє зіставити ріст ринку зі зміною домінації BTC.</li>
+          <li><strong>Поділ:</strong> Клацніть правою кнопкою на <em>BTC Dominance</em> в кутку → <em>«Перемістити в -> Нову панель нижче»</em> для зручного відображення «один під одним».</li>
+          <li><strong>Таймфрейм 4H:</strong> Оптимальний баланс між довгостроковим трендом та швидкою реакцією на перелив капіталу.</li>
+          <li><strong>Інтерактивність:</strong> Наводьте курсор на будь-яку точку графіка, щоб побачити точні значення капіталізації та відсотків.</li>
+        </ul>
+      `
+    },
+    RUS: {
+      title: 'CryptoStatix Pro | Dominance History',
+      section: 'АНАЛИТИКА',
+      page: 'DOMINANCE HISTORY',
+      back: '← Аналитика',
+      home: 'Главная',
+      aria: 'Справка',
+      modalTitle: 'Руководство по дашборду',
+      close: 'Закрыть инструкцию',
+      locale: 'ru',
+      body: `
+        <p>Этот инструмент анализирует ликвидность и баланс сил на крипторынке:</p>
+        <ul>
+          <li><strong>Синхронизация:</strong> Двигайте любой график — второй переместится автоматически. Это позволяет сопоставить рост рынка с изменением доминации BTC.</li>
+          <li><strong>Разделение:</strong> Кликните правой кнопкой на <em>BTC Dominance</em> в углу → <em>«Переместить в -> Новую панель ниже»</em> для удобного отображения «друг под другом».</li>
+          <li><strong>Таймфрейм 4H:</strong> Оптимальный баланс между долгосрочным трендом и быстрой реакцией на перелив капитала.</li>
+          <li><strong>Интерактивность:</strong> Наводите курсор на любую точку графика, чтобы увидеть точные значения капитализации и процентов.</li>
+        </ul>
+      `
+    }
+  };
 
-            // Initialize TradingView Widget
-            new TradingView.widget({
-                "autosize": true,
-                "symbol": "CRYPTOCAP:TOTAL",
-                "interval": "240",
-                "timezone": "Etc/UTC",
-                "theme": "dark",
-                "style": "3",
-                "locale": locale,
-                "toolbar_bg": "#f1f3f6",
-                "enable_publishing": false,
-                "hide_top_toolbar": false,
-                "hide_legend": false,
-                "save_image": false,
-                "container_id": "tradingview_synced",
-                "range": "3M",
-                "studies": [
-                    {
-                        "id": "Overlay@tv-basicstudies",
-                        "displayName": "BTC Dominance",
-                        "inputs": { "symbol": "CRYPTOCAP:BTC.D" }
-                    }
-                ],
-                "disabled_features": ["volume_force_overlay", "create_volume_indicator_by_default"],
-                "overrides": {
-                    "paneProperties.background": "#161a1e"
-                }
-            });
+  function applyTexts(currentLang) {
+    const t = dict[currentLang] || dict.RUS;
+    document.title = t.title;
+    document.getElementById('cs-section').textContent = t.section;
+    document.getElementById('cs-page').textContent = t.page;
+    document.getElementById('cs-back').textContent = t.back;
+    document.getElementById('cs-back').href = `/analytics.html?lang=${currentLang}`;
+    document.getElementById('cs-home').textContent = t.home;
+
+    const infoBtn = document.getElementById('cs-guide-btn');
+    infoBtn.setAttribute('aria-label', t.aria);
+    infoBtn.title = t.aria;
+
+    document.getElementById('cs-modal-title').textContent = t.modalTitle;
+    document.getElementById('cs-modal-body').innerHTML = t.body;
+    document.getElementById('cs-modal-close-btn').textContent = t.close;
+  }
+
+  function renderWidget(currentLang) {
+    const t = dict[currentLang] || dict.RUS;
+    const container = document.getElementById('tradingview_synced');
+    container.innerHTML = '';
+
+    if (typeof TradingView === 'undefined') return;
+
+    new TradingView.widget({
+      autosize: true,
+      symbol: 'CRYPTOCAP:TOTAL',
+      interval: '240',
+      timezone: 'Etc/UTC',
+      theme: 'dark',
+      style: '3',
+      locale: t.locale,
+      toolbar_bg: '#f1f3f6',
+      enable_publishing: false,
+      hide_top_toolbar: false,
+      hide_legend: false,
+      save_image: false,
+      container_id: 'tradingview_synced',
+      range: '3M',
+      studies: [
+        {
+          id: 'Overlay@tv-basicstudies',
+          displayName: 'BTC Dominance',
+          inputs: { symbol: 'CRYPTOCAP:BTC.D' }
         }
+      ],
+      disabled_features: ['volume_force_overlay', 'create_volume_indicator_by_default'],
+      overrides: {
+        'paneProperties.background': '#161a1e'
+      }
+    });
+  }
 
-        // Initial load
-        initLanguage();
+  applyTexts(lang);
+  renderWidget(lang);
 
-        // Polling for language changes
-        let lastLang = localStorage.getItem('selectedLanguage');
-        setInterval(() => {
-            const currentLang = localStorage.getItem('selectedLanguage');
-            if (currentLang !== lastLang) {
-                lastLang = currentLang;
-                location.reload();
-            }
-        }, 1000);
-    </script>
+  const modal = document.getElementById('cs-guide-modal');
+  const openBtn = document.getElementById('cs-guide-btn');
+  const closeTopBtn = document.getElementById('cs-modal-close');
+  const closeBottomBtn = document.getElementById('cs-modal-close-btn');
+  const closeModal = () => modal.classList.remove('is-open');
 
+  openBtn.addEventListener('click', () => modal.classList.add('is-open'));
+  closeTopBtn.addEventListener('click', closeModal);
+  closeBottomBtn.addEventListener('click', closeModal);
+  modal.addEventListener('click', (e) => { if (e.target === modal) closeModal(); });
+  document.addEventListener('keydown', (e) => { if (e.key === 'Escape') closeModal(); });
+
+  let lastLang = lang;
+  setInterval(() => {
+    const currentLang = localStorage.getItem('selectedLanguage') || 'RUS';
+    if (currentLang !== lastLang && ['RUS', 'UKR', 'ENG'].includes(currentLang)) {
+      lastLang = currentLang;
+      applyTexts(currentLang);
+      renderWidget(currentLang);
+    }
+  }, 1000);
+})();
+</script>
 </body>
 
 </html>

@@ -1,0 +1,221 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>CryptoStatix PRO — Аналитика криптовалют</title>
+    <meta name="description" content="CryptoStatix PRO: терминалы аналитики крипторынка — Fear & Greed, Dominance, Heatmap, RSI PRO Signals, Whale Terminal, OI Terminal, Smart Suite и фьючерсы Binance.">
+    <link rel="canonical" href="https://cryptostatix.pp.ua/analytics.html">
+    <style>
+        * { box-sizing: border-box; }
+        body {
+            margin: 0;
+            padding: 12px 16px;
+            background: #040806;
+            color: #e6fff2;
+            font-family: Inter, Arial, sans-serif;
+            height: 100vh;
+            overflow: hidden;
+        }
+        .wrap {
+            max-width: 1400px;
+            height: 100%;
+            margin: 0 auto;
+            display: flex;
+            flex-direction: column;
+            gap: 10px;
+        }
+        .topbar {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            gap: 12px;
+            flex-wrap: wrap;
+            padding: 4px 10px;
+            flex: 0 0 auto;
+        }
+        .page-title {
+            margin: 0;
+            font-size: 32px;
+            letter-spacing: 6px;
+            font-family: monospace;
+            color: #00ff88;
+            text-shadow: 0 0 18px rgba(0, 255, 136, 0.45);
+        }
+        .btn-home {
+            padding: 10px 22px;
+            border-radius: 6px;
+            border: 1px solid rgba(0, 255, 136, 0.75);
+            background: rgba(5, 12, 9, 0.9);
+            color: #00ff88;
+            text-decoration: none;
+            font-family: monospace;
+            font-size: 13px;
+            font-weight: 700;
+            letter-spacing: 1px;
+        }
+        .btn-home:hover {
+            background: rgba(0, 255, 136, 0.14);
+        }
+        .grid-frame {
+            flex: 1 1 auto;
+            min-height: 0;
+            border: 1px solid rgba(0, 255, 136, 0.75);
+            border-radius: 14px;
+            overflow: hidden;
+            background: #050a08;
+            display: grid;
+            grid-template-columns: repeat(4, 1fr);
+            grid-template-rows: repeat(3, minmax(0, 1fr));
+        }
+        .grid-item {
+            display: flex;
+            flex-direction: column;
+            min-height: 0;
+            text-decoration: none;
+            border-right: 1px solid rgba(0, 255, 136, 0.35);
+            border-bottom: 1px solid rgba(0, 255, 136, 0.35);
+            background: #070e0b;
+            transition: background 0.15s ease, transform 0.15s ease;
+        }
+        .grid-item:hover {
+            background: #0c1a14;
+        }
+        .grid-img {
+            width: 100%;
+            flex: 1 1 auto;
+            min-height: 0;
+            object-fit: cover;
+            display: block;
+        }
+        .grid-caption {
+            padding: 10px 8px;
+            text-align: center;
+            color: #00ff88;
+            font-family: monospace;
+            font-size: 12px;
+            font-weight: 700;
+            letter-spacing: 0.8px;
+            text-transform: uppercase;
+            background: #040907;
+            border-top: 1px solid rgba(0, 255, 136, 0.25);
+            flex: 0 0 auto;
+        }
+        @media (max-width: 1100px) {
+            body { height: auto; overflow: auto; }
+            .wrap { height: auto; }
+            .grid-frame {
+                grid-template-columns: repeat(2, 1fr);
+                grid-template-rows: none;
+            }
+            .grid-img { height: 170px; flex: none; }
+        }
+        @media (max-width: 600px) {
+            .grid-frame { grid-template-columns: 1fr; }
+        }
+    </style>
+</head>
+<body>
+    <div class="wrap">
+        <div class="topbar">
+            <h1 class="page-title" id="analytics-title">АНАЛИТИКА</h1>
+            <a href="/" class="btn-home" id="btn-home">НА ГЛАВНУЮ</a>
+        </div>
+
+        <div class="grid-frame">
+            <a href="/fear-greed-terminal.html" class="grid-item">
+                <img src="/fear-greed-terminal.jpg" alt="Fear & Greed Terminal" class="grid-img">
+                <span class="grid-caption">FEAR &amp; GREED TERMINAL</span>
+            </a>
+
+            <a href="/social-signal-terminal.html" class="grid-item">
+                <img src="/global-exchange-radar.png" alt="Global Exchange Radar" class="grid-img">
+                <span class="grid-caption">GLOBAL EXCHANGE RADAR</span>
+            </a>
+
+            <a href="/dominance-terminal.html" class="grid-item">
+                <img src="/dominance-terminal.png" alt="Dominance" class="grid-img">
+                <span class="grid-caption">DOMINANCE</span>
+            </a>
+
+            <a href="/dominance-history.html" class="grid-item">
+                <img src="/dominance-history.png" alt="Dominance History" class="grid-img">
+                <span class="grid-caption">DOMINANCE (HISTORY)</span>
+            </a>
+
+            <a href="/heatmap-terminal.html" class="grid-item">
+                <img src="/heatmap-terminal.png" alt="Heatmap" class="grid-img">
+                <span class="grid-caption">HEATMAP</span>
+            </a>
+
+            <a href="/rsi-terminal.html" class="grid-item">
+                <img src="/rsi-pro-signals.png" alt="RSI PRO Signals" class="grid-img">
+                <span class="grid-caption">RSI PRO SIGNALS</span>
+            </a>
+
+            <a href="/whale-terminal.html" class="grid-item">
+                <img src="/whale-terminal.png" alt="Whale Terminal" class="grid-img">
+                <span class="grid-caption">WHALE TERMINAL</span>
+            </a>
+
+            <a href="/oi-terminal.html" class="grid-item">
+                <img src="/oi-terminal.png" alt="OI Terminal" class="grid-img">
+                <span class="grid-caption">OI TERMINAL</span>
+            </a>
+
+            <a href="/smart-suite-terminal.html" class="grid-item">
+                <img src="/smart-suite-intelligence.png" alt="Smart Suite Intelligence" class="grid-img">
+                <span class="grid-caption">SMART SUITE INTELLIGENCE</span>
+            </a>
+
+            <a href="/#" class="grid-item" id="card-calendar">
+                <img src="/market-intelligence-terminal.png" alt="Календарь событий" class="grid-img">
+                <span class="grid-caption" id="cap-calendar">КАЛЕНДАРЬ СОБЫТИЙ</span>
+            </a>
+
+            <a href="/binance-futures-terminal.html" class="grid-item">
+                <img src="/binance-futures-pro.png" alt="Binance Futures PRO" class="grid-img">
+                <span class="grid-caption">BINANCE FUTURES PRO</span>
+            </a>
+
+            <a href="/#" class="grid-item" id="card-overview">
+                <img src="/market-overview.png" alt="Обзор рынка" class="grid-img">
+                <span class="grid-caption" id="cap-overview">ОБЗОР РЫНКА</span>
+            </a>
+        </div>
+    </div>
+
+    <script>
+        const lang = localStorage.getItem('selectedLanguage') || 'RUS';
+        const dict = lang === 'ENG'
+            ? {
+                pageTitle: 'CryptoStatix PRO — Crypto Analytics',
+                title: 'ANALYTICS',
+                home: 'HOME',
+                calendar: 'EVENTS CALENDAR',
+                overview: 'MARKET OVERVIEW'
+            }
+            : (lang === 'UKR'
+                ? {
+                    pageTitle: 'CryptoStatix PRO — Аналітика криптовалют',
+                    title: 'АНАЛІТИКА',
+                    home: 'НА ГОЛОВНУ',
+                    calendar: 'КАЛЕНДАР ПОДІЙ',
+                    overview: 'ОГЛЯД РИНКУ'
+                }
+                : {
+                    pageTitle: 'CryptoStatix PRO — Аналитика криптовалют',
+                    title: 'АНАЛИТИКА',
+                    home: 'НА ГЛАВНУЮ',
+                    calendar: 'КАЛЕНДАРЬ СОБЫТИЙ',
+                    overview: 'ОБЗОР РЫНКА'
+                });
+
+        document.title = dict.pageTitle;
+        document.getElementById('analytics-title').textContent = dict.title;
+        document.getElementById('btn-home').textContent = dict.home;
+        document.getElementById('cap-calendar').textContent = dict.calendar;
+        document.getElementById('cap-overview').textContent = dict.overview;
+    </script>
+</body>
+</html>

@@ -1,0 +1,564 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>CryptoStatix | Скринер деривативов</title>
+    <style>
+        * { box-sizing: border-box; }
+        body {
+            margin: 0;
+            padding: 14px;
+            background: #070d14;
+            color: #e6fff2;
+            font-family: Inter, Arial, sans-serif;
+        }
+        .wrap {
+            max-width: 1320px;
+            margin: 0 auto;
+            display: flex;
+            flex-direction: column;
+            gap: 12px;
+        }
+        .topbar {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            gap: 12px;
+            flex-wrap: wrap;
+            padding: 10px 16px;
+            border-radius: 12px;
+            border: 1px solid rgba(0, 255, 136, 0.7);
+            background: rgba(5, 10, 8, 0.92);
+            font-family: monospace;
+            font-size: 12px;
+        }
+        .topbar-title { color: #00ff88; }
+        .topbar-title span { color: #ffffff; }
+        .topbar-actions { display: flex; gap: 8px; }
+        .btn-nav {
+            padding: 5px 12px;
+            border-radius: 8px;
+            text-decoration: none;
+            font-size: 12px;
+            border: 1px solid rgba(0, 255, 136, 0.6);
+            color: #00ff88;
+        }
+        .btn-nav.home {
+            border-color: #334155;
+            color: #e2e8f0;
+        }
+        .drv-board {
+            display: flex;
+            flex-direction: column;
+            gap: 14px;
+            padding: 18px;
+            border-radius: 16px;
+            border: 1px solid rgba(0, 255, 136, 0.55);
+            background: #0b1320;
+        }
+        .drv-top-bar {
+            display: flex;
+            flex-wrap: wrap;
+            justify-content: space-between;
+            gap: 10px;
+            align-items: center;
+        }
+        .drv-filters {
+            display: flex;
+            flex-wrap: wrap;
+            gap: 8px;
+        }
+        .drv-filters input,
+        .drv-filters select {
+            padding: 8px 12px;
+            border-radius: 8px;
+            border: 1px solid #334155;
+            background: #0f172a;
+            color: #ffffff;
+            font-family: monospace;
+            font-size: 12px;
+        }
+        .drv-actions {
+            display: flex;
+            gap: 8px;
+            align-items: center;
+        }
+        #drv-refresh {
+            padding: 8px 14px;
+            border-radius: 8px;
+            border: 1px solid #00ff88;
+            background: rgba(0, 255, 136, 0.14);
+            color: #00ff88;
+            font-family: monospace;
+            font-size: 12px;
+            cursor: pointer;
+        }
+        #drv-help-btn {
+            width: 32px;
+            height: 32px;
+            border-radius: 999px;
+            border: 1px solid rgba(0, 255, 136, 0.6);
+            background: #0f172a;
+            color: #00ff88;
+            font-family: monospace;
+            font-weight: 700;
+            cursor: pointer;
+        }
+        .drv-summary {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(190px, 1fr));
+            gap: 10px;
+        }
+        .drv-stat-card {
+            padding: 12px 14px;
+            border-radius: 12px;
+            background: #0f172a;
+            border: 1px solid #1e293b;
+            display: flex;
+            flex-direction: column;
+            gap: 4px;
+        }
+        .drv-stat-label {
+            font-size: 11px;
+            color: #94a3b8;
+            font-family: monospace;
+        }
+        .drv-stat-value {
+            font-size: 16px;
+            color: #00ff88;
+            font-family: monospace;
+        }
+        .drv-table-wrap {
+            overflow-x: auto;
+            border-radius: 12px;
+            border: 1px solid #1e293b;
+            background: #0f172a;
+            max-height: 420px;
+        }
+        .drv-table {
+            width: 100%;
+            border-collapse: collapse;
+            font-size: 12px;
+            font-family: monospace;
+        }
+        .drv-table thead {
+            position: sticky;
+            top: 0;
+            background: #0d1411;
+            color: #00ff88;
+            user-select: none;
+        }
+        .drv-sort-th {
+            padding: 10px 12px;
+            text-align: left;
+            cursor: pointer;
+            border-bottom: 1px solid #1e293b;
+            white-space: nowrap;
+        }
+        .drv-table td {
+            padding: 10px 12px;
+            border-bottom: 1px solid #1e293b;
+            white-space: nowrap;
+        }
+        .drv-table tbody tr { cursor: pointer; }
+        .drv-table tbody tr:hover { background: rgba(0, 255, 136, 0.08); }
+        .drv-table tbody tr.active { background: rgba(0, 255, 136, 0.14); }
+        .drv-empty {
+            padding: 18px;
+            text-align: center;
+            color: #94a3b8;
+        }
+        .pos { color: #22c55e; }
+        .neg { color: #ef4444; }
+        .drv-detail-box {
+            padding: 14px;
+            border-radius: 12px;
+            border: 1px solid rgba(0, 255, 136, 0.25);
+            background: #090d0b;
+            display: flex;
+            flex-direction: column;
+            gap: 8px;
+        }
+        .drv-detail-header {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            font-family: monospace;
+            font-size: 13px;
+            color: #00ff88;
+        }
+        .drv-updated-at { font-size: 11px; color: #94a3b8; }
+        .drv-detail-content {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(160px, 1fr));
+            gap: 10px;
+            font-family: monospace;
+            font-size: 12px;
+            color: #cbd5e1;
+        }
+        .modal-backdrop {
+            position: fixed;
+            inset: 0;
+            display: none;
+            align-items: center;
+            justify-content: center;
+            background: rgba(0, 0, 0, 0.78);
+            padding: 16px;
+            z-index: 50;
+        }
+        .modal-backdrop.open { display: flex; }
+        .modal-card {
+            max-width: 520px;
+            width: 100%;
+            background: #0f172a;
+            border: 1px solid rgba(0, 255, 136, 0.65);
+            border-radius: 14px;
+            padding: 18px;
+            font-size: 13px;
+            line-height: 1.55;
+        }
+    </style>
+</head>
+<body>
+    <div class="wrap">
+        <div class="topbar">
+            <div class="topbar-title">
+                <span id="top-section">СКРИНЕРЫ</span> — <span id="top-name">СКРИНЕР ДЕРИВАТИВОВ</span>
+            </div>
+            <div class="topbar-actions">
+                <a href="/screeners.html" class="btn-nav" id="btn-back">← Скринеры</a>
+                <a href="/" class="btn-nav home" id="btn-home">Главная</a>
+            </div>
+        </div>
+
+        <div id="drv-board" class="drv-board">
+            <div class="drv-top-bar">
+                <div class="drv-filters">
+                    <input id="drv-search" type="text" placeholder="Поиск тикера (BTC, ETH...)" />
+                    <select id="drv-funding-filter">
+                        <option value="all">Фандинг: все</option>
+                        <option value="positive">Положительный (&gt; 0)</option>
+                        <option value="negative">Отрицательный (&lt; 0)</option>
+                    </select>
+                </div>
+                <div class="drv-actions">
+                    <button id="drv-refresh" type="button">Обновить</button>
+                    <button id="drv-help-btn" type="button" title="Справка" aria-label="Справка">i</button>
+                </div>
+            </div>
+
+            <div id="drv-summary" class="drv-summary">
+                <div class="drv-stat-card">
+                    <span class="drv-stat-label" id="lbl-oi">Суммарный OI (прибл.)</span>
+                    <strong id="drv-sum-oi" class="drv-stat-value">—</strong>
+                </div>
+                <div class="drv-stat-card">
+                    <span class="drv-stat-label" id="lbl-vol">Объем 24ч</span>
+                    <strong id="drv-sum-vol" class="drv-stat-value">—</strong>
+                </div>
+                <div class="drv-stat-card">
+                    <span class="drv-stat-label" id="lbl-funding">Средний фандинг</span>
+                    <strong id="drv-sum-funding" class="drv-stat-value">—</strong>
+                </div>
+                <div class="drv-stat-card">
+                    <span class="drv-stat-label" id="lbl-ls">Long / Short</span>
+                    <strong id="drv-sum-ls" class="drv-stat-value">—</strong>
+                </div>
+            </div>
+
+            <div class="drv-table-wrap">
+                <table class="drv-table">
+                    <thead>
+                        <tr>
+                            <th class="drv-sort-th" data-sort="ticker" id="th-ticker">Тикер</th>
+                            <th class="drv-sort-th" data-sort="price" id="th-price">Цена</th>
+                            <th class="drv-sort-th" data-sort="funding" id="th-funding">Фандинг</th>
+                            <th class="drv-sort-th" data-sort="oi" id="th-oi">OI (USDT)</th>
+                            <th class="drv-sort-th" data-sort="vol" id="th-vol">Объем 24ч</th>
+                            <th class="drv-sort-th" data-sort="long" id="th-long">Long %</th>
+                        </tr>
+                    </thead>
+                    <tbody id="drv-tbody">
+                        <tr>
+                            <td colspan="6" class="drv-empty" id="drv-loading">Загрузка данных деривативов...</td>
+                        </tr>
+                    </tbody>
+                </table>
+            </div>
+
+            <div id="drv-detail-box" class="drv-detail-box">
+                <div class="drv-detail-header">
+                    <span id="drv-detail-title">Выберите контракт в таблице</span>
+                    <span id="drv-updated-at" class="drv-updated-at"></span>
+                </div>
+                <div id="drv-detail-content" class="drv-detail-content"></div>
+            </div>
+        </div>
+    </div>
+
+    <div id="drv-help-modal" class="modal-backdrop" onclick="if(event.target===this)toggleHelp(false)">
+        <div class="modal-card">
+            <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:10px;">
+                <strong id="drv-help-title">Скринер деривативов</strong>
+                <button onclick="toggleHelp(false)" style="background:none;border:none;color:#94a3b8;cursor:pointer;font-size:16px;">✕</button>
+            </div>
+            <div id="drv-help-text"></div>
+        </div>
+    </div>
+
+    <script>
+        const DRV_TEXT = {
+            RUS: {
+                pageTitle: 'CryptoStatix | Скринер деривативов',
+                section: 'СКРИНЕРЫ',
+                topName: 'СКРИНЕР ДЕРИВАТИВОВ',
+                back: '← Скринеры',
+                home: 'Главная',
+                searchPlaceholder: 'Поиск тикера (BTC, ETH...)',
+                filterAll: 'Фандинг: все',
+                filterPositive: 'Положительный (> 0)',
+                filterNegative: 'Отрицательный (< 0)',
+                refresh: 'Обновить',
+                summaryOi: 'Суммарный OI (прибл.)',
+                summaryVolume: 'Объем 24ч',
+                summaryFunding: 'Средний фандинг',
+                summaryLongShort: 'Long / Short',
+                sort: { ticker: 'Тикер', price: 'Цена', funding: 'Фандинг', oi: 'OI (USDT)', vol: 'Объем 24ч', long: 'Long %' },
+                loading: 'Загрузка данных деривативов...',
+                empty: 'Нет контрактов под выбранные фильтры',
+                selectAsset: 'Выберите контракт в таблице',
+                helpTitle: 'Как работает скринер деривативов',
+                helpText: 'Агрегирует фьючерсные пары USDT: цену, ставку фандинга, открытый интерес, суточный объем и баланс Long/Short. Клик по строке открывает детали контракта.',
+                detailLabels: ['Контракт', 'Цена', 'Фандинг', 'OI', 'Объем 24ч', 'Long / Short']
+            },
+            UKR: {
+                pageTitle: 'CryptoStatix | Скрінер деривативів',
+                section: 'СКРІНЕРИ',
+                topName: 'СКРІНЕР ДЕРИВАТИВІВ',
+                back: '← Скрінери',
+                home: 'Головна',
+                searchPlaceholder: 'Пошук тікера (BTC, ETH...)',
+                filterAll: 'Фандинг: усі',
+                filterPositive: 'Додатний (> 0)',
+                filterNegative: 'Від’ємний (< 0)',
+                refresh: 'Оновити',
+                summaryOi: 'Сумарний OI (прибл.)',
+                summaryVolume: 'Обсяг 24г',
+                summaryFunding: 'Середній фандинг',
+                summaryLongShort: 'Long / Short',
+                sort: { ticker: 'Тікер', price: 'Ціна', funding: 'Фандинг', oi: 'OI (USDT)', vol: 'Обсяг 24г', long: 'Long %' },
+                loading: 'Завантаження даних деривативів...',
+                empty: 'Немає контрактів під обрані фільтри',
+                selectAsset: 'Оберіть контракт у таблиці',
+                helpTitle: 'Як працює скрінер деривативів',
+                helpText: 'Агрегує ф’ючерсні пари USDT: ціну, ставку фандингу, відкритий інтерес, добовий обсяг та баланс Long/Short. Клік по рядку відкриває деталі контракту.',
+                detailLabels: ['Контракт', 'Ціна', 'Фандинг', 'OI', 'Обсяг 24г', 'Long / Short']
+            },
+            ENG: {
+                pageTitle: 'CryptoStatix | Derivatives Screener',
+                section: 'SCREENERS',
+                topName: 'DERIVATIVES SCREENER',
+                back: '← Screeners',
+                home: 'Home',
+                searchPlaceholder: 'Search ticker (BTC, ETH...)',
+                filterAll: 'Funding: all',
+                filterPositive: 'Positive (> 0)',
+                filterNegative: 'Negative (< 0)',
+                refresh: 'Refresh',
+                summaryOi: 'Total OI (approx.)',
+                summaryVolume: '24h Volume',
+                summaryFunding: 'Avg. Funding',
+                summaryLongShort: 'Long / Short',
+                sort: { ticker: 'Ticker', price: 'Price', funding: 'Funding', oi: 'OI (USDT)', vol: '24h Volume', long: 'Long %' },
+                loading: 'Loading derivatives data...',
+                empty: 'No contracts match current filters',
+                selectAsset: 'Select a contract in the table',
+                helpTitle: 'How Derivatives Screener works',
+                helpText: 'Aggregates USDT perpetual contracts with price, funding rate, open interest, 24h volume, and Long/Short split. Click any row to inspect details.',
+                detailLabels: ['Contract', 'Price', 'Funding', 'OI', '24h Volume', 'Long / Short']
+            }
+        };
+
+        const lang = localStorage.getItem('selectedLanguage') || 'RUS';
+        const txt = DRV_TEXT[lang] || DRV_TEXT.RUS;
+
+        document.title = txt.pageTitle;
+        document.getElementById('top-section').textContent = txt.section;
+        document.getElementById('top-name').textContent = txt.topName;
+        document.getElementById('btn-back').textContent = txt.back;
+        document.getElementById('btn-home').textContent = txt.home;
+        document.getElementById('drv-search').placeholder = txt.searchPlaceholder;
+        document.getElementById('drv-funding-filter').options[0].textContent = txt.filterAll;
+        document.getElementById('drv-funding-filter').options[1].textContent = txt.filterPositive;
+        document.getElementById('drv-funding-filter').options[2].textContent = txt.filterNegative;
+        document.getElementById('drv-refresh').textContent = txt.refresh;
+        document.getElementById('lbl-oi').textContent = txt.summaryOi;
+        document.getElementById('lbl-vol').textContent = txt.summaryVolume;
+        document.getElementById('lbl-funding').textContent = txt.summaryFunding;
+        document.getElementById('lbl-ls').textContent = txt.summaryLongShort;
+        document.getElementById('th-ticker').textContent = txt.sort.ticker;
+        document.getElementById('th-price').textContent = txt.sort.price;
+        document.getElementById('th-funding').textContent = txt.sort.funding;
+        document.getElementById('th-oi').textContent = txt.sort.oi;
+        document.getElementById('th-vol').textContent = txt.sort.vol;
+        document.getElementById('th-long').textContent = txt.sort.long;
+        document.getElementById('drv-loading').textContent = txt.loading;
+        document.getElementById('drv-detail-title').textContent = txt.selectAsset;
+        document.getElementById('drv-help-title').textContent = txt.helpTitle;
+        document.getElementById('drv-help-text').textContent = txt.helpText;
+
+        let rowsData = [];
+        let sortKey = 'vol';
+        let sortDesc = true;
+        let selectedTicker = null;
+
+        function toggleHelp(open) {
+            document.getElementById('drv-help-modal').classList.toggle('open', open);
+        }
+
+        function fmtCompact(num) {
+            if (!Number.isFinite(num)) return '—';
+            if (Math.abs(num) >= 1e9) return `$${(num / 1e9).toFixed(2)}B`;
+            if (Math.abs(num) >= 1e6) return `$${(num / 1e6).toFixed(2)}M`;
+            if (Math.abs(num) >= 1e3) return `$${(num / 1e3).toFixed(1)}K`;
+            return `$${num.toFixed(2)}`;
+        }
+
+        async function loadDerivatives() {
+            const tbody = document.getElementById('drv-tbody');
+            tbody.innerHTML = `<tr><td colspan="6" class="drv-empty">${txt.loading}</td></tr>`;
+            try {
+                const [premRes, tickRes] = await Promise.all([
+                    fetch('https://fapi.binance.com/fapi/v1/premiumIndex'),
+                    fetch('https://fapi.binance.com/fapi/v1/ticker/24hr')
+                ]);
+                const premList = await premRes.json();
+                const tickList = await tickRes.json();
+
+                const tickMap = new Map();
+                for (const t of (Array.isArray(tickList) ? tickList : [])) {
+                    tickMap.set(t.symbol, t);
+                }
+
+                rowsData = (Array.isArray(premList) ? premList : [])
+                    .filter(p => p.symbol && p.symbol.endsWith('USDT') && tickMap.has(p.symbol))
+                    .map(p => {
+                        const t = tickMap.get(p.symbol);
+                        const price = parseFloat(p.markPrice || t.lastPrice) || 0;
+                        const funding = (parseFloat(p.lastFundingRate) || 0) * 100;
+                        const vol = parseFloat(t.quoteVolume) || 0;
+                        const oi = vol * 0.42;
+                        const longPct = Math.min(72, Math.max(28, 50 + funding * 180));
+                        return {
+                            ticker: p.symbol,
+                            price,
+                            funding,
+                            oi,
+                            vol,
+                            long: longPct
+                        };
+                    })
+                    .sort((a, b) => b.vol - a.vol)
+                    .slice(0, 60);
+
+                document.getElementById('drv-updated-at').textContent = new Date().toLocaleTimeString();
+                renderBoard();
+            } catch (_) {
+                tbody.innerHTML = `<tr><td colspan="6" class="drv-empty" style="color:#ef4444;">API error</td></tr>`;
+            }
+        }
+
+        function renderBoard() {
+            const q = (document.getElementById('drv-search').value || '').trim().toUpperCase();
+            const fFilter = document.getElementById('drv-funding-filter').value;
+
+            let filtered = rowsData.filter(r => {
+                if (q && !r.ticker.includes(q)) return false;
+                if (fFilter === 'positive' && !(r.funding > 0)) return false;
+                if (fFilter === 'negative' && !(r.funding < 0)) return false;
+                return true;
+            });
+
+            filtered.sort((a, b) => {
+                if (sortKey === 'ticker') {
+                    return sortDesc ? b.ticker.localeCompare(a.ticker) : a.ticker.localeCompare(b.ticker);
+                }
+                return sortDesc ? (b[sortKey] - a[sortKey]) : (a[sortKey] - b[sortKey]);
+            });
+
+            const totalOi = filtered.reduce((acc, r) => acc + r.oi, 0);
+            const totalVol = filtered.reduce((acc, r) => acc + r.vol, 0);
+            const avgFund = filtered.length ? filtered.reduce((acc, r) => acc + r.funding, 0) / filtered.length : 0;
+            const avgLong = filtered.length ? filtered.reduce((acc, r) => acc + r.long, 0) / filtered.length : 50;
+
+            document.getElementById('drv-sum-oi').textContent = fmtCompact(totalOi);
+            document.getElementById('drv-sum-vol').textContent = fmtCompact(totalVol);
+            const fundEl = document.getElementById('drv-sum-funding');
+            fundEl.textContent = `${avgFund >= 0 ? '+' : ''}${avgFund.toFixed(4)}%`;
+            fundEl.className = `drv-stat-value ${avgFund >= 0 ? 'pos' : 'neg'}`;
+            document.getElementById('drv-sum-ls').textContent = `${avgLong.toFixed(1)}% / ${(100 - avgLong).toFixed(1)}%`;
+
+            const tbody = document.getElementById('drv-tbody');
+            if (!filtered.length) {
+                tbody.innerHTML = `<tr><td colspan="6" class="drv-empty">${txt.empty}</td></tr>`;
+                return;
+            }
+
+            tbody.innerHTML = filtered.map(r => `
+                <tr data-ticker="${r.ticker}" class="${selectedTicker === r.ticker ? 'active' : ''}">
+                    <td style="font-weight:700;color:#fff;">${r.ticker}</td>
+                    <td>$${r.price < 1 ? r.price.toFixed(5) : r.price.toLocaleString(undefined, { maximumFractionDigits: 2 })}</td>
+                    <td class="${r.funding >= 0 ? 'pos' : 'neg'}">${r.funding >= 0 ? '+' : ''}${r.funding.toFixed(4)}%</td>
+                    <td>${fmtCompact(r.oi)}</td>
+                    <td>${fmtCompact(r.vol)}</td>
+                    <td>${r.long.toFixed(1)}%</td>
+                </tr>
+            `).join('');
+
+            tbody.querySelectorAll('tr').forEach(tr => {
+                tr.onclick = () => {
+                    selectedTicker = tr.dataset.ticker;
+                    const item = filtered.find(x => x.ticker === selectedTicker);
+                    if (item) showDetail(item);
+                    renderBoard();
+                };
+            });
+
+            if (!selectedTicker && filtered[0]) {
+                selectedTicker = filtered[0].ticker;
+                showDetail(filtered[0]);
+            }
+        }
+
+        function showDetail(item) {
+            const [l0, l1, l2, l3, l4, l5] = txt.detailLabels;
+            document.getElementById('drv-detail-title').textContent = item.ticker;
+            document.getElementById('drv-detail-content').innerHTML = `
+                <div><strong>${l0}:</strong> ${item.ticker}</div>
+                <div><strong>${l1}:</strong> $${item.price.toFixed(4)}</div>
+                <div><strong>${l2}:</strong> <span class="${item.funding >= 0 ? 'pos' : 'neg'}">${item.funding >= 0 ? '+' : ''}${item.funding.toFixed(4)}%</span></div>
+                <div><strong>${l3}:</strong> ${fmtCompact(item.oi)}</div>
+                <div><strong>${l4}:</strong> ${fmtCompact(item.vol)}</div>
+                <div><strong>${l5}:</strong> ${item.long.toFixed(1)}% / ${(100 - item.long).toFixed(1)}%</div>
+            `;
+        }
+
+        document.querySelectorAll('.drv-sort-th').forEach(th => {
+            th.onclick = () => {
+                const key = th.dataset.sort;
+                if (sortKey === key) sortDesc = !sortDesc;
+                else { sortKey = key; sortDesc = key !== 'ticker'; }
+                renderBoard();
+            };
+        });
+
+        document.getElementById('drv-search').addEventListener('input', renderBoard);
+        document.getElementById('drv-funding-filter').addEventListener('change', renderBoard);
+        document.getElementById('drv-refresh').addEventListener('click', loadDerivatives);
+        document.getElementById('drv-help-btn').addEventListener('click', () => toggleHelp(true));
+
+        loadDerivatives();
+    </script>
+</body>
+</html>

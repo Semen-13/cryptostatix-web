@@ -64,37 +64,272 @@
             width: 100%;
             overflow: hidden;
         }
+* { box-sizing: border-box; }
+body {
+  margin: 0;
+  padding: 16px;
+  background: #05070a;
+  color: #e6fff2;
+  font-family: 'Segoe UI', Roboto, Helvetica, Arial, sans-serif;
+}
+.cs-topbar {
+  width: 100%;
+  max-width: 1400px;
+  margin: 0 auto 14px;
+  padding: 10px 16px;
+  border-radius: 12px;
+  border: 1px solid rgba(0, 255, 136, 0.7);
+  background: rgba(5, 12, 9, 0.92);
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 12px;
+  flex-wrap: wrap;
+  font-family: monospace;
+}
+.cs-topbar-title {
+  color: #00ff88;
+  font-size: 13px;
+  font-weight: 700;
+  letter-spacing: 1px;
+}
+.cs-topbar-title span { color: #ffffff; }
+.cs-topbar-actions { display: flex; gap: 8px; }
+.cs-nav-btn {
+  padding: 6px 12px;
+  border-radius: 8px;
+  border: 1px solid rgba(0, 255, 136, 0.65);
+  background: #07110d;
+  color: #00ff88;
+  text-decoration: none;
+  font-size: 12px;
+  font-weight: 700;
+}
+.cs-nav-btn.secondary {
+  border-color: #334155;
+  color: #e2e8f0;
+}
+.dom-shell {
+  width: 100%;
+  max-width: 1400px;
+  margin: 0 auto;
+  border-radius: 14px;
+  border: 1px solid rgba(0, 255, 136, 0.65);
+  background: #060c09;
+  padding: 20px;
+  box-shadow: 0 0 24px rgba(0, 255, 136, 0.08);
+  display: grid;
+  grid-template-columns: minmax(0, 1.15fr) minmax(320px, 0.9fr);
+  gap: 24px;
+  align-items: start;
+}
+@media (max-width: 1050px) {
+  .dom-shell { grid-template-columns: 1fr; }
+}
+.dom-panel {
+  min-width: 0;
+  width: 100%;
+}
+.dom-guide {
+  min-width: 0;
+  padding-left: 20px;
+  border-left: 1px solid rgba(0, 255, 136, 0.25);
+}
+@media (max-width: 1050px) {
+  .dom-guide {
+    padding-left: 0;
+    padding-top: 16px;
+    border-left: none;
+    border-top: 1px solid rgba(0, 255, 136, 0.25);
+  }
+}
+.dom-guide h2 {
+  color: #00ff88;
+  font-family: monospace;
+  font-size: 18px;
+  margin: 0 0 10px;
+  letter-spacing: 0.4px;
+}
+.dom-guide h3 {
+  color: #00ff88;
+  font-family: monospace;
+  font-size: 15px;
+  margin: 18px 0 8px;
+}
+.dom-guide p,
+.dom-guide li {
+  color: #d1fae5;
+  font-size: 14px;
+  line-height: 1.55;
+}
+.dom-guide ul {
+  margin: 6px 0 12px 18px;
+  padding: 0;
+}
+.dom-tip {
+  margin-top: 14px;
+  padding: 12px 14px;
+  border-radius: 10px;
+  border-left: 3px solid #00ff88;
+  background: rgba(0, 255, 136, 0.07);
+}
+.dom-tip-title {
+  color: #00ff88;
+  font-weight: 700;
+  margin-bottom: 4px;
+}
+.dom-assets {
+  margin-top: 12px;
+  color: #94a3b8;
+  font-size: 13px;
+  line-height: 1.55;
+}
+
+html, body {
+    height: auto !important;
+    min-height: 100%;
+    overflow-x: hidden;
+    overflow-y: auto !important;
+}
+
+.dom-shell,
+.dom-panel,
+.sidebar-analytics,
+.widget-frame,
+.tradingview-widget-container,
+.tradingview-widget-container__widget {
+    overflow: visible !important;
+    height: auto !important;
+    max-height: none !important;
+}
+
+.sidebar-analytics {
+    display: flex;
+    flex-direction: column;
+    gap: 16px;
+    width: 100%;
+}
+
+.widget-frame {
+    width: 100%;
+    min-height: 0;
+}
+
+.frame-top .tradingview-widget-container,
+.frame-top iframe {
+    min-height: 360px !important;
+    height: 360px !important;
+    width: 100% !important;
+}
+
+.frame-bottom .tradingview-widget-container,
+.frame-bottom iframe {
+    min-height: 460px !important;
+    height: 460px !important;
+    width: 100% !important;
+}
     </style>
 </head>
 <body>
+<header class="cs-topbar">
+  <div class="cs-topbar-title">
+    <span id="cs-section">АНАЛИТИКА</span> — <span id="cs-page">DOMINANCE</span>
+  </div>
+  <div class="cs-topbar-actions">
+    <a href="/analytics.html" class="cs-nav-btn" id="cs-back">← Аналитика</a>
+    <a href="/" class="cs-nav-btn secondary" id="cs-home">Главная</a>
+  </div>
+</header>
 
-<div class="sidebar-analytics">
-    
-    <div class="widget-frame frame-top">
+<main class="dom-shell">
+  <section class="dom-panel">
+    <div class="sidebar-analytics">
+      <div class="widget-frame frame-top">
         <div id="header-top" class="header">Market Share</div>
         <div id="widget-top" class="tradingview-widget-container">
-            <div class="tradingview-widget-container__widget"></div>
+          <div class="tradingview-widget-container__widget"></div>
         </div>
-    </div>
+      </div>
 
-    <div class="widget-frame frame-bottom">
+      <div class="widget-frame frame-bottom">
         <div id="header-bottom" class="header">Sentiment Analysis</div>
         <div id="widget-bottom" class="tradingview-widget-container">
-            <div class="tradingview-widget-container__widget"></div>
+          <div class="tradingview-widget-container__widget"></div>
         </div>
+      </div>
+    </div>
+  </section>
+
+  <aside class="dom-guide" id="dom-guide">
+    <h2 id="dg-title">⚡️ Как использовать панель Market Dominance</h2>
+    <p id="dg-intro">
+      Эта панель — ваш главный индикатор настроения капитала. Она показывает, куда текут деньги: в защитный актив (Bitcoin) или в рисковые активы (Альты).
+    </p>
+
+    <h3 id="dg-s1-title">1. Что искать в таблице (Market Share)</h3>
+    <p id="dg-s1-intro">Верхний виджет отображает процентную долю каждой монеты от всего крипторынка.</p>
+    <ul>
+      <li id="dg-s1-b1"><strong>Рост BTC Dominance:</strong> Деньги выходят из альткоинов и перетекают в биткоин. Обычно это происходит при падении рынка (паника) или в начале мощного бычьего ралли.</li>
+      <li id="dg-s1-b2"><strong>Падение BTC Dominance:</strong> Начало «Альтсезона». Инвесторы фиксируют прибыль в биткоине и перекладывают её в ETH, SOL и XRP, что вызывает их бурный рост.</li>
+    </ul>
+
+    <h3 id="dg-s2-title">2. Как читать Sentiment Analysis</h3>
+    <p id="dg-s2-intro">Нижний виджет — это технический компас для индекса доминации биткоина ($BTC.D).</p>
+    <ul>
+      <li id="dg-s2-b1"><strong>Зона «Активно покупать» (Strong Buy):</strong> Ожидается рост доминации. Альткоины могут слабеть относительно BTC. Рекомендуется осторожность с длинными позициями по альтам.</li>
+      <li id="dg-s2-b2"><strong>Зона «Активно продавать» (Strong Sell):</strong> Идеальный сигнал для альткоинов. Доминация падает, освобождая пространство для роста Solana, Ethereum и других активов.</li>
+    </ul>
+
+    <div class="dom-tip">
+      <div class="dom-tip-title" id="dg-rule-title">3. Золотое правило трейдера</div>
+      <p id="dg-rule-formula"><strong>Профит = Падение BTC Dominance + Стабильная цена Биткоина.</strong></p>
+      <p id="dg-rule-body">
+        Если вы видите, что нижний виджет показывает сигнал «Продавать» по доминации, а цена самого Биткоина при этом стоит на месте или плавно растет — это «зеленый свет» для входа в наиболее сильные альткоины из списка выше.
+      </p>
     </div>
 
-</div>
+    <h3 id="dg-assets-title">Подсказка по активам:</h3>
+    <ul class="dom-assets">
+      <li id="dg-a1"><strong>Ethereum (ETH):</strong> Главный индикатор здоровья экосистемы смарт-контрактов.</li>
+      <li id="dg-a2"><strong>Solana (SOL) / BNB:</strong> Индикаторы спекулятивного интереса и активности в сетях.</li>
+      <li id="dg-a3"><strong>XRP:</strong> Часто двигается против рынка на фоне юридических новостей.</li>
+    </ul>
+  </aside>
+</main>
 
 <script>
+(function () {
+    function resolveLang() {
+        const params = new URLSearchParams(window.location.search);
+        const qLang = (params.get('lang') || '').toUpperCase();
+        if (['RUS', 'UKR', 'ENG'].includes(qLang)) {
+            localStorage.setItem('selectedLanguage', qLang);
+            return qLang;
+        }
+        return localStorage.getItem('selectedLanguage') || 'RUS';
+    }
+
     function updateLanguage() {
-        const lang = localStorage.getItem('selectedLanguage') || 'RUS';
+        const lang = resolveLang();
         const locale = lang === 'RUS' ? 'ru' : (lang === 'UKR' ? 'uk' : 'en');
-        
-        // Headers translation
+
+        // Шапка и ссылка назад
+        const headerDict = {
+            RUS: { section: 'АНАЛИТИКА', page: 'DOMINANCE', back: '← Аналитика', home: 'Главная', title: 'CryptoStatix — Market Dominance' },
+            UKR: { section: 'АНАЛІТИКА', page: 'DOMINANCE', back: '← Аналітика', home: 'Головна', title: 'CryptoStatix — Market Dominance' },
+            ENG: { section: 'ANALYTICS', page: 'DOMINANCE', back: '← Analytics', home: 'Home', title: 'CryptoStatix — Market Dominance' }
+        };
+        const h = headerDict[lang] || headerDict.RUS;
+        document.title = h.title;
+        document.getElementById('cs-section').textContent = h.section;
+        document.getElementById('cs-page').textContent = h.page;
+        document.getElementById('cs-back').textContent = h.back;
+        document.getElementById('cs-back').href = `/analytics.html?lang=${lang}`;
+        document.getElementById('cs-home').textContent = h.home;
+
+        // Заголовки виджетов
         const headerTop = document.getElementById('header-top');
         const headerBottom = document.getElementById('header-bottom');
-        
         if (lang === 'ENG') {
             headerTop.textContent = 'Market Share';
             headerBottom.textContent = 'Sentiment Analysis';
@@ -106,38 +341,62 @@
             headerBottom.textContent = 'Анализ настроений';
         }
 
-        // Widgets injection
+        // Текст описания справа
+        if (lang === 'UKR') {
+            document.getElementById('dg-title').textContent = '⚡️ Як використовувати панель Market Dominance';
+            document.getElementById('dg-intro').textContent = 'Ця панель — ваш головний індикатор настроїв капіталу. Вона показує, куди течуть гроші: у захисний актив (Bitcoin) чи в ризикові активи (Альти).';
+            document.getElementById('dg-s1-title').textContent = '1. Що шукати в таблиці (Market Share)';
+            document.getElementById('dg-s1-intro').textContent = 'Верхній віджет відображає відсоткову частку кожної монети від усього крипторинку.';
+            document.getElementById('dg-s1-b1').innerHTML = '<strong>Зростання BTC Dominance:</strong> Гроші виходять з альткоїнів і перетікають у біткоїн. Зазвичай це відбувається під час падіння ринку (паніка) або на початку потужного бичачого ралі.';
+            document.getElementById('dg-s1-b2').innerHTML = '<strong>Падіння BTC Dominance:</strong> Початок «Альтсезону». Інвестори фіксують прибуток у біткоїні та перекладають його в ETH, SOL і XRP, що викликає їхнє стрімке зростання.';
+            document.getElementById('dg-s2-title').textContent = '2. Як читати Sentiment Analysis';
+            document.getElementById('dg-s2-intro').textContent = 'Нижній віджет — це технічний компас для індексу домінації біткоїна ($BTC.D).';
+            document.getElementById('dg-s2-b1').innerHTML = '<strong>Зона «Активно купувати» (Strong Buy):</strong> Очікується зростання домінації. Альткоїни можуть слабшати відносно BTC. Рекомендується обережність із довгими позиціями по альтах.';
+            document.getElementById('dg-s2-b2').innerHTML = '<strong>Зона «Активно продавати» (Strong Sell):</strong> Ідеальний сигнал для альткоїнів. Домінація падає, звільняючи простір для зростання Solana, Ethereum та інших активів.';
+            document.getElementById('dg-rule-title').textContent = '3. Золоте правило трейдера';
+            document.getElementById('dg-rule-formula').innerHTML = '<strong>Профіт = Падіння BTC Dominance + Стабільна ціна Біткоїна.</strong>';
+            document.getElementById('dg-rule-body').textContent = 'Якщо нижній віджет показує сигнал «Продавати» по домінації, а ціна самого Біткоїна стоїть на місці або плавно зростає — це «зелене світло» для входу в найсильніші альткоїни зі списку вище.';
+            document.getElementById('dg-assets-title').textContent = 'Підказка по активах:';
+            document.getElementById('dg-a1').innerHTML = '<strong>Ethereum (ETH):</strong> Головний індикатор здоров’я екосистеми смарт-контрактів.';
+            document.getElementById('dg-a2').innerHTML = '<strong>Solana (SOL) / BNB:</strong> Індикатори спекулятивного інтересу та активності в мережах.';
+            document.getElementById('dg-a3').innerHTML = '<strong>XRP:</strong> Часто рухається проти ринку на тлі юридичних новин.';
+        } else if (lang === 'ENG') {
+            document.getElementById('dg-title').textContent = '⚡️ How to Use the Market Dominance Panel';
+            document.getElementById('dg-intro').textContent = 'This panel is your main capital-flow indicator. It shows where money is moving: into a defensive asset (Bitcoin) or into risk-on assets (Altcoins).';
+            document.getElementById('dg-s1-title').textContent = '1. What to Look For in Market Share';
+            document.getElementById('dg-s1-intro').textContent = 'The top widget displays each coin’s percentage share of the total crypto market cap.';
+            document.getElementById('dg-s1-b1').innerHTML = '<strong>Rising BTC Dominance:</strong> Capital exits altcoins and flows into Bitcoin. Typically happens during market drawdowns (panic) or at the start of a strong bull rally.';
+            document.getElementById('dg-s1-b2').innerHTML = '<strong>Falling BTC Dominance:</strong> Early “Altseason.” Investors rotate Bitcoin profits into ETH, SOL, and XRP, fueling strong rallies.';
+            document.getElementById('dg-s2-title').textContent = '2. How to Read Sentiment Analysis';
+            document.getElementById('dg-s2-intro').textContent = 'The bottom widget acts as a technical compass for the Bitcoin dominance index ($BTC.D).';
+            document.getElementById('dg-s2-b1').innerHTML = '<strong>Strong Buy zone:</strong> Dominance is expected to rise. Altcoins may weaken against BTC. Stay cautious with leveraged alt longs.';
+            document.getElementById('dg-s2-b2').innerHTML = '<strong>Strong Sell zone:</strong> Ideal backdrop for altcoins. Dominance drops, giving Solana, Ethereum, and others room to run.';
+            document.getElementById('dg-rule-title').textContent = '3. Trader’s Golden Rule';
+            document.getElementById('dg-rule-formula').innerHTML = '<strong>Profit = Falling BTC Dominance + Stable Bitcoin Price.</strong>';
+            document.getElementById('dg-rule-body').textContent = 'When dominance shows a Sell signal while Bitcoin trades sideways or grinds higher, it acts as a green light for the strongest altcoins listed above.';
+            document.getElementById('dg-assets-title').textContent = 'Asset cheat sheet:';
+            document.getElementById('dg-a1').innerHTML = '<strong>Ethereum (ETH):</strong> Core indicator of smart-contract ecosystem health.';
+            document.getElementById('dg-a2').innerHTML = '<strong>Solana (SOL) / BNB:</strong> Gauges of speculative interest and on-chain activity.';
+            document.getElementById('dg-a3').innerHTML = '<strong>XRP:</strong> Frequently moves against the broader market on legal news.';
+        }
+
+        // Виджеты TradingView
         const containerTop = document.getElementById('widget-top');
         const containerBottom = document.getElementById('widget-bottom');
-
-        // Clear previous widgets
         containerTop.innerHTML = '<div class="tradingview-widget-container__widget"></div>';
         containerBottom.innerHTML = '<div class="tradingview-widget-container__widget"></div>';
 
-        // Add Top Widget
         const scriptTop = document.createElement('script');
         scriptTop.type = 'text/javascript';
         scriptTop.src = 'https://s3.tradingview.com/external-embedding/embed-widget-market-overview.js';
         scriptTop.async = true;
-        
+
         const symbolsDescriptions = lang === 'ENG' ? {
-            btc: 'Bitcoin',
-            eth: 'Ethereum',
-            bnb: 'Binance',
-            xrp: 'Ripple',
-            sol: 'Solana'
+            btc: 'Bitcoin', eth: 'Ethereum', bnb: 'Binance', xrp: 'Ripple', sol: 'Solana'
         } : (lang === 'UKR' ? {
-            btc: 'Біткоїн',
-            eth: 'Ефіріум',
-            bnb: 'Бінанс',
-            xrp: 'Ріпл',
-            sol: 'Солана'
+            btc: 'Біткоїн', eth: 'Ефіріум', bnb: 'Бінанс', xrp: 'Ріпл', sol: 'Солана'
         } : {
-            btc: 'Биткоин',
-            eth: 'Эфириум',
-            bnb: 'Бинанс',
-            xrp: 'Рипл',
-            sol: 'Солана'
+            btc: 'Биткоин', eth: 'Эфириум', bnb: 'Бинанс', xrp: 'Рипл', sol: 'Солана'
         });
 
         scriptTop.innerHTML = JSON.stringify({
@@ -146,7 +405,7 @@
             "showSymbolLogo": true,
             "showChart": false,
             "width": "100%",
-            "height": "100%",
+            "height": 360,
             "locale": locale,
             "tabs": [{
                 "title": lang === 'ENG' ? "Dominance" : (lang === 'UKR' ? "Домінація" : "Доминация"),
@@ -160,19 +419,14 @@
             }]
         });
 
-        // Add Bottom Widget
         const scriptBottom = document.createElement('script');
         scriptBottom.type = 'text/javascript';
         scriptBottom.src = 'https://s3.tradingview.com/external-embedding/embed-widget-technical-analysis.js';
         scriptBottom.async = true;
-        
-        // TradingView Technical Analysis might not support 'uk' locale. Fallback to 'ru' or 'en' if it doesn't.
-        // Usually 'ru' is better for Ukrainian users if 'uk' is missing, or 'en'.
-        // Let's try 'uk' first, but be aware.
         scriptBottom.innerHTML = JSON.stringify({
             "interval": "4h",
             "width": "100%",
-            "height": "100%",
+            "height": 460,
             "isTransparent": true,
             "symbol": "CRYPTOCAP:BTC.D",
             "showIntervalTabs": true,
@@ -185,17 +439,16 @@
         containerBottom.appendChild(scriptBottom);
     }
 
-    // Initial load
+    window.lastLang = resolveLang();
     updateLanguage();
 
-    // Listen for storage changes (when user switch language in main page)
     window.addEventListener('storage', (e) => {
         if (e.key === 'selectedLanguage') {
+            window.lastLang = resolveLang();
             updateLanguage();
         }
     });
 
-    // Also poll every second because storage event might not trigger for same window/tab in some browsers
     setInterval(() => {
         const currentLang = localStorage.getItem('selectedLanguage') || 'RUS';
         if (window.lastLang !== currentLang) {
@@ -203,7 +456,7 @@
             updateLanguage();
         }
     }, 1000);
+})();
 </script>
-
 </body>
 </html>

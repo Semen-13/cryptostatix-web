@@ -1,0 +1,125 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Скринеры криптовалют — CryptoStatix PRO</title>
+  <meta name="description" content="Каталог криптоскринеров: сеточный скринер PRO, топ-15, тренд, RSI, новые токены и деривативы на CryptoStatix PRO.">
+  <link rel="canonical" href="https://cryptostatix.pp.ua/screeners.html">
+  <link rel="stylesheet" href="/src/style.css">
+ <style>
+  .page-header {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 16px;
+    padding: 20px 24px 16px;
+    line-height: 1;
+  }
+
+  .page-header h1 {
+    margin: 0;
+    line-height: 1;
+    display: flex;
+    align-items: center;
+  }
+
+  #screeners-hub {
+    padding: 0 24px 32px;
+  }
+
+  #screeners-hub .subpage-content {
+    margin-top: 0;
+  }
+
+  #screeners-hub a.grid-item,
+  #screeners-back.back-btn {
+    text-decoration: none;
+  }
+
+  #screeners-back.back-btn {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    color: #00ff88;
+    font-family: inherit;
+    font-size: inherit;
+    font-weight: inherit;
+    letter-spacing: inherit;
+  }
+</style>
+</head>
+<body>
+  <header class="page-header">
+    <h1>СКРИНЕРЫ</h1>
+    <a id="screeners-back" class="back-btn" href="/">НА ГЛАВНУЮ</a>
+  </header>
+
+  <main id="screeners-hub">
+    <div class="subpage-content" style="grid-template-columns: repeat(3, 1fr); grid-template-rows: repeat(2, 1fr);">
+      <a href="/screener-terminal.html" class="grid-item grid-item--image">
+        <img src="/grid-screener-pro.png" alt="Grid Screener PRO" class="grid-img">
+        <span id="cap-grid-pro" class="grid-caption">Grid Screener PRO</span>
+      </a>
+
+     <a href="/top-15-screener.html" class="grid-item grid-item--image">
+        <img src="/top-15-screener.png" alt="Скринер Топ-15" class="grid-img">
+        <span class="grid-caption">Скринер Топ-15</span>
+      </a>
+
+      <a href="/trend-screener.html" class="grid-item grid-item--image">
+        <img src="/trend-screener.png" alt="Скринер тренда" class="grid-img">
+        <span class="grid-caption">Скринер тренда</span>
+      </a>
+
+      <a href="/rsi-screener.html" class="grid-item grid-item--image">
+        <img src="/rsi-screener.png" alt="Скринер RSI" class="grid-img">
+        <span class="grid-caption">Скринер RSI</span>
+      </a>
+
+      <!-- 5-й скринер: Новые токены (DEX / мультичейн) -->
+     <a href="/new-tokens-screener.html" class="grid-item grid-item--image">
+        <img src="/new-tokens-screener.png" alt="Скринер новых токенов" class="grid-img">
+        <span class="grid-caption">Скринер новых токенов</span>
+      </a>
+
+     <!-- 6-й скринер: деривативы -->
+      <a href="/derivatives-screener.html" class="grid-item grid-item--image">
+        <img src="/oi-terminal.png" alt="Скринер деривативов" class="grid-img">
+        <span class="grid-caption">Скринер деривативов</span>
+      </a>
+    </div>
+  </main>
+
+  <script type="module" src="/src/main.js"></script>
+ <script>
+    (function () {
+      function applyScreenersLang() {
+        const lang = localStorage.getItem('selectedLanguage') || 'RUS';
+        const dict = lang === 'ENG'
+          ? { title: 'SCREENERS', back: 'TO HOME', captions: ['Grid Screener PRO', 'Top-15 Screener', 'Trend Screener', 'RSI Screener', 'New Tokens Screener', 'Derivatives Screener'] }
+          : (lang === 'UKR'
+            ? { title: 'СКРІНЕРИ', back: 'НА ГОЛОВНУ', captions: ['Сітковий скринер PRO', 'Скрінер Топ-15', 'Скрінер тренда', 'Скрінер RSI', 'Скрінер нових токенів', 'Скрінер деривативів'] }
+            : { title: 'СКРИНЕРЫ', back: 'НА ГЛАВНУЮ', captions: ['Сеточный скринер PRO', 'Скринер Топ-15', 'Скринер тренда', 'Скринер RSI', 'Скринер новых токенов', 'Скринер деривативов'] });
+
+        const h1 = document.querySelector('.page-header h1');
+        if (h1) h1.textContent = dict.title;
+
+        const back = document.getElementById('screeners-back');
+        if (back) back.textContent = dict.back;
+
+        const caps = document.querySelectorAll('#screeners-hub .grid-caption');
+        caps.forEach((el, i) => {
+          if (dict.captions[i] && el.textContent !== dict.captions[i]) {
+            el.textContent = dict.captions[i];
+          }
+        });
+      }
+
+      applyScreenersLang();
+      setTimeout(applyScreenersLang, 300);
+      window.addEventListener('storage', applyScreenersLang);
+    })();
+  </script>
+</body>
+</html>

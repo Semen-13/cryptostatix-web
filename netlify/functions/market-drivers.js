@@ -410,7 +410,8 @@ async function sendDriverToTelegram(htmlContent, driverCode, value, observationD
         chat_id: chatId,
         text: message,
         parse_mode: 'HTML',
-        disable_web_page_preview: false
+        link_preview_options: { is_disabled: true },
+        disable_web_page_preview: true
       },
       { timeout: 10000 }
     );
@@ -424,6 +425,7 @@ async function sendDriverToTelegram(htmlContent, driverCode, value, observationD
     console.error('Ошибка соединения с Telegram:', err.response?.data || err.message);
   }
 }
+
 
 async function translateDriverArticle(englishContent, targetLanguage) {
   const openRouterApiKey = process.env.OPENROUTER_API_KEY;

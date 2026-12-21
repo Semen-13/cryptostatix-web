@@ -457,13 +457,24 @@
             if (error) return <div className="flex flex-col items-center justify-center h-screen text-red-400 font-mono text-xs">Error loading data: {error}<br/>Please check your internet connection or disable adblock.</div>;
 
             return (
-                <div className="h-screen flex flex-col p-3 gap-3">
+             <div className="h-screen flex flex-col p-3 gap-2.5">
+                    <div className="flex justify-between items-center px-4 py-2 rounded-xl border border-[#00ff88]/70 bg-[#050a08]/90 shrink-0">
+                        <div className="font-mono text-xs text-[#00ff88]">
+                            {lang === 'ENG' ? 'SCREENERS' : (lang === 'UKR' ? 'СКРІНЕРИ' : 'СКРИНЕРЫ')} — <span className="text-white">{t.header_grid}{t.header_screener}</span>
+                        </div>
+                       <div className="flex items-center gap-2">
+                            <a href="/screeners.html" className="px-3 py-1 rounded-lg border border-[#00ff88]/60 text-xs font-mono text-[#00ff88]">{lang === 'ENG' ? '← Screeners' : (lang === 'UKR' ? '← Скрінери' : '← Скринеры')}</a>
+                            <a href="/" className="px-3 py-1 rounded-lg border border-slate-700 text-xs font-mono text-slate-200">{lang === 'ENG' ? 'Home' : (lang === 'UKR' ? 'Головна' : 'Главная')}</a>
+                        </div>
+                    </div>
+
+                    <div className="flex-1 min-h-0 flex flex-col gap-2.5 rounded-2xl border border-[#00ff88]/60 p-3 bg-[#070d14]/90 overflow-hidden">
                     {/* Header / Control Bar */}
                     <div className="flex justify-between items-center bg-card/60 backdrop-blur-md px-5 py-2 rounded-xl border border-slate-800 shadow-xl h-[50px]">
                         <div className="flex items-center gap-2">
-                            <div className="w-1.5 h-5 bg-accent rounded-full shadow-[0_0_10px_var(--accent-glow)]"></div>
-                            <h1 className="text-sm font-mono font-bold tracking-tighter text-white">{t.header_grid}<span className="text-accent">{t.header_screener}</span></h1>
-                        </div>
+                        <div className="w-1.5 h-5 bg-accent rounded-full shadow-[0_0_10px_var(--accent-glow)]"></div>
+                        <h1 className="text-sm font-mono font-bold tracking-tighter text-white whitespace-nowrap">{t.header_grid}<span className="text-accent">{t.header_screener}</span></h1>
+                    </div>
                         
                         <div className="flex gap-2">
                             <div className="flex gap-1 p-1 bg-bg/50 rounded-lg border border-slate-700/30">
@@ -548,6 +559,7 @@
                             <span className="w-1 h-1 bg-accent rounded-full animate-pulse shadow-[0_0_5px_var(--accent-glow)]"></span>
                             {t.live}
                         </div>
+                    </div>
                     </div>
 
                     {/* Info Modal */}

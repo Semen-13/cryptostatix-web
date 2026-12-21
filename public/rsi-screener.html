@@ -1,0 +1,421 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>CryptoStatix | Скринер RSI</title>
+    <style>
+        * { box-sizing: border-box; }
+        body {
+            margin: 0;
+            padding: 14px;
+            background: #070d14;
+            color: #e2e8f0;
+            font-family: Inter, Arial, sans-serif;
+        }
+        .wrap {
+            max-width: 1280px;
+            margin: 0 auto;
+            display: flex;
+            flex-direction: column;
+            gap: 12px;
+        }
+        .topbar {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            gap: 12px;
+            flex-wrap: wrap;
+            padding: 10px 16px;
+            border-radius: 12px;
+            border: 1px solid rgba(0, 255, 136, 0.7);
+            background: rgba(5, 10, 8, 0.92);
+            font-family: monospace;
+            font-size: 12px;
+        }
+        .topbar-title { color: #00ff88; }
+        .topbar-title span { color: #ffffff; }
+        .topbar-actions { display: flex; gap: 8px; }
+        .btn-nav {
+            padding: 5px 12px;
+            border-radius: 8px;
+            text-decoration: none;
+            font-size: 12px;
+            border: 1px solid rgba(0, 255, 136, 0.6);
+            color: #00ff88;
+        }
+        .btn-nav.home {
+            border-color: #334155;
+            color: #e2e8f0;
+        }
+        .smc-scanner-container {
+            border: 1px solid rgba(0, 255, 136, 0.6);
+            border-radius: 16px;
+            padding: 20px;
+            background: #0b1320;
+            display: flex;
+            flex-direction: column;
+            gap: 16px;
+        }
+        .smc-scanner-container h3 {
+            margin: 0;
+            color: #00ff88;
+            font-family: monospace;
+            font-size: 18px;
+        }
+        .smc-info-btn {
+            padding: 6px 14px;
+            border-radius: 8px;
+            border: 1px solid #475569;
+            background: #1e293b;
+            color: #f8fafc;
+            cursor: pointer;
+            font-size: 12px;
+        }
+        .scanner-grid {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(220px, 1fr));
+            gap: 12px;
+        }
+        .input-group {
+            display: flex;
+            flex-direction: column;
+            gap: 6px;
+            font-size: 12px;
+            color: #cbd5e1;
+        }
+        .input-group select,
+        .input-group input {
+            padding: 10px 12px;
+            border-radius: 8px;
+            border: 1px solid #334155;
+            background: #0f172a;
+            color: #ffffff;
+            font-family: monospace;
+        }
+        #btn-run-rsi {
+            width: 100%;
+            padding: 12px;
+            border: none;
+            border-radius: 10px;
+            background: #22c55e;
+            color: #052e16;
+            font-family: monospace;
+            font-weight: 700;
+            font-size: 14px;
+            cursor: pointer;
+        }
+        #btn-run-rsi:hover { background: #16a34a; color: #ffffff; }
+        .scan-status-text {
+            font-family: monospace;
+            font-size: 12px;
+            color: #00ff88;
+        }
+        .scan-results {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(300px, 1fr));
+            gap: 14px;
+        }
+        .result-box {
+            border-radius: 12px;
+            padding: 14px;
+            background: #0f172a;
+            border: 1px solid #1e293b;
+            min-height: 120px;
+        }
+        .long-box h4 { margin: 0 0 10px; color: #22c55e; font-family: monospace; }
+        .short-box h4 { margin: 0 0 10px; color: #ef4444; font-family: monospace; }
+        .coins-list {
+            display: flex;
+            flex-direction: column;
+            gap: 6px;
+            font-size: 13px;
+            color: #94a3b8;
+        }
+        .coin-row {
+            display: flex;
+            justify-content: space-between;
+            padding: 6px 10px;
+            border-radius: 8px;
+            background: #1e293b;
+            color: #f8fafc;
+            font-family: monospace;
+        }
+        .modal-backdrop {
+            position: fixed;
+            inset: 0;
+            display: none;
+            align-items: center;
+            justify-content: center;
+            background: rgba(0, 0, 0, 0.75);
+            padding: 16px;
+        }
+        .modal-backdrop.open { display: flex; }
+        .modal-card {
+            max-width: 520px;
+            width: 100%;
+            background: #0f172a;
+            border: 1px solid rgba(0, 255, 136, 0.6);
+            border-radius: 14px;
+            padding: 18px;
+            font-size: 13px;
+            line-height: 1.5;
+        }
+    </style>
+</head>
+<body>
+    <div class="wrap">
+        <div class="topbar">
+            <div class="topbar-title">
+                <span id="top-section">СКРИНЕРЫ</span> — <span id="top-name">СКРИНЕР RSI</span>
+            </div>
+            <div class="topbar-actions">
+                <a href="/screeners.html" class="btn-nav" id="btn-back">← Скринеры</a>
+                <a href="/" class="btn-nav home" id="btn-home">Главная</a>
+            </div>
+        </div>
+
+        <div class="smc-scanner-container">
+            <div style="display:flex; align-items:center; justify-content:space-between; gap:12px;">
+                <h3 id="rsi-title">Скринер RSI (Binance Futures USDT)</h3>
+                <button id="rsi-info-btn" class="smc-info-btn" onclick="toggleRSIInfo(true)">Инфо</button>
+            </div>
+
+            <div class="scanner-grid">
+                <div class="input-group">
+                    <label for="rsi-timeframe" id="rsi-label-timeframe">Таймфрейм:</label>
+                    <select id="rsi-timeframe">
+                        <option value="5m">5m</option>
+                        <option value="15m" selected>15m</option>
+                        <option value="1h">1h</option>
+                        <option value="1d">1d</option>
+                    </select>
+                </div>
+
+                <div class="input-group">
+                    <label for="rsi-volume" id="rsi-label-volume">Мин. Объем 24ч (USDT):</label>
+                    <input type="number" id="rsi-volume" value="50000000" step="10000000">
+                </div>
+
+                <div class="input-group">
+                    <label for="rsi-change" id="rsi-label-change">Мин. Изменение цены (%):</label>
+                    <input type="number" id="rsi-change" value="2.0" step="0.1">
+                </div>
+
+                <div class="input-group">
+                    <label for="rsi-oversold" id="rsi-label-oversold">Порог перепроданности:</label>
+                    <input type="number" id="rsi-oversold" value="30" step="1">
+                </div>
+
+                <div class="input-group">
+                    <label for="rsi-overbought" id="rsi-label-overbought">Порог перекупленности:</label>
+                    <input type="number" id="rsi-overbought" value="70" step="1">
+                </div>
+            </div>
+
+            <button id="btn-run-rsi" data-default="ЗАПУСТИТЬ RSI СКАН" onclick="requestRSIAnalysis()">ЗАПУСТИТЬ RSI СКАН</button>
+
+            <div id="rsi-scan-status" class="scan-status-text" style="display: none;"></div>
+
+            <div class="scan-results">
+                <div class="result-box long-box">
+                    <h4 id="rsi-oversold-heading">🟢 ПЕРЕПРОДАННОСТЬ</h4>
+                    <div id="rsi-oversold-list" class="coins-list">Ожидание сканирования...</div>
+                </div>
+                <div class="result-box short-box">
+                    <h4 id="rsi-overbought-heading">🔴 ПЕРЕКУПЛЕННОСТЬ</h4>
+                    <div id="rsi-overbought-list" class="coins-list">Ожидание сканирования...</div>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <div id="rsi-info-modal" class="modal-backdrop" onclick="if(event.target===this)toggleRSIInfo(false)">
+        <div class="modal-card">
+            <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:10px;">
+                <strong id="rsi-info-title">Скринер RSI</strong>
+                <button onclick="toggleRSIInfo(false)" style="background:none;border:none;color:#94a3b8;cursor:pointer;font-size:16px;">✕</button>
+            </div>
+            <div id="rsi-info-text"></div>
+        </div>
+    </div>
+
+    <script>
+        const lang = localStorage.getItem('selectedLanguage') || 'RUS';
+        const dict = lang === 'ENG'
+            ? {
+                pageTitle: 'CryptoStatix | RSI Screener',
+                section: 'SCREENERS',
+                topName: 'RSI SCREENER',
+                back: '← Screeners',
+                home: 'Home',
+                title: 'RSI Screener (Binance Futures USDT)',
+                infoBtn: 'Info',
+                tf: 'Timeframe:',
+                vol: 'Min. 24h Volume (USDT):',
+                chg: 'Min. Price Change (%):',
+                os: 'Oversold threshold:',
+                ob: 'Overbought threshold:',
+                run: 'RUN RSI SCAN',
+                waiting: 'Waiting for scan...',
+                scanning: 'Scanning RSI(14) on Binance Futures...',
+                empty: 'No pairs match filters',
+                error: 'API loading error',
+                osH: '🟢 OVERSOLD',
+                obH: '🔴 OVERBOUGHT',
+                infoTitle: 'How RSI Screener works',
+                infoText: 'Filters USDT perpetual pairs by 24h volume and price change, calculates RSI(14) on the selected timeframe, and splits coins into oversold and overbought zones.'
+            }
+            : (lang === 'UKR'
+                ? {
+                    pageTitle: 'CryptoStatix | Скрінер RSI',
+                    section: 'СКРІНЕРИ',
+                    topName: 'СКРІНЕР RSI',
+                    back: '← Скрінери',
+                    home: 'Головна',
+                    title: 'Скрінер RSI (Binance Futures USDT)',
+                    infoBtn: 'Інфо',
+                    tf: 'Таймфрейм:',
+                    vol: 'Мін. Обсяг 24г (USDT):',
+                    chg: 'Мін. Зміна ціни (%):',
+                    os: 'Поріг перепроданості:',
+                    ob: 'Поріг перекупленості:',
+                    run: 'ЗАПУСТИТИ RSI СКАН',
+                    waiting: 'Очікування сканування...',
+                    scanning: 'Сканування RSI(14) на Binance Futures...',
+                    empty: 'Немає пар під фільтри',
+                    error: 'Помилка завантаження API',
+                    osH: '🟢 ПЕРЕПРОДАНІСТЬ',
+                    obH: '🔴 ПЕРЕКУПЛЕНІСТЬ',
+                    infoTitle: 'Як працює скрінер RSI',
+                    infoText: 'Відбирає пари USDT за обсягом 24г та зміною ціни, рахує RSI(14) на обраному таймфреймі й ділить монети на зони перепроданості та перекупленості.'
+                }
+                : {
+                    pageTitle: 'CryptoStatix | Скринер RSI',
+                    section: 'СКРИНЕРЫ',
+                    topName: 'СКРИНЕР RSI',
+                    back: '← Скринеры',
+                    home: 'Главная',
+                    title: 'Скринер RSI (Binance Futures USDT)',
+                    infoBtn: 'Инфо',
+                    tf: 'Таймфрейм:',
+                    vol: 'Мин. Объем 24ч (USDT):',
+                    chg: 'Мин. Изменение цены (%):',
+                    os: 'Порог перепроданности:',
+                    ob: 'Порог перекупленности:',
+                    run: 'ЗАПУСТИТЬ RSI СКАН',
+                    waiting: 'Ожидание сканирования...',
+                    scanning: 'Сканирование RSI(14) на Binance Futures...',
+                    empty: 'Нет пар под фильтры',
+                    error: 'Ошибка загрузки API',
+                    osH: '🟢 ПЕРЕПРОДАННОСТЬ',
+                    obH: '🔴 ПЕРЕКУПЛЕННОСТЬ',
+                    infoTitle: 'Как работает скринер RSI',
+                    infoText: 'Отбирает пары USDT по объему 24ч и изменению цены, считает RSI(14) на выбранном таймфрейме и делит монеты на зоны перепроданности и перекупленности.'
+                });
+
+        document.title = dict.pageTitle;
+        document.getElementById('top-section').textContent = dict.section;
+        document.getElementById('top-name').textContent = dict.topName;
+        document.getElementById('btn-back').textContent = dict.back;
+        document.getElementById('btn-home').textContent = dict.home;
+        document.getElementById('rsi-title').textContent = dict.title;
+        document.getElementById('rsi-info-btn').textContent = dict.infoBtn;
+        document.getElementById('rsi-label-timeframe').textContent = dict.tf;
+        document.getElementById('rsi-label-volume').textContent = dict.vol;
+        document.getElementById('rsi-label-change').textContent = dict.chg;
+        document.getElementById('rsi-label-oversold').textContent = dict.os;
+        document.getElementById('rsi-label-overbought').textContent = dict.ob;
+        document.getElementById('btn-run-rsi').textContent = dict.run;
+        document.getElementById('rsi-oversold-heading').textContent = dict.osH;
+        document.getElementById('rsi-overbought-heading').textContent = dict.obH;
+        document.getElementById('rsi-oversold-list').textContent = dict.waiting;
+        document.getElementById('rsi-overbought-list').textContent = dict.waiting;
+        document.getElementById('rsi-info-title').textContent = dict.infoTitle;
+        document.getElementById('rsi-info-text').textContent = dict.infoText;
+
+        function toggleRSIInfo(open) {
+            document.getElementById('rsi-info-modal').classList.toggle('open', open);
+        }
+
+        function calcRSI(closes, period = 14) {
+            if (closes.length <= period) return null;
+            let gains = 0, losses = 0;
+            for (let i = 1; i <= period; i++) {
+                const diff = closes[i] - closes[i - 1];
+                if (diff >= 0) gains += diff;
+                else losses -= diff;
+            }
+            let avgGain = gains / period;
+            let avgLoss = losses / period;
+            for (let i = period + 1; i < closes.length; i++) {
+                const diff = closes[i] - closes[i - 1];
+                avgGain = (avgGain * (period - 1) + (diff > 0 ? diff : 0)) / period;
+                avgLoss = (avgLoss * (period - 1) + (diff < 0 ? -diff : 0)) / period;
+            }
+            if (avgLoss === 0) return 100;
+            return 100 - (100 / (1 + avgGain / avgLoss));
+        }
+
+        async function requestRSIAnalysis() {
+            const tf = document.getElementById('rsi-timeframe').value;
+            const minVol = parseFloat(document.getElementById('rsi-volume').value) || 0;
+            const minChg = parseFloat(document.getElementById('rsi-change').value) || 0;
+            const osThr = parseFloat(document.getElementById('rsi-oversold').value) || 30;
+            const obThr = parseFloat(document.getElementById('rsi-overbought').value) || 70;
+
+            const statusEl = document.getElementById('rsi-scan-status');
+            const osEl = document.getElementById('rsi-oversold-list');
+            const obEl = document.getElementById('rsi-overbought-list');
+
+            statusEl.style.display = 'block';
+            statusEl.textContent = dict.scanning;
+            osEl.textContent = dict.scanning;
+            obEl.textContent = dict.scanning;
+
+            try {
+                const res = await fetch('https://fapi.binance.com/fapi/v1/ticker/24hr');
+                const tickers = await res.json();
+                const candidates = tickers
+                    .filter(t => t.symbol && t.symbol.endsWith('USDT')
+                        && (parseFloat(t.quoteVolume) || 0) >= minVol
+                        && Math.abs(parseFloat(t.priceChangePercent) || 0) >= minChg)
+                    .sort((a, b) => (parseFloat(b.quoteVolume) || 0) - (parseFloat(a.quoteVolume) || 0))
+                    .slice(0, 30);
+
+                const oversold = [];
+                const overbought = [];
+
+                await Promise.all(candidates.map(async (item) => {
+                    try {
+                        const kRes = await fetch(`https://fapi.binance.com/fapi/v1/klines?symbol=${item.symbol}&interval=${tf}&limit=50`);
+                        const klines = await kRes.json();
+                        const closes = klines.map(k => parseFloat(k[4])).filter(n => !Number.isNaN(n));
+                        const rsi = calcRSI(closes, 14);
+                        if (rsi === null) return;
+                        if (rsi <= osThr) oversold.push({ symbol: item.symbol, rsi });
+                        else if (rsi >= obThr) overbought.push({ symbol: item.symbol, rsi });
+                    } catch (_) {}
+                }));
+
+                oversold.sort((a, b) => a.rsi - b.rsi);
+                overbought.sort((a, b) => b.rsi - a.rsi);
+
+                osEl.innerHTML = oversold.length
+                    ? oversold.map(x => `<div class="coin-row"><span>${x.symbol}</span><span style="color:#22c55e">RSI ${x.rsi.toFixed(1)}</span></div>`).join('')
+                    : `<div>${dict.empty}</div>`;
+
+                obEl.innerHTML = overbought.length
+                    ? overbought.map(x => `<div class="coin-row"><span>${x.symbol}</span><span style="color:#ef4444">RSI ${x.rsi.toFixed(1)}</span></div>`).join('')
+                    : `<div>${dict.empty}</div>`;
+
+                statusEl.textContent = `OK — OS: ${oversold.length} | OB: ${overbought.length}`;
+            } catch (_) {
+                statusEl.textContent = dict.error;
+                osEl.textContent = dict.error;
+                obEl.textContent = dict.error;
+            }
+        }
+    </script>
+</body>
+</html>

@@ -1,0 +1,398 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>CryptoStatix | SMC Смарт-Сканер</title>
+    <style>
+        * { box-sizing: border-box; }
+        body {
+            margin: 0;
+            padding: 14px;
+            background: #070d14;
+            color: #e2e8f0;
+            font-family: Inter, Arial, sans-serif;
+        }
+        .wrap {
+            max-width: 1280px;
+            margin: 0 auto;
+            display: flex;
+            flex-direction: column;
+            gap: 12px;
+        }
+        .topbar {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            gap: 12px;
+            flex-wrap: wrap;
+            padding: 10px 16px;
+            border-radius: 12px;
+            border: 1px solid rgba(0, 255, 136, 0.7);
+            background: rgba(5, 10, 8, 0.92);
+            font-family: monospace;
+            font-size: 12px;
+        }
+        .topbar-title { color: #00ff88; }
+        .topbar-title span { color: #ffffff; }
+        .topbar-actions { display: flex; gap: 8px; }
+        .btn-nav {
+            padding: 5px 12px;
+            border-radius: 8px;
+            text-decoration: none;
+            font-size: 12px;
+            border: 1px solid rgba(0, 255, 136, 0.6);
+            color: #00ff88;
+        }
+        .btn-nav.home {
+            border-color: #334155;
+            color: #e2e8f0;
+        }
+        .smc-scanner-container {
+            border: 1px solid rgba(0, 255, 136, 0.6);
+            border-radius: 16px;
+            padding: 20px;
+            background: #0b1320;
+            display: flex;
+            flex-direction: column;
+            gap: 16px;
+        }
+        .smc-header {
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            gap: 12px;
+        }
+        .smc-header h3 {
+            margin: 0;
+            color: #00ff88;
+            font-family: monospace;
+            font-size: 18px;
+        }
+        .smc-info-btn {
+            padding: 6px 14px;
+            border-radius: 8px;
+            border: 1px solid #475569;
+            background: #1e293b;
+            color: #f8fafc;
+            cursor: pointer;
+            font-size: 12px;
+        }
+        .scanner-grid {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(220px, 1fr));
+            gap: 12px;
+        }
+        .input-group {
+            display: flex;
+            flex-direction: column;
+            gap: 6px;
+            font-size: 12px;
+            color: #cbd5e1;
+        }
+        .input-group select,
+        .input-group input {
+            padding: 10px 12px;
+            border-radius: 8px;
+            border: 1px solid #334155;
+            background: #0f172a;
+            color: #ffffff;
+            font-family: monospace;
+        }
+        #btn-run-scan {
+            width: 100%;
+            padding: 12px;
+            border: none;
+            border-radius: 10px;
+            background: #22c55e;
+            color: #052e16;
+            font-family: monospace;
+            font-weight: 700;
+            font-size: 14px;
+            cursor: pointer;
+        }
+        #btn-run-scan:hover { background: #16a34a; color: #ffffff; }
+        .scan-status-text {
+            font-family: monospace;
+            font-size: 12px;
+            color: #00ff88;
+        }
+        .scan-results {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(300px, 1fr));
+            gap: 14px;
+        }
+        .result-box {
+            border-radius: 12px;
+            padding: 14px;
+            background: #0f172a;
+            border: 1px solid #1e293b;
+        }
+        .long-box h4 { margin: 0 0 10px; color: #22c55e; font-family: monospace; }
+        .short-box h4 { margin: 0 0 10px; color: #ef4444; font-family: monospace; }
+        .coins-list {
+            display: flex;
+            flex-direction: column;
+            gap: 6px;
+            font-size: 13px;
+            color: #94a3b8;
+        }
+        .coin-row {
+            display: flex;
+            justify-content: space-between;
+            padding: 6px 10px;
+            border-radius: 8px;
+            background: #1e293b;
+            color: #f8fafc;
+            font-family: monospace;
+        }
+        .modal-backdrop {
+            position: fixed;
+            inset: 0;
+            display: none;
+            align-items: center;
+            justify-content: center;
+            background: rgba(0, 0, 0, 0.75);
+            padding: 16px;
+        }
+        .modal-backdrop.open { display: flex; }
+        .modal-card {
+            max-width: 520px;
+            width: 100%;
+            background: #0f172a;
+            border: 1px solid rgba(0, 255, 136, 0.6);
+            border-radius: 14px;
+            padding: 18px;
+            font-size: 13px;
+            line-height: 1.5;
+        }
+    </style>
+</head>
+<body>
+    <div class="wrap">
+        <div class="topbar">
+            <div class="topbar-title">
+                <span id="top-section">СКРИНЕРЫ</span> — <span id="top-name">СКРИНЕР ТРЕНДА</span>
+            </div>
+            <div class="topbar-actions">
+                <a href="/screeners.html" class="btn-nav" id="btn-back">← Скринеры</a>
+                <a href="/" class="btn-nav home" id="btn-home">Главная</a>
+            </div>
+        </div>
+
+        <div class="smc-scanner-container">
+            <div class="smc-header">
+                <h3 id="smc-title">SMC Смарт-Сканер (Binance Futures)</h3>
+                <button id="smc-info-btn" class="smc-info-btn" onclick="toggleSMCInfo(true)">Инфо</button>
+            </div>
+
+            <div class="scanner-grid">
+                <div class="input-group">
+                    <label for="scan-timeframe" id="smc-label-timeframe">Таймфрейм:</label>
+                    <select id="scan-timeframe">
+                        <option value="5m">5m</option>
+                        <option value="15m" selected>15m</option>
+                        <option value="1h">1h</option>
+                    </select>
+                </div>
+
+                <div class="input-group">
+                    <label for="scan-volume" id="smc-label-volume">Мин. Объем 24ч (USDT):</label>
+                    <input type="number" id="scan-volume" value="50000000" step="10000000">
+                </div>
+
+                <div class="input-group">
+                    <label for="scan-change" id="smc-label-change">Мин. Изменение цены (%):</label>
+                    <input type="number" id="scan-change" value="2.0" step="0.1">
+                </div>
+
+                <div class="input-group">
+                    <label for="scan-window" id="smc-label-window">Фильтр шума (свечей):</label>
+                    <input type="number" id="scan-window" value="10" step="1">
+                </div>
+            </div>
+
+            <button id="btn-run-scan" onclick="requestSMCAnalysis()">ЗАПУСТИТЬ АНАЛИЗ</button>
+
+            <div id="scan-status" class="scan-status-text" style="display: none;"></div>
+
+            <div class="scan-results">
+                <div class="result-box long-box">
+                    <h4 id="smc-long-heading">🟢 МАКРО-ТРЕНД LONG</h4>
+                    <div id="smc-longs-list" class="coins-list">Ожидание запуска анализа...</div>
+                </div>
+                <div class="result-box short-box">
+                    <h4 id="smc-short-heading">🔴 МАКРО-ТРЕНД SHORT</h4>
+                    <div id="smc-shorts-list" class="coins-list">Ожидание запуска анализа...</div>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <div id="smc-info-modal" class="modal-backdrop" onclick="if(event.target===this)toggleSMCInfo(false)">
+        <div class="modal-card">
+            <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:10px;">
+                <strong id="smc-info-title">SMC Смарт-Сканер</strong>
+                <button onclick="toggleSMCInfo(false)" style="background:none;border:none;color:#94a3b8;cursor:pointer;font-size:16px;">✕</button>
+            </div>
+            <div id="smc-info-text"></div>
+        </div>
+    </div>
+
+    <script>
+        const lang = localStorage.getItem('selectedLanguage') || 'RUS';
+        const dict = lang === 'ENG'
+            ? {
+                section: 'SCREENERS',
+                topName: 'TREND SCREENER',
+                back: '← Screeners',
+                home: 'Home',
+                title: 'SMC Smart Scanner (Binance Futures)',
+                infoBtn: 'Info',
+                tf: 'Timeframe:',
+                vol: 'Min. 24h Volume (USDT):',
+                chg: 'Min. Price Change (%):',
+                win: 'Noise Filter (candles):',
+                run: 'RUN ANALYSIS',
+                waiting: 'Waiting for analysis...',
+                scanning: 'Scanning Binance Futures...',
+                empty: 'No pairs match filters',
+                error: 'API loading error',
+                longH: '🟢 MACRO TREND LONG',
+                shortH: '🔴 MACRO TREND SHORT',
+                infoTitle: 'How SMC Smart Scanner works',
+                infoText: 'Filters USDT perpetual pairs by 24h volume and price change, then compares recent highs/lows (noise filter) against the last close.'
+            }
+            : (lang === 'UKR'
+                ? {
+                    section: 'СКРІНЕРИ',
+                    topName: 'СКРІНЕР ТРЕНДА',
+                    back: '← Скрінери',
+                    home: 'Головна',
+                    title: 'SMC Смарт-Сканер (Binance Futures)',
+                    infoBtn: 'Інфо',
+                    tf: 'Таймфрейм:',
+                    vol: 'Мін. Обсяг 24г (USDT):',
+                    chg: 'Мін. Зміна ціни (%):',
+                    win: 'Фільтр шуму (свічок):',
+                    run: 'ЗАПУСТИТИ АНАЛІЗ',
+                    waiting: 'Очікування запуску аналізу...',
+                    scanning: 'Сканування Binance Futures...',
+                    empty: 'Немає пар під фільтри',
+                    error: 'Помилка завантаження API',
+                    longH: '🟢 МАКРО-ТРЕНД LONG',
+                    shortH: '🔴 МАКРО-ТРЕНД SHORT',
+                    infoTitle: 'Як працює SMC Смарт-Сканер',
+                    infoText: 'Відбирає пари USDT за обсягом і зміною ціни, після чого звіряє локальні екстремуми (фільтр шуму) з останнім закриттям.'
+                }
+                : {
+                    section: 'СКРИНЕРЫ',
+                    topName: 'СКРИНЕР ТРЕНДА',
+                    back: '← Скринеры',
+                    home: 'Главная',
+                    title: 'SMC Смарт-Сканер (Binance Futures)',
+                    infoBtn: 'Инфо',
+                    tf: 'Таймфрейм:',
+                    vol: 'Мин. Объем 24ч (USDT):',
+                    chg: 'Мин. Изменение цены (%):',
+                    win: 'Фильтр шума (свечей):',
+                    run: 'ЗАПУСТИТЬ АНАЛИЗ',
+                    waiting: 'Ожидание запуска анализа...',
+                    scanning: 'Сканирование Binance Futures...',
+                    empty: 'Нет пар под фильтры',
+                    error: 'Ошибка загрузки API',
+                    longH: '🟢 МАКРО-ТРЕНД LONG',
+                    shortH: '🔴 МАКРО-ТРЕНД SHORT',
+                    infoTitle: 'Как работает SMC Смарт-Сканер',
+                    infoText: 'Отбирает пары USDT по объему и изменению цены, затем сравнивает локальные экстремумы (фильтр шума) с последним закрытием.'
+                });
+
+        document.getElementById('top-section').textContent = dict.section;
+        document.getElementById('top-name').textContent = dict.topName;
+        document.getElementById('btn-back').textContent = dict.back;
+        document.getElementById('btn-home').textContent = dict.home;
+        document.getElementById('smc-title').textContent = dict.title;
+        document.getElementById('smc-info-btn').textContent = dict.infoBtn;
+        document.getElementById('smc-label-timeframe').textContent = dict.tf;
+        document.getElementById('smc-label-volume').textContent = dict.vol;
+        document.getElementById('smc-label-change').textContent = dict.chg;
+        document.getElementById('smc-label-window').textContent = dict.win;
+        document.getElementById('btn-run-scan').textContent = dict.run;
+        document.getElementById('smc-long-heading').textContent = dict.longH;
+        document.getElementById('smc-short-heading').textContent = dict.shortH;
+        document.getElementById('smc-longs-list').textContent = dict.waiting;
+        document.getElementById('smc-shorts-list').textContent = dict.waiting;
+        document.getElementById('smc-info-title').textContent = dict.infoTitle;
+        document.getElementById('smc-info-text').textContent = dict.infoText;
+
+        function toggleSMCInfo(open) {
+            document.getElementById('smc-info-modal').classList.toggle('open', open);
+        }
+
+        async function requestSMCAnalysis() {
+            const tf = document.getElementById('scan-timeframe').value;
+            const minVol = parseFloat(document.getElementById('scan-volume').value) || 0;
+            const minChg = parseFloat(document.getElementById('scan-change').value) || 0;
+            const win = Math.max(3, parseInt(document.getElementById('scan-window').value, 10) || 10);
+
+            const statusEl = document.getElementById('scan-status');
+            const longsEl = document.getElementById('smc-longs-list');
+            const shortsEl = document.getElementById('smc-shorts-list');
+
+            statusEl.style.display = 'block';
+            statusEl.textContent = dict.scanning;
+            longsEl.textContent = dict.scanning;
+            shortsEl.textContent = dict.scanning;
+
+            try {
+                const res = await fetch('https://fapi.binance.com/fapi/v1/ticker/24hr');
+                const tickers = await res.json();
+                const candidates = tickers
+                    .filter(t => t.symbol && t.symbol.endsWith('USDT')
+                        && (parseFloat(t.quoteVolume) || 0) >= minVol
+                        && Math.abs(parseFloat(t.priceChangePercent) || 0) >= minChg)
+                    .sort((a, b) => (parseFloat(b.quoteVolume) || 0) - (parseFloat(a.quoteVolume) || 0))
+                    .slice(0, 24);
+
+                const longs = [];
+                const shorts = [];
+
+                await Promise.all(candidates.map(async (item) => {
+                    try {
+                        const kRes = await fetch(`https://fapi.binance.com/fapi/v1/klines?symbol=${item.symbol}&interval=${tf}&limit=${win + 5}`);
+                        const klines = await kRes.json();
+                        if (!Array.isArray(klines) || klines.length < win + 1) return;
+                        const slice = klines.slice(-(win + 1), -1);
+                        const highs = slice.map(k => parseFloat(k[2]));
+                        const lows = slice.map(k => parseFloat(k[3]));
+                        const lastClose = parseFloat(klines[klines.length - 1][4]);
+                        const maxH = Math.max(...highs);
+                        const minL = Math.min(...lows);
+                        const chg = parseFloat(item.priceChangePercent) || 0;
+
+                        if (lastClose >= maxH * 0.998 || chg >= minChg) {
+                            longs.push({ symbol: item.symbol, chg });
+                        } else if (lastClose <= minL * 1.002 || chg <= -minChg) {
+                            shorts.push({ symbol: item.symbol, chg });
+                        }
+                    } catch (_) {}
+                }));
+
+                longsEl.innerHTML = longs.length
+                    ? longs.map(x => `<div class="coin-row"><span>${x.symbol}</span><span style="color:#22c55e">+${x.chg.toFixed(2)}%</span></div>`).join('')
+                    : `<div>${dict.empty}</div>`;
+
+                shortsEl.innerHTML = shorts.length
+                    ? shorts.map(x => `<div class="coin-row"><span>${x.symbol}</span><span style="color:#ef4444">${x.chg.toFixed(2)}%</span></div>`).join('')
+                    : `<div>${dict.empty}</div>`;
+
+                statusEl.textContent = `OK — LONG: ${longs.length} | SHORT: ${shorts.length}`;
+            } catch (_) {
+                statusEl.textContent = dict.error;
+                longsEl.textContent = dict.error;
+                shortsEl.textContent = dict.error;
+            }
+        }
+    </script>
+</body>
+</html>

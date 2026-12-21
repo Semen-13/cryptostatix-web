@@ -124,10 +124,68 @@
             border-bottom-color: #00e676;
             outline: none;
         }
+        .cs-topbar {
+  max-width: 1400px;
+  margin: 12px auto 10px;
+  padding: 10px 16px;
+  border-radius: 12px;
+  border: 1px solid rgba(0, 255, 136, 0.7);
+  background: rgba(5, 12, 9, 0.92);
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 12px;
+  flex-wrap: wrap;
+  font-family: monospace;
+  box-sizing: border-box;
+}
+.cs-topbar-title {
+  color: #00ff88;
+  font-size: 13px;
+  letter-spacing: 1px;
+  font-weight: 700;
+}
+.cs-topbar-title span {
+  color: #ffffff;
+}
+.cs-topbar-actions {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  flex-wrap: wrap;
+}
+.cs-nav-btn {
+  padding: 6px 12px;
+  border-radius: 8px;
+  border: 1px solid rgba(0, 255, 136, 0.65);
+  background: #07110d;
+  color: #00ff88;
+  text-decoration: none;
+  font-size: 12px;
+  font-weight: 700;
+  cursor: pointer;
+}
+.cs-nav-btn.secondary {
+  border-color: #334155;
+  color: #e2e8f0;
+}
+.cs-nav-btn.active {
+  background: rgba(0, 255, 136, 0.2);
+  color: #ffffff;
+}
     </style>
 </head>
 <body>
 
+<header class="cs-topbar">
+  <div class="cs-topbar-title">
+    <span id="cs-section">АНАЛИТИКА</span> — <span id="cs-page">FEAR &amp; GREED TERMINAL</span>
+  </div>
+  <div class="cs-topbar-actions">
+    <a href="/analytics.html" class="cs-nav-btn" id="cs-back">← Аналитика</a>
+    <a href="/" class="cs-nav-btn secondary" id="cs-home">Главная</a>
+  </div>
+</header>
 <div class="main-layout">
     <aside class="sidebar">
         <div class="section" style="min-height: 320px;">
@@ -473,6 +531,49 @@ setInterval(() => {
 }, 1000);
 
 window.onload = init;
+</script>
+<script>
+(function () {
+  const dict = {
+    RUS: {
+      title: 'CryptoStatix — Fear & Greed Terminal',
+      section: 'АНАЛИТИКА',
+      page: 'FEAR & GREED TERMINAL',
+      back: '← Аналитика',
+      home: 'Главная'
+    },
+    UKR: {
+      title: 'CryptoStatix — Fear & Greed Terminal',
+      section: 'АНАЛІТИКА',
+      page: 'FEAR & GREED TERMINAL',
+      back: '← Аналітика',
+      home: 'Головна'
+    },
+    ENG: {
+      title: 'CryptoStatix — Fear & Greed Terminal',
+      section: 'ANALYTICS',
+      page: 'FEAR & GREED TERMINAL',
+      back: '← Analytics',
+      home: 'Home'
+    }
+  };
+
+  const params = new URLSearchParams(window.location.search);
+  const qLang = (params.get('lang') || '').toUpperCase();
+  const lang = dict[qLang] ? qLang : (localStorage.getItem('selectedLanguage') || 'RUS');
+
+  if (dict[qLang]) {
+    localStorage.setItem('selectedLanguage', lang);
+  }
+
+  const t = dict[lang];
+  document.title = t.title;
+  document.getElementById('cs-section').textContent = t.section;
+  document.getElementById('cs-page').textContent = t.page;
+  document.getElementById('cs-back').textContent = t.back;
+  document.getElementById('cs-back').href = `/analytics.html?lang=${lang}`;
+  document.getElementById('cs-home').textContent = t.home;
+})();
 </script>
 </body>
 </html>

@@ -136,7 +136,8 @@ async function sendEnglishReviewToTelegram(htmlContent) {
         chat_id: chatId,
         text: message,
         parse_mode: "HTML",
-        disable_web_page_preview: false
+        link_preview_options: { is_disabled: true },
+        disable_web_page_preview: true
       },
       { timeout: 10000 }
     );
@@ -150,6 +151,7 @@ async function sendEnglishReviewToTelegram(htmlContent) {
     console.error("Ошибка соединения с Telegram:", err.response?.data || err.message);
   }
 }
+
 
 async function translateReview(englishContent, targetLanguage) {
   const systemPrompt = `You are a professional translator. Translate the provided English cryptocurrency market review into professional ${targetLanguage}. Preserve all facts, HTML tags, numbers, prices, percentages, tickers, and important details. Output ONLY the translated HTML string. Do NOT include markdown code blocks, introductory phrases, analysis, or thinking process. Start directly with the HTML tags and complete the entire text without cutting it off.`;

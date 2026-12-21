@@ -1,0 +1,528 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>CryptoStatix | Скринер новых токенов</title>
+    <style>
+        * { box-sizing: border-box; }
+        body {
+            margin: 0;
+            padding: 14px;
+            background: #070d14;
+            color: #e6fff2;
+            font-family: Inter, Arial, sans-serif;
+        }
+        .wrap {
+            max-width: 1320px;
+            margin: 0 auto;
+            display: flex;
+            flex-direction: column;
+            gap: 12px;
+        }
+        .topbar {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            gap: 12px;
+            flex-wrap: wrap;
+            padding: 10px 16px;
+            border-radius: 12px;
+            border: 1px solid rgba(0, 255, 136, 0.7);
+            background: rgba(5, 10, 8, 0.92);
+            font-family: monospace;
+            font-size: 12px;
+        }
+        .topbar-title { color: #00ff88; }
+        .topbar-title span { color: #ffffff; }
+        .topbar-actions { display: flex; gap: 8px; }
+        .btn-nav {
+            padding: 5px 12px;
+            border-radius: 8px;
+            text-decoration: none;
+            font-size: 12px;
+            border: 1px solid rgba(0, 255, 136, 0.6);
+            color: #00ff88;
+        }
+        .btn-nav.home {
+            border-color: #334155;
+            color: #e2e8f0;
+        }
+        #nts-app {
+            display: flex;
+            flex-direction: column;
+            gap: 16px;
+            color: #e6fff2;
+            border: 1px solid rgba(0, 255, 136, 0.55);
+            border-radius: 16px;
+            padding: 18px;
+            background: #0b1320;
+        }
+        #nts-chains {
+            display: flex;
+            flex-wrap: wrap;
+            align-items: center;
+            gap: 8px;
+        }
+        .nts-chain-btn {
+            padding: 7px 14px;
+            border-radius: 8px;
+            border: 1px solid #334155;
+            background: #0f172a;
+            color: #cbd5e1;
+            font-family: monospace;
+            font-size: 12px;
+            cursor: pointer;
+        }
+        .nts-chain-btn.active {
+            border-color: #00ff88;
+            background: rgba(0, 255, 136, 0.16);
+            color: #00ff88;
+            font-weight: 700;
+        }
+        .nts-help-btn {
+            margin-left: auto;
+            width: 30px;
+            height: 30px;
+            border-radius: 999px;
+            border: 1px solid rgba(0, 255, 136, 0.6);
+            background: #0f172a;
+            color: #00ff88;
+            font-family: monospace;
+            font-weight: 700;
+            cursor: pointer;
+        }
+        .nts-filters {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(170px, 1fr));
+            gap: 10px;
+            padding: 12px;
+            border-radius: 10px;
+            background: rgba(255, 255, 255, 0.03);
+            border: 1px solid rgba(255, 255, 255, 0.08);
+        }
+        .nts-filters label {
+            display: flex;
+            flex-direction: column;
+            gap: 4px;
+            font-size: 12px;
+            color: #cbd5e1;
+        }
+        .nts-filters input {
+            padding: 7px 9px;
+            border-radius: 6px;
+            background: #111;
+            color: #fff;
+            border: 1px solid #333;
+            font-family: monospace;
+        }
+        .nts-toolbar {
+            display: flex;
+            flex-wrap: wrap;
+            gap: 16px;
+            align-items: center;
+            font-size: 13px;
+        }
+        .nts-table-wrap {
+            overflow-x: auto;
+            border: 1px solid rgba(255, 255, 255, 0.08);
+            border-radius: 10px;
+            max-height: 380px;
+        }
+        table {
+            width: 100%;
+            border-collapse: collapse;
+            font-size: 13px;
+            text-align: left;
+        }
+        thead {
+            position: sticky;
+            top: 0;
+            background: #0d1411;
+            color: #00ff88;
+            user-select: none;
+        }
+        th, td {
+            padding: 10px;
+            border-bottom: 1px solid rgba(255, 255, 255, 0.06);
+            white-space: nowrap;
+        }
+        tbody tr { cursor: pointer; }
+        tbody tr:hover { background: rgba(0, 255, 136, 0.08); }
+        #nts-chart-box {
+            border: 1px solid rgba(0, 255, 136, 0.2);
+            border-radius: 10px;
+            padding: 12px;
+            background: #090d0b;
+        }
+        .nts-help-modal {
+            position: fixed;
+            inset: 0;
+            display: none;
+            align-items: center;
+            justify-content: center;
+            background: rgba(0, 0, 0, 0.78);
+            padding: 16px;
+            z-index: 50;
+        }
+        .nts-help-modal.open { display: flex; }
+        .nts-help-dialog {
+            max-width: 520px;
+            width: 100%;
+            background: #0f172a;
+            border: 1px solid rgba(0, 255, 136, 0.65);
+            border-radius: 14px;
+            padding: 18px;
+        }
+        .nts-help-heading {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            margin-bottom: 10px;
+        }
+        .nts-help-heading h3 { margin: 0; color: #00ff88; font-size: 16px; }
+        .nts-help-close {
+            background: none;
+            border: none;
+            color: #94a3b8;
+            font-size: 20px;
+            cursor: pointer;
+        }
+        .nts-help-content { font-size: 13px; line-height: 1.55; color: #e2e8f0; }
+        a.nts-link { color: #00ff88; text-decoration: none; margin-right: 8px; }
+    </style>
+</head>
+<body>
+    <div class="wrap">
+        <div class="topbar">
+            <div class="topbar-title">
+                <span id="top-section">СКРИНЕРЫ</span> — <span id="top-name">СКРИНЕР НОВЫХ ТОКЕНОВ</span>
+            </div>
+            <div class="topbar-actions">
+                <a href="/screeners.html" class="btn-nav" id="btn-back">← Скринеры</a>
+                <a href="/" class="btn-nav home" id="btn-home">Главная</a>
+            </div>
+        </div>
+
+        <div id="nts-app">
+            <div id="nts-chains">
+                <button class="nts-chain-btn active" data-chain="solana">Solana</button>
+                <button class="nts-chain-btn" data-chain="ethereum">Ethereum</button>
+                <button class="nts-chain-btn" data-chain="base">Base</button>
+                <button class="nts-chain-btn" data-chain="bsc">BSC</button>
+                <button class="nts-chain-btn" data-chain="ton">TON</button>
+                <button class="nts-chain-btn" data-chain="arbitrum">Arbitrum</button>
+                <button id="nts-help-btn" class="nts-help-btn" type="button" aria-haspopup="dialog">i</button>
+            </div>
+
+            <div class="nts-filters">
+                <label>
+                    <span id="lbl-min-liq">Мин. ликвидность ($):</span>
+                    <input id="nts-min-liq" type="number" value="1000" min="0" step="500">
+                </label>
+                <label>
+                    <span id="lbl-max-age">Макс. возраст (мин):</span>
+                    <input id="nts-max-age" type="number" value="1440" min="1" step="10">
+                </label>
+                <label>
+                    <span id="lbl-min-vol5">Мин. объем 5м ($):</span>
+                    <input id="nts-min-vol5" type="number" value="0" min="0" step="100">
+                </label>
+                <label>
+                    <span id="lbl-search">Поиск:</span>
+                    <input id="nts-search" type="text" placeholder="Тикер или адрес...">
+                </label>
+            </div>
+
+            <div class="nts-toolbar">
+                <label style="display:flex; align-items:center; gap:6px; cursor:pointer;">
+                    <input id="nts-only-socials" type="checkbox"> <span id="lbl-socials">Только с соцсетями</span>
+                </label>
+                <label style="display:flex; align-items:center; gap:6px; cursor:pointer;">
+                    <input id="nts-more-buys" type="checkbox"> <span id="lbl-buys">Покупок больше продаж</span>
+                </label>
+                <button id="nts-refresh" type="button" style="margin-left:auto; padding:6px 14px; border-radius:6px; border:1px solid #00ff88; background:rgba(0,255,136,0.12); color:#00ff88; cursor:pointer;">
+                    Обновить
+                </button>
+            </div>
+
+            <div class="nts-table-wrap">
+                <table>
+                    <thead>
+                        <tr>
+                            <th id="th-pair" style="padding:10px;">Пара</th>
+                            <th class="nts-sort-th" data-sort="age" style="padding:10px; cursor:pointer;"><span id="th-age">Возраст</span> ▲</th>
+                            <th class="nts-sort-th" data-sort="price" style="padding:10px; cursor:pointer;"><span id="th-price">Цена</span></th>
+                            <th class="nts-sort-th" data-sort="liq" style="padding:10px; cursor:pointer;"><span id="th-liq">Ликвидность</span></th>
+                            <th class="nts-sort-th" data-sort="vol5" style="padding:10px; cursor:pointer;"><span id="th-vol5">Объем 5м</span></th>
+                            <th class="nts-sort-th" data-sort="buys" style="padding:10px; cursor:pointer;"><span id="th-buys">B / S (5м)</span></th>
+                            <th id="th-socials" style="padding:10px;">Соцсети</th>
+                        </tr>
+                    </thead>
+                    <tbody id="nts-tbody">
+                        <tr><td colspan="7" style="padding:16px; text-align:center;" id="nts-loading">Загрузка пулов...</td></tr>
+                    </tbody>
+                </table>
+            </div>
+
+            <div id="nts-chart-box">
+                <div id="nts-chart-title" style="font-size:13px; color:#00ff88; margin-bottom:8px;">
+                    Выберите пару в таблице, чтобы открыть график DEXTools
+                </div>
+                <iframe id="nts-dextools-frame" title="DEXTools Chart" width="100%" height="420" style="border:0; border-radius:8px; background:#000;" src=""></iframe>
+            </div>
+
+            <div id="nts-help-modal" class="nts-help-modal" role="dialog" aria-modal="true" aria-hidden="true" aria-labelledby="nts-help-title">
+                <div class="nts-help-dialog">
+                    <div class="nts-help-heading">
+                        <h3 id="nts-help-title"></h3>
+                        <button id="nts-help-close" type="button" class="nts-help-close" aria-label="Close">×</button>
+                    </div>
+                    <div id="nts-help-content" class="nts-help-content"></div>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <script>
+        const NTS_UI_TRANSLATIONS = {
+            RUS: {
+                pageTitle: 'CryptoStatix | Скринер новых токенов',
+                section: 'СКРИНЕРЫ',
+                topName: 'СКРИНЕР НОВЫХ ТОКЕНОВ',
+                back: '← Скринеры',
+                home: 'Главная',
+                minLiquidity: 'Мин. ликвидность ($):',
+                maxAge: 'Макс. возраст (мин):',
+                minVolume: 'Мин. объем 5м ($):',
+                search: 'Поиск:',
+                searchPlaceholder: 'Тикер или адрес...',
+                onlySocials: 'Только с соцсетями',
+                moreBuys: 'Покупок больше продаж',
+                refresh: 'Обновить',
+                initialLoading: 'Загрузка пулов...',
+                empty: 'Нет пулов под текущие фильтры',
+                error: 'Ошибка загрузки данных',
+                chartPrompt: 'Выберите пару в таблице, чтобы открыть график DEXTools',
+                chartFrameTitle: 'График DEXTools',
+                table: { pair: 'Пара', socials: 'Соцсети' },
+                sort: { age: 'Возраст', price: 'Цена', liq: 'Ликвидность', vol5: 'Объем 5м', buys: 'B / S (5м)' },
+                helpTitle: 'Как работает скринер новых токенов',
+                helpContent: 'Показывает свежие DEX-пулы по выбранной сети, фильтрует по ликвидности, возрасту, объему за 5 минут и балансу покупок/продаж. Клик по строке открывает график.'
+            },
+            UKR: {
+                pageTitle: 'CryptoStatix | Скрінер нових токенів',
+                section: 'СКРІНЕРИ',
+                topName: 'СКРІНЕР НОВИХ ТОКЕНІВ',
+                back: '← Скрінери',
+                home: 'Головна',
+                minLiquidity: 'Мін. ліквідність ($):',
+                maxAge: 'Макс. вік (хв):',
+                minVolume: 'Мін. обсяг 5хв ($):',
+                search: 'Пошук:',
+                searchPlaceholder: 'Тікер або адреса...',
+                onlySocials: 'Лише із соцмережами',
+                moreBuys: 'Покупок більше за продажі',
+                refresh: 'Оновити',
+                initialLoading: 'Завантаження пулів...',
+                empty: 'Немає пулів під поточні фільтри',
+                error: 'Помилка завантаження даних',
+                chartPrompt: 'Оберіть пару в таблиці, щоб відкрити графік DEXTools',
+                chartFrameTitle: 'Графік DEXTools',
+                table: { pair: 'Пара', socials: 'Соцмережі' },
+                sort: { age: 'Вік', price: 'Ціна', liq: 'Ліквідність', vol5: 'Обсяг 5хв', buys: 'B / S (5хв)' },
+                helpTitle: 'Як працює скрінер нових токенів',
+                helpContent: 'Показує свіжі DEX-пули в обраній мережі, фільтрує за ліквідністю, віком, обсягом за 5 хвилин та балансом покупок/продажів. Клік по рядку відкриває графік.'
+            },
+            ENG: {
+                pageTitle: 'CryptoStatix | New Tokens Screener',
+                section: 'SCREENERS',
+                topName: 'NEW TOKENS SCREENER',
+                back: '← Screeners',
+                home: 'Home',
+                minLiquidity: 'Min. Liquidity ($):',
+                maxAge: 'Max. Age (min):',
+                minVolume: 'Min. 5m Volume ($):',
+                search: 'Search:',
+                searchPlaceholder: 'Ticker or address...',
+                onlySocials: 'Socials only',
+                moreBuys: 'Buys > Sells',
+                refresh: 'Refresh',
+                initialLoading: 'Loading pools...',
+                empty: 'No pools match current filters',
+                error: 'Failed to load pool data',
+                chartPrompt: 'Select a pair in the table to open the DEXTools chart',
+                chartFrameTitle: 'DEXTools Chart',
+                table: { pair: 'Pair', socials: 'Socials' },
+                sort: { age: 'Age', price: 'Price', liq: 'Liquidity', vol5: '5m Vol', buys: 'B / S (5m)' },
+                helpTitle: 'How New Tokens Screener works',
+                helpContent: 'Displays recent DEX pools on the chosen chain with filters for liquidity, age, 5-minute volume, and buy/sell pressure. Clicking a row loads its chart.'
+            }
+        };
+
+        const lang = localStorage.getItem('selectedLanguage') || 'RUS';
+        const txt = NTS_UI_TRANSLATIONS[lang] || NTS_UI_TRANSLATIONS.RUS;
+
+        document.title = txt.pageTitle;
+        document.getElementById('top-section').textContent = txt.section;
+        document.getElementById('top-name').textContent = txt.topName;
+        document.getElementById('btn-back').textContent = txt.back;
+        document.getElementById('btn-home').textContent = txt.home;
+        document.getElementById('lbl-min-liq').textContent = txt.minLiquidity;
+        document.getElementById('lbl-max-age').textContent = txt.maxAge;
+        document.getElementById('lbl-min-vol5').textContent = txt.minVolume;
+        document.getElementById('lbl-search').textContent = txt.search;
+        document.getElementById('nts-search').placeholder = txt.searchPlaceholder;
+        document.getElementById('lbl-socials').textContent = txt.onlySocials;
+        document.getElementById('lbl-buys').textContent = txt.moreBuys;
+        document.getElementById('nts-refresh').textContent = txt.refresh;
+        document.getElementById('th-pair').textContent = txt.table.pair;
+        document.getElementById('th-age').textContent = txt.sort.age;
+        document.getElementById('th-price').textContent = txt.sort.price;
+        document.getElementById('th-liq').textContent = txt.sort.liq;
+        document.getElementById('th-vol5').textContent = txt.sort.vol5;
+        document.getElementById('th-buys').textContent = txt.sort.buys;
+        document.getElementById('th-socials').textContent = txt.table.socials;
+        document.getElementById('nts-loading').textContent = txt.initialLoading;
+        document.getElementById('nts-chart-title').textContent = txt.chartPrompt;
+        document.getElementById('nts-dextools-frame').title = txt.chartFrameTitle;
+        document.getElementById('nts-help-title').textContent = txt.helpTitle;
+        document.getElementById('nts-help-content').textContent = txt.helpContent;
+
+        let currentChain = 'solana';
+        let currentSort = 'age';
+        let sortAsc = true;
+        let cachedPools = [];
+
+        const modal = document.getElementById('nts-help-modal');
+        document.getElementById('nts-help-btn').onclick = () => {
+            modal.classList.add('open');
+            modal.setAttribute('aria-hidden', 'false');
+        };
+        document.getElementById('nts-help-close').onclick = () => {
+            modal.classList.remove('open');
+            modal.setAttribute('aria-hidden', 'true');
+        };
+        modal.onclick = (e) => {
+            if (e.target === modal) {
+                modal.classList.remove('open');
+                modal.setAttribute('aria-hidden', 'true');
+            }
+        };
+
+        document.querySelectorAll('.nts-chain-btn').forEach(btn => {
+            btn.onclick = () => {
+                document.querySelectorAll('.nts-chain-btn').forEach(b => b.classList.remove('active'));
+                btn.classList.add('active');
+                currentChain = btn.dataset.chain;
+                loadPools();
+            };
+        });
+
+        document.querySelectorAll('.nts-sort-th').forEach(th => {
+            th.onclick = () => {
+                const key = th.dataset.sort;
+                if (currentSort === key) sortAsc = !sortAsc;
+                else { currentSort = key; sortAsc = key === 'age'; }
+                renderPools();
+            };
+        });
+
+        ['nts-min-liq', 'nts-max-age', 'nts-min-vol5', 'nts-search', 'nts-only-socials', 'nts-more-buys'].forEach(id => {
+            document.getElementById(id).addEventListener('input', renderPools);
+            document.getElementById(id).addEventListener('change', renderPools);
+        });
+        document.getElementById('nts-refresh').onclick = loadPools;
+
+        async function loadPools() {
+            const tbody = document.getElementById('nts-tbody');
+            tbody.innerHTML = `<tr><td colspan="7" style="padding:16px; text-align:center;">${txt.initialLoading}</td></tr>`;
+            try {
+                const url = `https://api.dexscreener.com/latest/dex/search?q=${encodeURIComponent(currentChain)}`;
+                const res = await fetch(url);
+                const data = await res.json();
+                const now = Date.now();
+                cachedPools = (data.pairs || [])
+                    .filter(p => p.chainId === currentChain)
+                    .map(p => {
+                        const created = p.pairCreatedAt || now;
+                        const ageMin = Math.max(1, Math.round((now - created) / 60000));
+                        const tx5 = (p.txns && p.txns.m5) || { buys: 0, sells: 0 };
+                        const socials = (p.info && Array.isArray(p.info.socials) && p.info.socials.length > 0)
+                            || (p.info && Array.isArray(p.info.websites) && p.info.websites.length > 0);
+                        return {
+                            pair: `${p.baseToken?.symbol || '?'}/${p.quoteToken?.symbol || '?'}`,
+                            address: p.pairAddress || '',
+                            chainId: p.chainId,
+                            age: ageMin,
+                            price: parseFloat(p.priceUsd) || 0,
+                            liq: p.liquidity?.usd || 0,
+                            vol5: p.volume?.m5 || 0,
+                            buys: tx5.buys || 0,
+                            sells: tx5.sells || 0,
+                            socials,
+                            url: p.url || ''
+                        };
+                    });
+                renderPools();
+            } catch (_) {
+                tbody.innerHTML = `<tr><td colspan="7" style="padding:16px; text-align:center; color:#ef4444;">${txt.error}</td></tr>`;
+            }
+        }
+
+        function renderPools() {
+            const minLiq = parseFloat(document.getElementById('nts-min-liq').value) || 0;
+            const maxAge = parseFloat(document.getElementById('nts-max-age').value) || 999999;
+            const minVol5 = parseFloat(document.getElementById('nts-min-vol5').value) || 0;
+            const q = (document.getElementById('nts-search').value || '').trim().toLowerCase();
+            const onlySocials = document.getElementById('nts-only-socials').checked;
+            const moreBuys = document.getElementById('nts-more-buys').checked;
+
+            let rows = cachedPools.filter(p =>
+                p.liq >= minLiq &&
+                p.age <= maxAge &&
+                p.vol5 >= minVol5 &&
+                (!onlySocials || p.socials) &&
+                (!moreBuys || p.buys > p.sells) &&
+                (!q || p.pair.toLowerCase().includes(q) || p.address.toLowerCase().includes(q))
+            );
+
+            rows.sort((a, b) => {
+                const diff = (a[currentSort] || 0) - (b[currentSort] || 0);
+                return sortAsc ? diff : -diff;
+            });
+
+            const tbody = document.getElementById('nts-tbody');
+            if (!rows.length) {
+                tbody.innerHTML = `<tr><td colspan="7" style="padding:16px; text-align:center; color:#94a3b8;">${txt.empty}</td></tr>`;
+                return;
+            }
+
+            tbody.innerHTML = rows.slice(0, 50).map(r => `
+                <tr data-pair="${r.pair}" data-address="${r.address}" data-chain="${r.chainId}">
+                    <td style="font-weight:700; color:#fff;">${r.pair}</td>
+                    <td>${r.age}m</td>
+                    <td>$${r.price ? r.price.toFixed(6) : '0'}</td>
+                    <td>$${Math.round(r.liq).toLocaleString()}</td>
+                    <td>$${Math.round(r.vol5).toLocaleString()}</td>
+                    <td><span style="color:#22c55e;">${r.buys}</span> / <span style="color:#ef4444;">${r.sells}</span></td>
+                    <td>${r.socials ? '✅' : '—'}</td>
+                </tr>
+            `).join('');
+
+            tbody.querySelectorAll('tr').forEach(tr => {
+                tr.onclick = () => {
+                    const pair = tr.dataset.pair;
+                    const addr = tr.dataset.address;
+                    const chain = tr.dataset.chain;
+                    document.getElementById('nts-chart-title').textContent = `${pair} (${chain}) — ${addr}`;
+                    document.getElementById('nts-dextools-frame').src =
+                        `https://www.dextools.io/widget-chart/en/${chain}/pe-light/${addr}?theme=dark&chartType=1&chartResolution=15&drawingToolbars=false`;
+                };
+            });
+        }
+
+        loadPools();
+    </script>
+</body>
+</html>

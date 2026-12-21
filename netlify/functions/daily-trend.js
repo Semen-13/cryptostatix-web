@@ -332,7 +332,8 @@ async function sendEnglishTrendToTelegram(htmlContent, ticker, priceChange) {
         chat_id: chatId,
         text: message,
         parse_mode: 'HTML',
-        disable_web_page_preview: false
+        link_preview_options: { is_disabled: true },
+        disable_web_page_preview: true
       },
       { timeout: 10000 }
     );
@@ -346,6 +347,7 @@ async function sendEnglishTrendToTelegram(htmlContent, ticker, priceChange) {
     console.error('Ошибка соединения с Telegram:', err.response?.data || err.message);
   }
 }
+
 
 async function translateTopicArticle(englishContent, targetLanguage, apiKey = process.env.OPENROUTER_API_KEY) {
   const systemPrompt = `You are a professional crypto translator. Translate the provided English topic article into professional ${targetLanguage}. Preserve every number, price, percentage, ticker, HTML tag, and market fact exactly; do not add, remove, or recalculate any. Output ONLY the translated HTML string. Do NOT include markdown code blocks, introductory phrases, analysis, or thinking process. Start directly with the HTML tags and ensure you complete the entire text without cutting it off.`;

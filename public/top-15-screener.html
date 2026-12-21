@@ -1,0 +1,186 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>CryptoStatix | Скринер Топ-15</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=Orbitron:wght@700&display=swap" rel="stylesheet">
+    <script>
+        tailwind.config = {
+            theme: {
+                extend: {
+                    colors: {
+                        bg: '#0f172a',
+                        card: '#1e293b',
+                        accent: '#00ff88',
+                        up: '#22c55e',
+                        down: '#ef4444'
+                    },
+                    fontFamily: {
+                        sans: ['Inter', 'sans-serif'],
+                        mono: ['Orbitron', 'sans-serif']
+                    }
+                }
+            }
+        };
+    </script>
+</head>
+<body class="bg-bg text-white font-sans min-h-screen p-3">
+    <div class="max-w-7xl mx-auto flex flex-col gap-3">
+        <!-- Верхняя полоса -->
+        <div class="flex flex-wrap justify-between items-center gap-2 px-4 py-2.5 rounded-xl border border-[#00ff88]/70 bg-[#050a08]/90">
+            <div class="font-mono text-xs text-[#00ff88] tracking-wider">
+                <span id="topBarSection">СКРИНЕРЫ</span> — <span class="text-white" id="topBarTitle">СКРИНЕР ТОП-15</span>
+            </div>
+            <div class="flex items-center gap-2">
+                <a href="/screeners.html" id="backScreenersBtn" class="px-3 py-1 rounded-lg border border-[#00ff88]/60 text-xs font-mono text-[#00ff88] hover:bg-[#00ff88]/10">← Скринеры</a>
+                <a href="/" id="homeBtn" class="px-3 py-1 rounded-lg border border-slate-700 text-xs font-mono text-slate-200 hover:border-[#00ff88]/60">Главная</a>
+            </div>
+        </div>
+
+        <!-- Рамка скринера -->
+        <div class="rounded-2xl border border-[#00ff88]/60 p-4 bg-[#070d14]/90 flex flex-col gap-4">
+            <div class="flex justify-between items-center gap-2">
+                <h1 class="text-sm font-mono font-bold text-[#00ff88]" id="titleText"></h1>
+                <button id="infoBtn" class="px-3 py-1 rounded-lg border border-slate-600 text-xs text-slate-200 hover:border-[#00ff88]"></button>
+            </div>
+
+            <div class="grid grid-cols-1 md:grid-cols-3 gap-3">
+                <label class="flex flex-col gap-1 text-xs text-slate-300">
+                    <span id="volLabel"></span>
+                    <input id="minVolume" type="number" value="50000000" class="px-3 py-2 rounded-lg bg-card border border-slate-700 text-white font-mono">
+                </label>
+                <label class="flex flex-col gap-1 text-xs text-slate-300">
+                    <span id="chgLabel"></span>
+                    <input id="minChange" type="number" value="2" step="0.1" class="px-3 py-2 rounded-lg bg-card border border-slate-700 text-white font-mono">
+                </label>
+                <label class="flex flex-col gap-1 text-xs text-slate-300">
+                    <span id="trdLabel"></span>
+                    <input id="minTrades" type="number" value="500000" class="px-3 py-2 rounded-lg bg-card border border-slate-700 text-white font-mono">
+                </label>
+            </div>
+
+            <button id="startBtn" class="w-full py-2.5 rounded-xl bg-[#22c55e] hover:bg-[#16a34a] text-slate-950 font-mono font-bold text-sm"></button>
+
+            <div class="overflow-x-auto rounded-xl border border-slate-800">
+                <table class="w-full text-left text-xs border-collapse">
+                    <thead class="bg-card text-slate-300 font-mono" id="tableHead"></thead>
+                    <tbody id="tableBody" class="divide-y divide-slate-800/80 bg-card/30"></tbody>
+                </table>
+            </div>
+        </div>
+    </div>
+
+    <!-- Модалка Инфо -->
+    <div id="infoModal" class="fixed inset-0 hidden items-center justify-center bg-black/75 p-4">
+        <div class="max-w-lg w-full rounded-2xl bg-card border border-[#00ff88]/60 p-5 flex flex-col gap-3">
+            <div class="flex justify-between items-center">
+                <h2 id="infoTitle" class="font-mono text-sm font-bold text-white"></h2>
+                <button id="closeInfo" class="text-slate-400 hover:text-white text-sm">✕</button>
+            </div>
+            <div id="infoBody" class="text-xs text-slate-200 space-y-2"></div>
+        </div>
+    </div>
+
+    <script>
+        const lang = localStorage.getItem('selectedLanguage') || 'RUS';
+        const t = lang === 'ENG'
+            ? { title: 'Top-15 Screener (Binance Futures USDT)', volume: 'Min 24h Volume (USDT):', change: 'Min 24h Price Change (%):', trades: 'Min 24h Trades:', button: 'START', placeholder: 'Waiting for scan...', number: '№', ticker: 'Ticker', volumeCol: 'Volume', rank: 'Rank', tradesCol: 'Trades', changeCol: 'Price Change', totalRank: 'Total Rank', infoBtn: 'Info', infoTitle: 'How the Top-15 screener works', infoBody: '<ul class="list-disc pl-5 space-y-1"><li><strong>Pairs used:</strong> Binance Futures USDT pairs from the 24h ticker feed.</li><li><strong>Filters:</strong> volume, price change, and trade count must all meet your thresholds.</li><li><strong>Ranking:</strong> each pair gets separate ranks for volume, trades, and price change, then the three ranks are summed into the final total rank.</li><li><strong>Output:</strong> the table shows the top 15 pairs starting from the lowest total rank.</li></ul>' }
+            : (lang === 'UKR'
+                ? { title: 'Скрінер Топ-15 (Binance Futures USDT)', volume: 'Мін. обсяг 24г (USDT):', change: 'Мін. змінa ціни 24г (%):', trades: 'Мін. к-ть угод 24г:', button: 'СТАРТ', placeholder: 'Очікування запуску...', number: '№', ticker: 'Тікер', volumeCol: 'Обсяг', rank: 'Ранг', tradesCol: 'Угоди', changeCol: 'Зміна ціни', totalRank: 'Сумарний ранг', infoBtn: 'Інфо', infoTitle: 'Як працює скрінер Топ-15', infoBody: '<ul class="list-disc pl-5 space-y-1"><li><strong>Пари:</strong> використовуються пари Binance Futures USDT з 24-годинного ticker-фід.</li><li><strong>Фільтри:</strong> обсяг, зміна ціни та кількість угод мають відповідати вашим порогам.</li><li><strong>Ранжування:</strong> кожна пара отримує окремі ранги за обсягом, угодами та зміною ціни, після чого їх сума дає фінальний сумарний ранг.</li><li><strong>Результат:</strong> у таблиці показано 15 пар, починаючи з найменшого сумарного рангу.</li></ul>' }
+                : { title: 'Скринер Топ-15 (Binance Futures USDT)', volume: 'Мин. объем 24ч (USDT):', change: 'Мин. изм. цены 24ч (%):', trades: 'Мин. кол-во сделок 24ч:', button: 'СТАРТ', placeholder: 'Ожидание запуска...', number: '№', ticker: 'Тикер', volumeCol: 'Объем', rank: 'Ранг', tradesCol: 'Сделки', changeCol: 'Изм. цены', totalRank: 'Суммарный ранг', infoBtn: 'Инфо', infoTitle: 'Как работает скринер Топ-15', infoBody: '<ul class="list-disc pl-5 space-y-1"><li><strong>Пары:</strong> используются пары Binance Futures USDT из 24-часового ticker-фида.</li><li><strong>Фильтры:</strong> объем, изменение цены и количество сделок должны соответствовать вашим порогам.</li><li><strong>Ранжирование:</strong> каждая пара получает отдельные ранги по объему, сделкам и изменению цены, после чего их сумма дает итоговый суммарный ранг.</li><li><strong>Результат:</strong> в таблице отображаются 15 пар, начиная с наименьшего суммарного ранга.</li></ul>' });
+
+        document.getElementById('titleText').textContent = t.title;
+        document.getElementById('topBarSection').textContent = lang === 'ENG' ? 'SCREENERS' : (lang === 'UKR' ? 'СКРІНЕРИ' : 'СКРИНЕРЫ');
+        document.getElementById('topBarTitle').textContent = lang === 'ENG' ? 'TOP-15 SCREENER' : (lang === 'UKR' ? 'СКРІНЕР ТОП-15' : 'СКРИНЕР ТОП-15');
+        document.getElementById('backScreenersBtn').textContent = lang === 'ENG' ? '← Screeners' : (lang === 'UKR' ? '← Скрінери' : '← Скринеры');
+        document.getElementById('homeBtn').textContent = lang === 'ENG' ? 'Home' : (lang === 'UKR' ? 'Головна' : 'Главная');
+        document.getElementById('volLabel').textContent = t.volume;
+        document.getElementById('chgLabel').textContent = t.change;
+        document.getElementById('trdLabel').textContent = t.trades;
+        document.getElementById('startBtn').textContent = t.button;
+        document.getElementById('infoBtn').textContent = t.infoBtn;
+        document.getElementById('infoTitle').textContent = t.infoTitle;
+        document.getElementById('infoBody').innerHTML = t.infoBody;
+
+        document.getElementById('tableHead').innerHTML = `
+            <tr>
+                <th class="py-3 px-3">${t.number}</th>
+                <th class="py-3 px-3">${t.ticker}</th>
+                <th class="py-3 px-3">${t.volumeCol}</th>
+                <th class="py-3 px-3">${t.rank}</th>
+                <th class="py-3 px-3">${t.tradesCol}</th>
+                <th class="py-3 px-3">${t.rank}</th>
+                <th class="py-3 px-3">${t.changeCol}</th>
+                <th class="py-3 px-3">${t.rank}</th>
+                <th class="py-3 px-3">${t.totalRank}</th>
+            </tr>
+        `;
+        document.getElementById('tableBody').innerHTML = `<tr><td colspan="9" class="py-6 text-center text-slate-400">${t.placeholder}</td></tr>`;
+
+        const modal = document.getElementById('infoModal');
+        document.getElementById('infoBtn').onclick = () => { modal.classList.remove('hidden'); modal.classList.add('flex'); };
+        document.getElementById('closeInfo').onclick = () => { modal.classList.add('hidden'); modal.classList.remove('flex'); };
+        modal.onclick = (e) => { if (e.target === modal) { modal.classList.add('hidden'); modal.classList.remove('flex'); } };
+
+        document.getElementById('startBtn').onclick = async () => {
+            const minVol = parseFloat(document.getElementById('minVolume').value) || 0;
+            const minChg = parseFloat(document.getElementById('minChange').value) || 0;
+            const minTrd = parseInt(document.getElementById('minTrades').value, 10) || 0;
+            const tbody = document.getElementById('tableBody');
+            tbody.innerHTML = `<tr><td colspan="9" class="py-6 text-center text-[#00ff88] font-mono">Loading...</td></tr>`;
+
+            try {
+                const res = await fetch('https://fapi.binance.com/fapi/v1/ticker/24hr');
+                const data = await res.json();
+                let list = data
+                    .filter(x => x.symbol && x.symbol.endsWith('USDT'))
+                    .map(x => ({
+                        symbol: x.symbol,
+                        volume: parseFloat(x.quoteVolume) || 0,
+                        trades: parseInt(x.count, 10) || 0,
+                        change: parseFloat(x.priceChangePercent) || 0
+                    }))
+                    .filter(x => x.volume >= minVol && Math.abs(x.change) >= minChg && x.trades >= minTrd);
+
+                const byVol = [...list].sort((a, b) => b.volume - a.volume);
+                const byTrd = [...list].sort((a, b) => b.trades - a.trades);
+                const byChg = [...list].sort((a, b) => Math.abs(b.change) - Math.abs(a.change));
+
+                const volRank = new Map(byVol.map((x, i) => [x.symbol, i + 1]));
+                const trdRank = new Map(byTrd.map((x, i) => [x.symbol, i + 1]));
+                const chgRank = new Map(byChg.map((x, i) => [x.symbol, i + 1]));
+
+                list = list.map(x => {
+                    const rV = volRank.get(x.symbol) || 999;
+                    const rT = trdRank.get(x.symbol) || 999;
+                    const rC = chgRank.get(x.symbol) || 999;
+                    return { ...x, rV, rT, rC, totalRank: rV + rT + rC };
+                }).sort((a, b) => a.totalRank - b.totalRank).slice(0, 15);
+
+                if (!list.length) {
+                    tbody.innerHTML = `<tr><td colspan="9" class="py-6 text-center text-slate-400">No pairs match filters</td></tr>`;
+                    return;
+                }
+
+                tbody.innerHTML = list.map((x, i) => `
+                    <tr class="hover:bg-slate-800/50">
+                        <td class="py-2.5 px-3 font-mono text-slate-400">${i + 1}</td>
+                        <td class="py-2.5 px-3 font-bold text-white">${x.symbol}</td>
+                        <td class="py-2.5 px-3 font-mono">${Math.round(x.volume).toLocaleString()}</td>
+                        <td class="py-2.5 px-3 font-mono text-slate-300">${x.rV}</td>
+                        <td class="py-2.5 px-3 font-mono">${x.trades.toLocaleString()}</td>
+                        <td class="py-2.5 px-3 font-mono text-slate-300">${x.rT}</td>
+                        <td class="py-2.5 px-3 font-mono ${x.change >= 0 ? 'text-up' : 'text-down'}">${x.change >= 0 ? '+' : ''}${x.change.toFixed(2)}%</td>
+                        <td class="py-2.5 px-3 font-mono text-slate-300">${x.rC}</td>
+                        <td class="py-2.5 px-3 font-mono font-bold text-[#00ff88]">${x.totalRank}</td>
+                    </tr>
+                `).join('');
+            } catch (err) {
+                tbody.innerHTML = `<tr><td colspan="9" class="py-6 text-center text-down">API error</td></tr>`;
+            }
+        };
+    </script>
+</body>
+</html>
