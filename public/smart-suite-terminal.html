@@ -21,34 +21,99 @@
             --text-dim: #6688aa;
         }
 
-        body { 
-            background-color: var(--bg-dark); 
-            margin: 0; 
-            font-family: 'Inter', sans-serif; 
-            color: white; 
-            height: 100vh;
-            overflow: hidden;
+        *, *::before, *::after { box-sizing: border-box; }
+
+        html, body {
+            width: 100%;
+            min-height: 100vh;
+            margin: 0;
+            padding: 16px;
+            background: #05070a;
+            color: #e6fff2;
+            font-family: 'Inter', 'Segoe UI', sans-serif;
+            display: block;
+            overflow-x: hidden;
+            overflow-y: auto;
+        }
+
+        /* Единая шапка навигации (без кнопки I) */
+        .cs-topbar {
+            width: 100%;
+            max-width: 1400px;
+            margin: 0 auto 14px;
+            padding: 10px 16px;
+            border-radius: 12px;
+            border: 1px solid rgba(0, 255, 136, 0.7);
+            background: rgba(5, 12, 9, 0.92);
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            gap: 12px;
+            flex-wrap: wrap;
+            font-family: monospace;
+        }
+        .cs-topbar-title {
+            color: #00ff88;
+            font-size: 13px;
+            font-weight: 700;
+            letter-spacing: 1px;
+        }
+        .cs-topbar-title span { color: #ffffff; }
+        .cs-topbar-actions {
+            display: flex;
+            align-items: center;
+            gap: 8px;
+        }
+        .cs-nav-btn,
+        .cs-nav-btn.secondary {
+            display: inline-flex;
+            align-items: center;
+            justify-content: center;
+            height: 30px;
+            padding: 0 12px;
+            border-radius: 8px;
+            border: 1px solid rgba(0, 255, 136, 0.65);
+            background: #07110d;
+            color: #00ff88;
+            font-size: 12px;
+            font-weight: 700;
+            text-decoration: none;
+            cursor: pointer;
+            transition: background 0.15s ease;
+        }
+        .cs-nav-btn:hover {
+            background: rgba(0, 255, 136, 0.14);
+        }
+
+        /* Общая рамка терминала */
+        .cs-chart-shell {
+            width: 100%;
+            max-width: 1400px;
+            margin: 0 auto;
+            border-radius: 14px;
+            border: 1px solid rgba(0, 255, 136, 0.65);
+            background: #060c09;
+            padding: 18px;
+            box-shadow: 0 0 24px rgba(0, 255, 136, 0.08);
         }
 
         .main-layout {
-            display: flex; 
-            height: 100vh; 
-            padding: 15px; 
-            box-sizing: border-box; 
+            display: grid;
+            grid-template-columns: minmax(340px, 1fr) minmax(360px, 1.15fr);
             gap: 20px;
+            align-items: start;
         }
 
         /* --- ЛЕВАЯ ПАНЕЛЬ (АНАЛИТИКА) --- */
         .sidebar-analytics {
-            flex: 1;
             background: var(--card-bg);
             border: 1px solid var(--border);
-            border-radius: 24px;
+            border-radius: 20px;
             padding: 20px;
             display: flex;
             flex-direction: column;
             gap: 20px;
-            overflow-y: auto;
+            overflow: visible;
         }
 
         .widget-card {
@@ -56,118 +121,159 @@
             border: 1px solid var(--border);
             border-radius: 12px;
             padding: 20px;
-            box-shadow: 0 4px 20px rgba(0,0,0,0.5);
+            box-shadow: 0 4px 20px rgba(0, 0, 0, 0.5);
         }
 
         .header { display: flex; justify-content: space-between; align-items: center; margin-bottom: 12px; }
         .title { font-size: 14px; font-weight: bold; text-transform: uppercase; color: var(--accent); }
-        .timer { font-family: 'JetBrains Mono'; font-size: 10px; color: var(--text-dim); }
+        .timer { font-family: 'JetBrains Mono', monospace; font-size: 10px; color: var(--text-dim); }
 
         /* --- ПРАВАЯ ПАНЕЛЬ (ИНСТРУКЦИЯ) --- */
         .main-content {
-            flex: 1;
-            padding: 40px 60px;
-            overflow-y: auto;
-            background: var(--card-bg);
+            padding: 32px 36px;
             border: 1px solid var(--border);
-            border-radius: 24px;
+            border-radius: 20px;
             background: radial-gradient(circle at top right, #001a33 0%, #000b1a 100%);
+            overflow: visible;
         }
 
         .content-wrapper { max-width: 800px; }
 
-        h1 { font-size: 32px; margin-bottom: 10px; font-weight: 700; }
-        .subtitle { color: var(--text-dim); margin-bottom: 40px; font-size: 18px; }
+        h1 { font-size: 30px; margin: 0 0 10px; font-weight: 700; color: #ffffff; }
+        .subtitle { color: var(--text-dim); margin: 0 0 32px; font-size: 17px; }
 
         .guide-section {
             display: grid;
             grid-template-columns: 1fr 1fr;
-            gap: 30px;
-            margin-bottom: 50px;
+            gap: 24px;
+            margin-bottom: 36px;
         }
 
-        .guide-item h3 { color: var(--accent); font-size: 16px; margin-bottom: 10px; }
+        .guide-item h3 { color: var(--accent); font-size: 16px; margin: 0 0 10px; }
         .guide-item p { color: #ccddee; font-size: 14px; line-height: 1.6; margin: 0; }
 
         .gemini-advice {
-            background: linear-gradient(135deg, rgba(0, 162, 255, 0.1) 0%, rgba(0, 0, 0, 0) 100%);
+            background: linear-gradient(135deg, rgba(0, 162, 255, 0.12) 0%, rgba(0, 0, 0, 0) 100%);
             border-left: 4px solid var(--accent);
-            padding: 30px;
+            padding: 24px 28px;
             border-radius: 0 12px 12px 0;
         }
 
-        .gemini-header { display: flex; align-items: center; gap: 10px; margin-bottom: 15px; }
-        .gemini-avatar { width: 30px; height: 30px; background: var(--accent); border-radius: 50%; display: flex; align-items: center; justify-content: center; font-weight: bold; font-size: 12px; }
-        
-        .advice-text { font-style: italic; color: #eef4ff; line-height: 1.8; font-size: 16px; }
+        .gemini-header { display: flex; align-items: center; gap: 10px; margin-bottom: 14px; }
+        .gemini-avatar {
+            width: 30px;
+            height: 30px;
+            background: var(--accent);
+            border-radius: 50%;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            font-weight: bold;
+            font-size: 12px;
+            color: #ffffff;
+        }
+
+        .advice-text { font-style: italic; color: #eef4ff; line-height: 1.8; font-size: 15px; }
 
         .stats-row { display: flex; justify-content: space-between; margin-top: 15px; font-size: 12px; }
-        .stat-val { font-family: 'JetBrains Mono'; font-weight: bold; display: block; }
+        .stat-val { font-family: 'JetBrains Mono', monospace; font-weight: bold; display: block; }
+
+        @media (max-width: 960px) {
+            .main-layout { grid-template-columns: 1fr; }
+            .guide-section { grid-template-columns: 1fr; }
+            .main-content { padding: 24px 20px; }
+        }
     </style>
 </head>
 <body>
-<div class="main-layout">
-<aside class="sidebar-analytics">
-    <!-- NET FLOW -->
-    <div class="widget-card">
-        <div class="header">
-            <div class="title">Net Flow BTC</div>
-            <div class="timer">REFRESH: <span id="countdown">10:00</span></div>
-        </div>
-        <div style="height: 180px;"><canvas id="netFlowChart"></canvas></div>
-        <div class="stats-row">
-            <div style="color: var(--down-color)">INFLOW <span id="inflowVal" class="stat-val">0.0</span></div>
-            <div style="color: var(--up-color)">OUTFLOW <span id="outflowVal" class="stat-val">0.0</span></div>
-            <div style="text-align: right;">NET <span id="netVal" class="stat-val">0.0</span></div>
-        </div>
+
+<header class="cs-topbar">
+    <div class="cs-topbar-title">
+        <span id="cs-section">АНАЛИТИКА</span> — <span id="cs-page">SMART SUITE</span>
     </div>
-
-    <!-- LIQUIDATIONS -->
-    <div class="widget-card">
-        <div class="header">
-            <div class="title">Liquidation Heatmap</div>
-            <div class="timer" style="color: var(--up-color)">LIVE SOCKET</div>
-        </div>
-        <div style="height: 240px;"><canvas id="liqChart"></canvas></div>
-        <div style="font-size: 11px; color: var(--text-dim); margin-top: 10px; text-align: right;">
-            Session Total: <span id="totalLiqVal" style="color:white">$0.0k</span>
-        </div>
+    <div class="cs-topbar-actions">
+        <a href="/analytics.html" class="cs-nav-btn" id="cs-back">← Аналитика</a>
+        <a href="/" class="cs-nav-btn secondary" id="cs-home">Главная</a>
     </div>
-</aside>
+</header>
 
-<main class="main-content">
-    <div class="content-wrapper">
-        <h1>CryptoStatix Intelligence</h1>
-        <p id="sub-title" class="subtitle">Интерпретация данных в реальном времени</p>
+<main class="cs-chart-shell">
+    <div class="main-layout">
+        <aside class="sidebar-analytics">
+            <!-- NET FLOW -->
+            <div class="widget-card">
+                <div class="header">
+                    <div class="title">Net Flow BTC</div>
+                    <div class="timer">REFRESH: <span id="countdown">10:00</span></div>
+                </div>
+                <div style="height: 180px;"><canvas id="netFlowChart"></canvas></div>
+                <div class="stats-row">
+                    <div style="color: var(--down-color)">INFLOW <span id="inflowVal" class="stat-val">0.0</span></div>
+                    <div style="color: var(--up-color)">OUTFLOW <span id="outflowVal" class="stat-val">0.0</span></div>
+                    <div style="text-align: right;">NET <span id="netVal" class="stat-val">0.0</span></div>
+                </div>
+            </div>
 
-        <div class="guide-section">
-            <div class="guide-item">
-                <h3 id="net-flow-title">📊 Net Flow (Биржевые потоки)</h3>
-                <p id="net-flow-desc">Если столбики <b>красные</b> (Inflow) — киты заводят BTC на биржи. Это риск продаж. Если <b>зеленые</b> (Outflow) — активы уходят на холодные кошельки, создавая дефицит предложения.</p>
+            <!-- LIQUIDATIONS -->
+            <div class="widget-card">
+                <div class="header">
+                    <div class="title">Liquidation Heatmap</div>
+                    <div class="timer" style="color: var(--up-color)">LIVE SOCKET</div>
+                </div>
+                <div style="height: 240px;"><canvas id="liqChart"></canvas></div>
+                <div style="font-size: 11px; color: var(--text-dim); margin-top: 10px; text-align: right;">
+                    Session Total: <span id="totalLiqVal" style="color:white">$0.0k</span>
+                </div>
             </div>
-            <div class="guide-item">
-                <h3 id="liq-heatmap-title">🧼 Liquidation Heatmap</h3>
-                <p id="liq-heatmap-desc">Пузырьки показывают принудительное закрытие позиций. Большие красные пузыри на падении часто сигнализируют о <b>капитуляции</b> и близости локального дна.</p>
-            </div>
-        </div>
+        </aside>
 
-        <div class="gemini-advice">
-            <div class="gemini-header">
-                <div class="gemini-avatar">S</div>
-                <span id="gemini-title" style="font-weight: bold; color: var(--accent);">Совет от Swappy</span>
+        <section class="main-content">
+            <div class="content-wrapper">
+                <h1>CryptoStatix Intelligence</h1>
+                <p id="sub-title" class="subtitle">Интерпретация данных в реальном времени</p>
+
+                <div class="guide-section">
+                    <div class="guide-item">
+                        <h3 id="net-flow-title">📊 Net Flow (Биржевые потоки)</h3>
+                        <p id="net-flow-desc">Если столбики <b>красные</b> (Inflow) — киты заводят BTC на биржи. Это риск продаж. Если <b>зеленые</b> (Outflow) — активы уходят на холодные кошельки, создавая дефицит предложения.</p>
+                    </div>
+                    <div class="guide-item">
+                        <h3 id="liq-heatmap-title">🧼 Liquidation Heatmap</h3>
+                        <p id="liq-heatmap-desc">Пузырьки показывают принудительное закрытие позиций. Большие красные пузыри на падении часто сигнализируют о <b>капитуляции</b> и близости локального дна.</p>
+                    </div>
+                </div>
+
+                <div class="gemini-advice">
+                    <div class="gemini-header">
+                        <div class="gemini-avatar">S</div>
+                        <span id="gemini-title" style="font-weight: bold; color: var(--accent);">Совет от Swappy</span>
+                    </div>
+                    <div id="gemini-advice-text" class="advice-text">
+                        "Никогда не торгуйте только по одному индикатору. Если вы видите огромный приток (Inflow) на биржи, но ликвидаций шортов (зеленые пузыри) становится всё больше — это признак сильной борьбы. Ждите, пока Net Flow стабилизируется, прежде чем открывать позицию. Помните: ликвидации — это топливо для разворота!"
+                    </div>
+                </div>
             </div>
-            <div id="gemini-advice-text" class="advice-text">
-                "Никогда не торгуйте только по одному индикатору. Если вы видите огромный приток (Inflow) на биржи, но ликвидаций шортов (зеленые пузыри) становится всё больше — это признак сильной борьбы. Ждите, пока Net Flow стабилизируется, прежде чем открывать позицию. Помните: ликвидации — это топливо для разворота!"
-            </div>
-        </div>
+        </section>
     </div>
 </main>
-</div>
 
 <script>
-    // --- ДИНАМИЧЕСКИЙ ПЕРЕВОД ---
+    function resolveLang() {
+        const params = new URLSearchParams(window.location.search);
+        const qLang = (params.get('lang') || '').toUpperCase();
+        if (['RUS', 'UKR', 'ENG'].includes(qLang)) {
+            localStorage.setItem('selectedLanguage', qLang);
+            return qLang;
+        }
+        return localStorage.getItem('selectedLanguage') || 'RUS';
+    }
+
     const translations = {
         'ENG': {
+            section: 'ANALYTICS',
+            page: 'SMART SUITE',
+            back: '← Analytics',
+            home: 'Home',
             subtitle: 'Real-Time Data Interpretation',
             netFlowTitle: '📊 Net Flow (Exchange Flows)',
             netFlowDesc: 'Red Bars (Inflow): Whales are depositing BTC onto exchanges. This signals potential sell-side pressure. Green Bars (Outflow): Assets are being moved to cold storage, creating a supply crunch (deficit).',
@@ -177,6 +283,10 @@
             geminiAdvice: '"Never trade based on a single indicator alone. If you see massive Inflows to exchanges while short liquidations (green bubbles) are simultaneously rising, it’s a sign of a fierce market battle. Wait for the Net Flow to stabilize before entering a position. Remember: liquidations are the fuel for a market reversal!"'
         },
         'RUS': {
+            section: 'АНАЛИТИКА',
+            page: 'SMART SUITE',
+            back: '← Аналитика',
+            home: 'Главная',
             subtitle: 'Интерпретация данных в реальном времени',
             netFlowTitle: '📊 Net Flow (Биржевые потоки)',
             netFlowDesc: 'Если столбики <b>красные</b> (Inflow) — киты заводят BTC на биржи. Это риск продаж. Если <b>зеленые</b> (Outflow) — активы уходят на холодные кошельки, создавая дефицит предложения.',
@@ -186,6 +296,10 @@
             geminiAdvice: '"Никогда не торгуйте только по одному индикатору. Если вы видите огромный приток (Inflow) на биржи, но ликвидаций шортов (зеленые пузыри) становится всё больше — это признак сильной борьбы. Ждите, пока Net Flow стабилизируется, прежде чем открывать позицию. Помните: ликвидации — это топливо для разворота!"'
         },
         'UKR': {
+            section: 'АНАЛІТИКА',
+            page: 'SMART SUITE',
+            back: '← Аналітика',
+            home: 'Головна',
             subtitle: 'Інтерпретація даних у реальному часі',
             netFlowTitle: '📊 Net Flow (Біржові потоки)',
             netFlowDesc: 'Якщо стовпчики <b>червоні</b> (Inflow) — кити заводять BTC на біржі. Це ризик продажів. Якщо <b>зелені</b> (Outflow) — активи йдуть на холодні гаманці, створюючи дефіцит пропозиції.',
@@ -197,9 +311,15 @@
     };
 
     function applyTranslations() {
-        const lang = localStorage.getItem('selectedLanguage') || 'RUS';
+        const lang = resolveLang();
         const t = translations[lang] || translations['RUS'];
-        
+
+        document.getElementById('cs-section').textContent = t.section;
+        document.getElementById('cs-page').textContent = t.page;
+        document.getElementById('cs-back').textContent = t.back;
+        document.getElementById('cs-back').href = `/analytics.html?lang=${lang}`;
+        document.getElementById('cs-home').textContent = t.home;
+
         document.getElementById('sub-title').innerText = t.subtitle;
         document.getElementById('net-flow-title').innerText = t.netFlowTitle;
         document.getElementById('net-flow-desc').innerHTML = t.netFlowDesc;
@@ -209,16 +329,14 @@
         document.getElementById('gemini-advice-text').innerText = t.geminiAdvice;
     }
 
-    // Слушатель изменений
     window.addEventListener('storage', (e) => {
         if (e.key === 'selectedLanguage') applyTranslations();
     });
-    
-    // Периодическая проверка (на всякий случай)
-    let currentLang = localStorage.getItem('selectedLanguage');
+
+    let currentLang = resolveLang();
     setInterval(() => {
         const lang = localStorage.getItem('selectedLanguage');
-        if (lang !== currentLang) {
+        if (lang && lang !== currentLang && ['RUS', 'UKR', 'ENG'].includes(lang)) {
             currentLang = lang;
             applyTranslations();
         }
@@ -228,31 +346,30 @@
 
     // --- JS LOGIC ---
     const API_KEY = 'ВАШ_КЛЮЧ_ЗДЕСЬ';
-    
-    // Net Flow
+
     const netCtx = document.getElementById('netFlowChart').getContext('2d');
     let timeLeft = 600;
     const netChart = new Chart(netCtx, {
         type: 'bar',
-        data: { labels: ['T-50','T-40','T-30','T-20','T-10','NOW'], datasets: [{ data: [0,0,0,0,0,0], backgroundColor: [], borderRadius: 4 }] },
-        options: { responsive: true, maintainAspectRatio: false, plugins: { legend: { display: false } }, scales: { y: { ticks: { color: '#6688aa', font: {size: 9} }, grid: { color: '#1a3a5a'} }, x: { ticks: { color: '#6688aa', font: {size: 9} } } } }
+        data: { labels: ['T-50', 'T-40', 'T-30', 'T-20', 'T-10', 'NOW'], datasets: [{ data: [0, 0, 0, 0, 0, 0], backgroundColor: [], borderRadius: 4 }] },
+        options: { responsive: true, maintainAspectRatio: false, plugins: { legend: { display: false } }, scales: { y: { ticks: { color: '#6688aa', font: { size: 9 } }, grid: { color: '#1a3a5a' } }, x: { ticks: { color: '#6688aa', font: { size: 9 } } } } }
     });
 
     async function fetchNetFlow() {
-        if (API_KEY === 'ВАШ_КЛЮЧ_ЗДЕСЬ') { updateNetUI(Math.random()*300, Math.random()*350); return; }
+        if (API_KEY === 'ВАШ_КЛЮЧ_ЗДЕСЬ') { updateNetUI(Math.random() * 300, Math.random() * 350); return; }
         try {
-            const start = Math.floor(Date.now()/1000)-600;
+            const start = Math.floor(Date.now() / 1000) - 600;
             const res = await fetch(`https://api.whale-alert.io/v1/transactions?api_key=${API_KEY}&min_value=500000&start=${start}&currency=bitcoin`);
             const data = await res.json();
             let inf = 0, out = 0;
-            if(data.transactions) {
+            if (data.transactions) {
                 data.transactions.forEach(tx => {
-                    if(tx.to.owner_type === 'exchange') inf += tx.amount;
-                    if(tx.from.owner_type === 'exchange') out += tx.amount;
+                    if (tx.to.owner_type === 'exchange') inf += tx.amount;
+                    if (tx.from.owner_type === 'exchange') out += tx.amount;
                 });
             }
             updateNetUI(inf, out);
-        } catch(e) { timeLeft = 30; }
+        } catch (e) { timeLeft = 30; }
     }
 
     function updateNetUI(inf, out) {
@@ -262,39 +379,38 @@
         netChart.update();
         document.getElementById('inflowVal').innerText = inf.toFixed(1);
         document.getElementById('outflowVal').innerText = out.toFixed(1);
-        document.getElementById('netVal').innerText = (net>0?'+':'')+net;
-        document.getElementById('netVal').style.color = net>=0?'#ff4d4f':'#52c41a';
+        document.getElementById('netVal').innerText = (net > 0 ? '+' : '') + net;
+        document.getElementById('netVal').style.color = net >= 0 ? '#ff4d4f' : '#52c41a';
         timeLeft = 600;
     }
 
-    // Liquidations
     const liqCtx = document.getElementById('liqChart').getContext('2d');
     let liqData = [];
     let totalLiqSum = 0;
     const liqChart = new Chart(liqCtx, {
         type: 'bubble',
         data: { datasets: [{ data: [], backgroundColor: [] }] },
-        options: { responsive: true, maintainAspectRatio: false, plugins: { legend: { display: false } }, scales: { y: { ticks: { color: '#6688aa', font: {size: 9} }, grid: { color: '#1a3a5a'} }, x: { type: 'time', time: { unit: 'minute' }, ticks: { color: '#6688aa', font: {size: 9} } } } }
+        options: { responsive: true, maintainAspectRatio: false, plugins: { legend: { display: false } }, scales: { y: { ticks: { color: '#6688aa', font: { size: 9 } }, grid: { color: '#1a3a5a' } }, x: { type: 'time', time: { unit: 'minute' }, ticks: { color: '#6688aa', font: { size: 9 } } } } }
     });
 
     const ws = new WebSocket('wss://fstream.binance.com/ws/btcusdt@forceOrder');
     ws.onmessage = (e) => {
         const msg = JSON.parse(e.data).o;
         const p = parseFloat(msg.p), q = parseFloat(msg.q), side = msg.S, usd = p * q;
-        if(usd < 1000) return;
-        const newPoint = { x: Date.now(), y: p, r: Math.max(3, Math.log10(usd)*2) };
+        if (usd < 1000) return;
+        const newPoint = { x: Date.now(), y: p, r: Math.max(3, Math.log10(usd) * 2) };
         liqData.push(newPoint);
         liqChart.data.datasets[0].backgroundColor.push(side === 'SELL' ? 'rgba(255, 77, 79, 0.7)' : 'rgba(82, 196, 26, 0.7)');
         totalLiqSum += usd;
-        document.getElementById('totalLiqVal').innerText = `$${(totalLiqSum/1000).toFixed(1)}k`;
-        if(liqData.length > 50) { liqData.shift(); liqChart.data.datasets[0].backgroundColor.shift(); }
+        document.getElementById('totalLiqVal').innerText = `$${(totalLiqSum / 1000).toFixed(1)}k`;
+        if (liqData.length > 50) { liqData.shift(); liqChart.data.datasets[0].backgroundColor.shift(); }
         liqChart.data.datasets[0].data = liqData; liqChart.update('none');
     };
 
     setInterval(() => {
-        timeLeft--; if(timeLeft < 0) fetchNetFlow();
-        const m = Math.floor(timeLeft/60), s = timeLeft%60;
-        document.getElementById('countdown').innerText = `${m}:${s<10?'0'+s:s}`;
+        timeLeft--; if (timeLeft < 0) fetchNetFlow();
+        const m = Math.floor(timeLeft / 60), s = timeLeft % 60;
+        document.getElementById('countdown').innerText = `${m}:${s < 10 ? '0' + s : s}`;
     }, 1000);
 
     fetchNetFlow();

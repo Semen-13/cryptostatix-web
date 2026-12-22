@@ -1,0 +1,289 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>CryptoStatix PRO — Market Intelligence Terminal</title>
+    <meta name="description" content="Events Calendar and Market Intelligence Terminal on CryptoStatix Pro: macroeconomic releases, volatility levels, and trading schedule.">
+    <link rel="canonical" href="https://cryptostatix.pp.ua/events-calendar.html">
+    <meta name="robots" content="index, follow">
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800;900&family=Orbitron:wght@700&display=swap" rel="stylesheet">
+    <style>
+        *, *::before, *::after { box-sizing: border-box; }
+
+        html, body {
+            width: 100%;
+            min-height: 100vh;
+            margin: 0;
+            padding: 16px;
+            background: #05070a;
+            color: #e6fff2;
+            font-family: 'Segoe UI', Roboto, Helvetica, Arial, sans-serif;
+            display: block;
+            overflow-x: hidden;
+        }
+
+        /* Верхняя шапка — стиль как в dominance-history.html */
+        .cs-topbar {
+            width: 100%;
+            max-width: 1400px;
+            margin: 0 auto 14px;
+            padding: 10px 16px;
+            border-radius: 12px;
+            border: 1px solid rgba(0, 255, 136, 0.7);
+            background: rgba(5, 12, 9, 0.92);
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            gap: 12px;
+            flex-wrap: wrap;
+            font-family: monospace;
+        }
+        .cs-topbar-title {
+            color: #00ff88;
+            font-size: 13px;
+            font-weight: 700;
+            letter-spacing: 1px;
+        }
+        .cs-topbar-title span { color: #ffffff; }
+        .cs-topbar-actions {
+            display: flex;
+            align-items: center;
+            gap: 8px;
+            flex-wrap: wrap;
+        }
+        .cs-nav-btn,
+        .cs-nav-btn.secondary,
+        .cs-info-btn {
+            display: inline-flex;
+            align-items: center;
+            justify-content: center;
+            height: 30px;
+            border-radius: 8px;
+            border: 1px solid rgba(0, 255, 136, 0.65);
+            background: #07110d;
+            color: #00ff88;
+            font-size: 12px;
+            font-weight: 700;
+            text-decoration: none;
+            cursor: pointer;
+            transition: background 0.15s ease;
+        }
+        .cs-nav-btn {
+            padding: 0 12px;
+            font-family: monospace;
+        }
+        .cs-info-btn {
+            width: 30px;
+            padding: 0;
+            font-family: Georgia, serif;
+            font-style: italic;
+            font-size: 16px;
+            line-height: 1;
+        }
+        .cs-nav-btn:hover,
+        .cs-info-btn:hover {
+            background: rgba(0, 255, 136, 0.14);
+        }
+
+        .page-wrap {
+            width: 100%;
+            max-width: 1400px;
+            margin: 0 auto;
+            display: flex;
+            flex-direction: column;
+            min-height: calc(100vh - 108px);
+        }
+
+        @keyframes stx-pulse {
+            0% { transform: scale(0.95); box-shadow: 0 0 0 0 color-mix(in srgb, var(--detail-color) 70%, transparent); }
+            70% { transform: scale(1); box-shadow: 0 0 0 10px color-mix(in srgb, var(--detail-color) 0%, transparent); }
+            100% { transform: scale(0.95); box-shadow: 0 0 0 0 color-mix(in srgb, var(--detail-color) 0%, transparent); }
+        }
+        #stx-modal .content-container::-webkit-scrollbar { width: 6px; }
+        #stx-modal .content-container::-webkit-scrollbar-track { background: #111827; }
+        #stx-modal .content-container::-webkit-scrollbar-thumb { background: #334155; border-radius: 3px; }
+    </style>
+</head>
+<body>
+    <header class="cs-topbar">
+        <div class="cs-topbar-title">
+            <span id="top-section">АНАЛИТИКА</span> — <span id="top-name">КАЛЕНДАРЬ СОБЫТИЙ</span>
+        </div>
+        <div class="cs-topbar-actions">
+            <button type="button" class="cs-info-btn" id="cs-guide-btn" aria-label="Инструкция терминала" title="Инструкция терминала" onclick="document.getElementById('stx-modal').style.display='flex'">i</button>
+            <a href="/analytics.html" class="cs-nav-btn" id="btn-analytics">← Аналитика</a>
+            <a href="/" class="cs-nav-btn secondary" id="btn-home">Главная</a>
+        </div>
+    </header>
+
+    <div class="page-wrap" id="calendar-mount"></div>
+
+    <script>
+        (function () {
+            const params = new URLSearchParams(window.location.search);
+            const qLang = (params.get('lang') || '').toUpperCase();
+            const lang = ['RUS', 'UKR', 'ENG'].includes(qLang)
+                ? (localStorage.setItem('selectedLanguage', qLang), qLang)
+                : (localStorage.getItem('selectedLanguage') || 'RUS');
+
+            const color = '#00ff88';
+
+            const topMap = {
+                ENG: { section: 'ANALYTICS', name: 'EVENTS CALENDAR', analytics: '← Analytics', home: 'Home', aria: 'Terminal Manual' },
+                UKR: { section: 'АНАЛІТИКА', name: 'КАЛЕНДАР ПОДІЙ', analytics: '← Аналітика', home: 'Головна', aria: 'Інструкція термінала' },
+                RUS: { section: 'АНАЛИТИКА', name: 'КАЛЕНДАРЬ СОБЫТИЙ', analytics: '← Аналитика', home: 'Главная', aria: 'Инструкция терминала' }
+            };
+            const topCur = topMap[lang] || topMap.RUS;
+            document.getElementById('top-section').textContent = topCur.section;
+            document.getElementById('top-name').textContent = topCur.name;
+
+            const infoBtn = document.getElementById('cs-guide-btn');
+            infoBtn.setAttribute('aria-label', topCur.aria);
+            infoBtn.title = topCur.aria;
+
+            const btnAnalytics = document.getElementById('btn-analytics');
+            btnAnalytics.textContent = topCur.analytics;
+            btnAnalytics.href = `/analytics.html?lang=${lang}`;
+
+            const btnHome = document.getElementById('btn-home');
+            btnHome.textContent = topCur.home;
+            btnHome.href = `/?lang=${lang}`;
+
+            const t = {
+                ENG: {
+                    manual: 'Terminal Manual',
+                    timeTitle: '🕒 Time Settings',
+                    timeDesc: 'By default, the terminal displays your local time. To verify the time zone or switch to UTC, click the gear icon within the widget or check your system settings.',
+                    columnsTitle: '📊 Column Definitions:',
+                    actual: 'ACTUAL',
+                    actualDesc: 'The real-time data point. Released at the exact moment of the event.',
+                    forecast: 'FORECAST',
+                    forecastDesc: 'Analyst consensus. The market has typically already priced this in.',
+                    previous: 'PREVIOUS',
+                    previousDesc: 'Data from the prior period for comparison.',
+                    volatilityTitle: '🔥 Volatility Levels:',
+                    highDesc: '<b>Critical:</b> Includes Fed rate decisions and inflation data (CPI/PCE). Expect sharp movements in BTC.',
+                    medDesc: '<b>Moderate:</b> Includes speeches by officials and PMI indices. These influence the intraday trend.',
+                    lowDesc: '<b>Low:</b> Minor reports. Usually, these do not significantly impact market conditions.',
+                    button: 'GOT IT'
+                },
+                RUS: {
+                    manual: 'Инструкция терминала',
+                    timeTitle: '🕒 Настройка времени',
+                    timeDesc: 'По умолчанию отображается <b>ваше местное время</b>. Чтобы сверить пояс или переключить на UTC, нажмите на иконку шестеренки внутри виджета или проверьте настройки вашей системы.',
+                    columnsTitle: '📊 Значение колонок:',
+                    actual: 'ACTUAL',
+                    actualDesc: 'Текущий факт. Выходит в момент события.',
+                    forecast: 'FORECAST',
+                    forecastDesc: 'Прогноз аналитиков. Рынок уже учел его в цене.',
+                    previous: 'PREVIOUS',
+                    previousDesc: 'Данные прошлого периода для сравнения.',
+                    volatilityTitle: '🔥 Уровни волатильности:',
+                    highDesc: '<b>Критично:</b> Ставки ФРС, инфляция (CPI/PCE). Возможны резкие движения BTC.',
+                    medDesc: '<b>Умеренно:</b> Речи чиновников, индексы PMI. Влияют на внутридневной тренд.',
+                    lowDesc: '<b>Низко:</b> Второстепенные отчеты. Обычно не меняют рыночную ситуацию значительно.',
+                    button: 'ПОНЯТНО'
+                },
+                UKR: {
+                    manual: 'Інструкція термінала',
+                    timeTitle: '🕒 Налаштування часу',
+                    timeDesc: 'За замовчуванням відображається <b>ваш місцевий час</b>. Щоб звірити пояс або переключити на UTC, натисніть на іконку шестерні всередині віджета або перевірте налаштування вашої системи.',
+                    columnsTitle: '📊 Значення колонок:',
+                    actual: 'ACTUAL',
+                    actualDesc: 'Поточний факт. Виходить у момент події.',
+                    forecast: 'FORECAST',
+                    forecastDesc: 'Прогноз аналітиків. Ринок уже врахував його в ціні.',
+                    previous: 'PREVIOUS',
+                    previousDesc: 'Дані минулого періоду для порівняння.',
+                    volatilityTitle: '🔥 Рівні волатильності:',
+                    highDesc: '<b>Критично:</b> Ставки ФРС, інфляція (CPI/PCE). Можливі різкі рухи BTC.',
+                    medDesc: '<b>Помірно:</b> Промови чиновників, індекси PMI. Впливають на внутрішньоденний тренд.',
+                    lowDesc: '<b>Низько:</b> Другорядні звіти. Зазвичай не змінюють ринкову ситуацію значно.',
+                    button: 'ЗРОЗУМІЛО'
+                }
+            };
+
+            const cur = t[lang] || t.RUS;
+            const tvLocale = lang === 'ENG' ? 'en' : 'ru';
+
+            document.getElementById('calendar-mount').innerHTML = `
+                <div style="width: 100%; flex: 1; padding: 0; box-sizing: border-box; height: 100%; display: flex; flex-direction: column;">
+                    <section id="stx-terminal" style="margin: 0; padding: 0; height: 100%; display: flex; flex-direction: column; position: relative; font-family: 'Inter', sans-serif; width: 100%; flex: 1;">
+                        <div class="detail-chart-placeholder" style="--detail-color: ${color}; background: #0f172a; flex-grow: 1; display: flex; flex-direction: column; overflow: hidden; margin: 0; height: 100%; border-radius: 14px; border: 1px solid rgba(0, 255, 136, 0.55);">
+                            <div style="padding: 15px 20px; border-bottom: 1px solid color-mix(in srgb, ${color} 30%, transparent); background: rgba(255,255,255,0.03); display: flex; align-items: center; gap: 12px;">
+                                <div style="width: 10px; height: 10px; background: ${color}; border-radius: 50%; box-shadow: 0 0 10px ${color}; animation: stx-pulse 2s infinite;"></div>
+                                <h3 style="color: #f9fafb; margin: 0; font-size: 14px; text-transform: uppercase; font-weight: 700; letter-spacing: 1.5px; font-family: 'Orbitron', sans-serif;">
+                                    Market Intelligence Terminal
+                                </h3>
+                            </div>
+
+                            <div style="flex-grow: 1; width: 100%; background: #111827; min-height: 620px;">
+                                <iframe
+                                    src="https://www.tradingview-widget.com/embed-widget/events/?locale=${tvLocale}#%7B%22colorTheme%22%3A%22dark%22%2C%22isTransparent%22%3Atrue%2C%22width%22%3A%22100%25%22%2C%22height%22%3A%22100%25%22%2C%22importanceFilter%22%3A%22-1%2C0%2C1%22%2C%22currencyFilter%22%3A%22USD%2CEUR%2CJPY%2CGBP%2CAUD%2CCAD%2CCHF%22%7D"
+                                    width="100%" height="100%" frameborder="0" style="border: none; min-height: 620px;">
+                                </iframe>
+                            </div>
+                        </div>
+                    </section>
+                </div>
+
+                <div id="stx-modal" style="display: none; position: fixed; top: 0; left: 0; width: 100%; height: 100%; background: rgba(0,0,0,0.92); z-index: 9999; justify-content: center; align-items: center; backdrop-filter: blur(10px);">
+                    <div class="content-container" style="background: #1e293b; border: 1px solid ${color}; width: 95%; max-width: 600px; padding: 35px; border-radius: 20px; position: relative; color: #f1f5f9; max-height: 85vh; overflow-y: auto; box-shadow: 0 0 50px rgba(0,0,0,0.6); display: flex; flex-direction: column; gap: 20px;">
+                        <button type="button" onclick="document.getElementById('stx-modal').style.display='none'" style="position: absolute; top: 20px; right: 20px; background: rgba(255,255,255,0.05); border: 1px solid rgba(255,255,255,0.1); border-radius: 50%; width: 32px; height: 32px; color: #64748b; font-size: 16px; cursor: pointer; transition: 0.2s; display: flex; align-items: center; justify-content: center;" onmouseover="this.style.color='#fff'; this.style.borderColor='${color}'" onmouseout="this.style.color='#64748b'; this.style.borderColor='rgba(255,255,255,0.1)'">✕</button>
+
+                        <h2 style="margin: 0 0 10px 0; color: ${color}; font-size: 20px; border-bottom: 2px solid ${color}; padding-bottom: 12px; text-transform: uppercase; font-family: 'Orbitron', sans-serif; letter-spacing: 2px;">
+                            ${cur.manual}
+                        </h2>
+
+                        <div style="margin-top: 10px; background: color-mix(in srgb, ${color} 10%, transparent); padding: 18px; border-left: 4px solid ${color}; border-radius: 8px;">
+                            <h4 style="margin: 0 0 10px 0; font-size: 14px; color: ${color}; text-transform: uppercase; font-weight: 800;">${cur.timeTitle}</h4>
+                            <p style="font-size: 13px; color: #94a3b8; margin: 0; line-height: 1.6;">
+                                ${cur.timeDesc}
+                            </p>
+                        </div>
+
+                        <h4 style="margin: 10px 0 0px 0; font-size: 14px; color: ${color}; text-transform: uppercase; font-weight: 800; letter-spacing: 1px;">${cur.columnsTitle}</h4>
+                        <div style="display: grid; grid-template-columns: 1fr 1fr 1fr; gap: 12px; margin-bottom: 10px;">
+                            <div style="background: #0f172a; padding: 15px; border-radius: 12px; border: 1px solid #334155;">
+                                <div style="color: #f1f5f9; font-size: 11px; font-weight: bold; margin-bottom: 8px; letter-spacing: 1px;">${cur.actual}</div>
+                                <div style="font-size: 10px; color: #94a3b8; line-height: 1.4;">${cur.actualDesc}</div>
+                            </div>
+                            <div style="background: #0f172a; padding: 15px; border-radius: 12px; border: 1px solid #334155;">
+                                <div style="color: #f1f5f9; font-size: 11px; font-weight: bold; margin-bottom: 8px; letter-spacing: 1px;">${cur.forecast}</div>
+                                <div style="font-size: 10px; color: #94a3b8; line-height: 1.4;">${cur.forecastDesc}</div>
+                            </div>
+                            <div style="background: #0f172a; padding: 15px; border-radius: 12px; border: 1px solid #334155;">
+                                <div style="color: #f1f5f9; font-size: 11px; font-weight: bold; margin-bottom: 8px; letter-spacing: 1px;">${cur.previous}</div>
+                                <div style="font-size: 10px; color: #94a3b8; line-height: 1.4;">${cur.previousDesc}</div>
+                            </div>
+                        </div>
+
+                        <h4 style="margin: 10px 0 0px 0; font-size: 14px; color: ${color}; text-transform: uppercase; font-weight: 800; letter-spacing: 1px;">${cur.volatilityTitle}</h4>
+                        <div style="display: flex; flex-direction: column; gap: 15px;">
+                            <div style="display: flex; gap: 15px; align-items: flex-start; background: rgba(255,255,255,0.02); padding: 10px; border-radius: 10px;">
+                                <div style="min-width: 70px; height: 26px; background: #ef4444; border-radius: 6px; display: flex; align-items: center; justify-content: center; font-size: 10px; font-weight: 900; color: #fff; box-shadow: 0 4px 10px rgba(239, 68, 68, 0.3);">HIGH</div>
+                                <div style="font-size: 13px; color: #cbd5e1; line-height: 1.5;">${cur.highDesc}</div>
+                            </div>
+                            <div style="display: flex; gap: 15px; align-items: flex-start; background: rgba(255,255,255,0.02); padding: 10px; border-radius: 10px;">
+                                <div style="min-width: 70px; height: 26px; background: #f59e0b; border-radius: 6px; display: flex; align-items: center; justify-content: center; font-size: 10px; font-weight: 900; color: #fff; box-shadow: 0 4px 10px rgba(245, 158, 11, 0.3);">MEDIUM</div>
+                                <div style="font-size: 13px; color: #cbd5e1; line-height: 1.5;">${cur.medDesc}</div>
+                            </div>
+                            <div style="display: flex; gap: 15px; align-items: flex-start; background: rgba(255,255,255,0.02); padding: 10px; border-radius: 10px;">
+                                <div style="min-width: 70px; height: 26px; background: #64748b; border-radius: 6px; display: flex; align-items: center; justify-content: center; font-size: 10px; font-weight: 900; color: #f1f5f9;">LOW</div>
+                                <div style="font-size: 13px; color: #94a3b8; line-height: 1.5;">${cur.lowDesc}</div>
+                            </div>
+                        </div>
+
+                        <button type="button" onclick="document.getElementById('stx-modal').style.display='none'" style="margin-top: 15px; width: 100%; padding: 16px; background: ${color}; border: none; border-radius: 12px; color: #000; font-weight: 800; cursor: pointer; transition: 0.3s; text-transform: uppercase; letter-spacing: 2px; box-shadow: 0 10px 20px color-mix(in srgb, ${color} 30%, transparent);" onmouseover="this.style.opacity='0.8'; this.style.transform='translateY(-2px)'" onmouseout="this.style.opacity='1'; this.style.transform='translateY(0)'">${cur.button}</button>
+                    </div>
+                </div>
+            `;
+
+            const modal = document.getElementById('stx-modal');
+            modal.addEventListener('click', (e) => { if (e.target === modal) modal.style.display = 'none'; });
+            document.addEventListener('keydown', (e) => { if (e.key === 'Escape') modal.style.display = 'none'; });
+        })();
+    </script>
+</body>
+</html>

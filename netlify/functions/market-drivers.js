@@ -1,5 +1,6 @@
 import { getStore } from '@netlify/blobs';
 import axios from 'axios';
+import { submitToGoogleIndex } from '../../src/utils/indexer.js';
 
 const driversStoreName = 'market-drivers';
 
@@ -505,6 +506,12 @@ async function saveDriverArticle(store, articlePayload) {
   await store.setJSON('latest', articlePayload);
   await store.setJSON(`history/${articlePayload.eventId}`, articlePayload);
   console.log(`Статья драйвера сохранена в Blobs: latest и history/${articlePayload.eventId}`);
+
+  try {
+    await submitToGoogleIndex('market-drivers.html');
+  } catch (indexErr) {
+    console.warn('Ошибка автоиндексации драйверов крипторынка:', indexErr.message);
+  }
 }
 
 async function markDriverProcessed(store, state, current) {

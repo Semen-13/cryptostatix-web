@@ -2,8 +2,9 @@
 <html lang="en">
 <head>
     <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <title>CryptoStatix RSI PRO - Signal Only</title>
-    <meta name="description" content="RSI PRO terminal on CryptoStatix: live overbought/oversold signals, momentum indicators, and market structure.">
+    <meta name="description" content="CryptoStatix RSI PRO: real-time crypto RSI (14) overbought and oversold signals on 5M, 1H, and 1D timeframes.">
     <link rel="canonical" href="https://cryptostatix.pp.ua/rsi-terminal.html">
     <meta name="robots" content="index, follow">
     <style>
@@ -12,106 +13,410 @@
             --white: #ffffff; --dim: #94a3b8; --accent: #60a5fa;
             --up: #10b981; --down: #ef4444;
         }
-        html, body { height: 100%; margin: 0; background: #05070a; overflow: hidden; font-family: 'Inter', sans-serif; color: var(--white); }
-        .scanner-container { display: flex; flex-direction: column; width: 100%; max-width: 800px; height: 100vh; margin: 0 auto; background: var(--bg-main); border-left: 1px solid var(--border); border-right: 1px solid var(--border); }
-        
-        .header { padding: 20px; background: var(--bg-card); border-bottom: 1px solid var(--border); }
-        .header-top { display: flex; justify-content: space-between; align-items: center; margin-bottom: 15px; }
+
+        *, *::before, *::after { box-sizing: border-box; }
+
+        html, body {
+            width: 100%;
+            min-height: 100vh;
+            margin: 0;
+            padding: 16px;
+            background: #05070a;
+            color: #e6fff2;
+            font-family: 'Segoe UI', Roboto, Helvetica, Arial, sans-serif;
+            display: block;
+            overflow-x: hidden;
+        }
+
+        /* Единая шапка навигации */
+        .cs-topbar {
+            width: 100%;
+            max-width: 1400px;
+            margin: 0 auto 14px;
+            padding: 10px 16px;
+            border-radius: 12px;
+            border: 1px solid rgba(0, 255, 136, 0.7);
+            background: rgba(5, 12, 9, 0.92);
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            gap: 12px;
+            flex-wrap: wrap;
+            font-family: monospace;
+        }
+        .cs-topbar-title {
+            color: #00ff88;
+            font-size: 13px;
+            font-weight: 700;
+            letter-spacing: 1px;
+        }
+        .cs-topbar-title span { color: #ffffff; }
+        .cs-topbar-actions {
+            display: flex;
+            align-items: center;
+            gap: 8px;
+        }
+        .cs-nav-btn,
+        .cs-nav-btn.secondary,
+        .cs-info-btn {
+            display: inline-flex;
+            align-items: center;
+            justify-content: center;
+            height: 30px;
+            border-radius: 8px;
+            border: 1px solid rgba(0, 255, 136, 0.65);
+            background: #07110d;
+            color: #00ff88;
+            font-size: 12px;
+            font-weight: 700;
+            text-decoration: none;
+            cursor: pointer;
+            transition: background 0.15s ease;
+        }
+        .cs-nav-btn { padding: 0 12px; }
+        .cs-info-btn {
+            width: 30px;
+            padding: 0;
+            font-family: Georgia, serif;
+            font-style: italic;
+            font-size: 16px;
+            line-height: 1;
+        }
+        .cs-nav-btn:hover,
+        .cs-info-btn:hover {
+            background: rgba(0, 255, 136, 0.14);
+        }
+
+        /* Общая рамка терминала */
+        .cs-chart-shell {
+            width: 100%;
+            max-width: 1400px;
+            margin: 0 auto;
+            border-radius: 14px;
+            border: 1px solid rgba(0, 255, 136, 0.65);
+            background: #060c09;
+            padding: 14px;
+            box-shadow: 0 0 24px rgba(0, 255, 136, 0.08);
+        }
+
+        .scanner-container {
+            display: flex;
+            flex-direction: column;
+            width: 100%;
+            max-width: 960px;
+            min-height: 540px;
+            max-height: calc(100vh - 140px);
+            margin: 0 auto;
+            background: var(--bg-main);
+            border: 1px solid var(--border);
+            border-radius: 10px;
+            overflow: hidden;
+        }
+
+        .header { padding: 18px 20px; background: var(--bg-card); border-bottom: 1px solid var(--border); }
+        .header-top { display: flex; justify-content: space-between; align-items: center; margin-bottom: 14px; }
         .title { font-weight: 900; font-size: 16px; text-transform: uppercase; color: var(--accent); letter-spacing: 1.5px; }
-        
-        .progress-container { width: 100%; height: 2px; background: #05070a; margin-bottom: 15px; border-radius: 2px; overflow: hidden; }
+
+        .progress-container { width: 100%; height: 2px; background: #05070a; margin-bottom: 14px; border-radius: 2px; overflow: hidden; }
         #progressBar { width: 0%; height: 100%; background: var(--accent); transition: width 0.3s; }
 
-        .tf-selector { display: flex; gap: 8px; margin-bottom: 15px; }
+        .tf-selector { display: flex; gap: 8px; }
         .tf-btn { background: #05070a; border: 1px solid var(--border); color: var(--dim); padding: 8px 16px; border-radius: 6px; cursor: pointer; font-size: 11px; font-weight: bold; }
         .tf-btn.active { background: var(--accent); color: #000; border-color: var(--accent); }
 
         .table-wrapper { flex-grow: 1; overflow-y: auto; }
         table { width: 100%; border-collapse: collapse; }
-        th { position: sticky; top: 0; background: var(--bg-card); color: var(--dim); font-size: 10px; text-transform: uppercase; padding: 15px; text-align: left; border-bottom: 1px solid var(--border); z-index: 5; }
+        th { position: sticky; top: 0; background: var(--bg-card); color: var(--dim); font-size: 10px; text-transform: uppercase; padding: 14px 15px; text-align: left; border-bottom: 1px solid var(--border); z-index: 5; }
         td { padding: 14px 15px; border-bottom: 1px solid #161e2c; font-size: 14px; }
-        
+
         .rsi-val { font-family: 'JetBrains Mono', monospace; font-weight: bold; font-size: 15px; }
-        .oversold { color: var(--up); } 
+        .oversold { color: var(--up); }
         .overbought { color: var(--down); }
 
         .badge { padding: 4px 10px; border-radius: 5px; font-size: 11px; font-weight: 800; text-transform: uppercase; }
         .bg-up { background: rgba(16, 185, 129, 0.15); border: 1px solid var(--up); color: var(--up); }
         .bg-down { background: rgba(239, 68, 68, 0.15); border: 1px solid var(--down); color: var(--down); }
-        
+
         .empty-state { padding: 40px; text-align: center; color: var(--dim); font-size: 13px; letter-spacing: 0.5px; }
+
+        /* Модальное окно справки */
+        .cs-modal-backdrop {
+            position: fixed;
+            inset: 0;
+            background: rgba(0, 0, 0, 0.78);
+            backdrop-filter: blur(5px);
+            display: none;
+            align-items: center;
+            justify-content: center;
+            padding: 16px;
+            z-index: 9999;
+        }
+        .cs-modal-backdrop.is-open { display: flex; }
+        .cs-modal {
+            width: 100%;
+            max-width: 540px;
+            max-height: 85vh;
+            overflow-y: auto;
+            border-radius: 14px;
+            border: 1px solid rgba(0, 255, 136, 0.7);
+            background: #07100c;
+            color: #d1fae5;
+            padding: 22px 24px;
+            box-shadow: 0 12px 40px rgba(0, 0, 0, 0.65);
+        }
+        .cs-modal-head {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            gap: 12px;
+            margin-bottom: 14px;
+            padding-bottom: 10px;
+            border-bottom: 1px solid rgba(0, 255, 136, 0.25);
+        }
+        .cs-modal-head h2 {
+            margin: 0;
+            color: #00ff88;
+            font-family: monospace;
+            font-size: 17px;
+        }
+        .cs-modal-close {
+            border: 1px solid rgba(0, 255, 136, 0.65);
+            background: #07110d;
+            color: #00ff88;
+            border-radius: 8px;
+            padding: 4px 10px;
+            cursor: pointer;
+            font-size: 14px;
+        }
+        .cs-modal p, .cs-modal li { font-size: 14px; line-height: 1.6; }
+        .cs-modal ul { margin: 8px 0 14px 18px; padding: 0; }
+        .cs-modal li { margin-bottom: 8px; }
+        .cs-modal-footer { margin-top: 18px; text-align: right; }
     </style>
 </head>
 <body>
 
-<div class="scanner-container">
-    <div class="header">
-        <div class="header-top">
-            <span class="title">RSI Signals Only</span>
-            <div id="status" style="font-size: 11px; color: var(--dim);">Ready</div>
+<header class="cs-topbar">
+    <div class="cs-topbar-title">
+        <span id="cs-section">АНАЛИТИКА</span> — <span id="cs-page">RSI SIGNALS</span>
+    </div>
+    <div class="cs-topbar-actions">
+        <button type="button" class="cs-info-btn" id="cs-guide-btn" aria-label="Справка" title="Справка">i</button>
+        <a href="/analytics.html" class="cs-nav-btn" id="cs-back">← Аналитика</a>
+        <a href="/" class="cs-nav-btn secondary" id="cs-home">Главная</a>
+    </div>
+</header>
+
+<main class="cs-chart-shell">
+    <div class="scanner-container">
+        <div class="header">
+            <div class="header-top">
+                <span class="title" id="rsi-title">RSI Signals Only</span>
+                <div id="status" style="font-size: 11px; color: var(--dim);">Ready</div>
+            </div>
+            <div class="progress-container"><div id="progressBar"></div></div>
+            <div class="tf-selector">
+                <button class="tf-btn" onclick="changeTF('5m', this)">5M</button>
+                <button class="tf-btn active" onclick="changeTF('1h', this)">1H</button>
+                <button class="tf-btn" onclick="changeTF('1d', this)">1D</button>
+            </div>
         </div>
-        <div class="progress-container"><div id="progressBar"></div></div>
-        <div class="tf-selector">
-            <button class="tf-btn" onclick="changeTF('histominute', 5, this)">5M</button>
-            <button class="tf-btn active" onclick="changeTF('histohour', 1, this)">1H</button>
-            <button class="tf-btn" onclick="changeTF('histoday', 1, this)">1D</button>
+        <div class="table-wrapper">
+            <table id="mainTable">
+                <thead>
+                    <tr>
+                        <th id="th-asset">Asset</th>
+                        <th id="th-rsi">RSI (14)</th>
+                        <th id="th-signal" style="text-align: right;">Signal</th>
+                    </tr>
+                </thead>
+                <tbody id="scannerBody"></tbody>
+            </table>
+            <div id="noSignals" class="empty-state" style="display: none;"></div>
         </div>
     </div>
-    <div class="table-wrapper">
-        <table id="mainTable">
-            <thead>
-                <tr>
-                    <th>Asset</th>
-                    <th>RSI (14)</th>
-                    <th style="text-align: right;">Signal</th>
-                </tr>
-            </thead>
-            <tbody id="scannerBody"></tbody>
-        </table>
-        <div id="noSignals" class="empty-state" style="display: none;">
-            Поиск сигналов... <br><small>Монеты появятся здесь, когда RSI выйдет за пределы 30/70</small>
+</main>
+
+<div class="cs-modal-backdrop" id="cs-guide-modal" role="dialog" aria-modal="true" aria-labelledby="cs-modal-title">
+    <div class="cs-modal">
+        <div class="cs-modal-head">
+            <h2 id="cs-modal-title">Справка — RSI Signals</h2>
+            <button type="button" class="cs-modal-close" id="cs-modal-close" aria-label="Закрыть">✕</button>
+        </div>
+        <div id="cs-modal-body"></div>
+        <div class="cs-modal-footer">
+            <button type="button" class="cs-nav-btn" id="cs-modal-close-btn">Закрыть</button>
         </div>
     </div>
 </div>
 
 <script>
-    const COINS = ['BTC','ETH','SOL','XRP','ADA','DOGE','AVAX','TRX','DOT','LINK','MATIC','LTC','NEAR','UNI','ICP','SHIB','XLM','BCH','ATOM','ETC','ALGO','FIL','LDO','HBAR','APT','ARB','OP','SUI','RNDR','FET','KAS','STX','INJ','TIA','IMX','VET','RUNE','FLOW','EGLD','SEI','THETA','BEAM','LUNC','GALA','AAVE','MKR','SNX','GRT','NEO','JUP'];
+    const COINS = ['BTC','ETH','SOL','XRP','ADA','DOGE','AVAX','TRX','DOT','LINK','POL','LTC','NEAR','UNI','ICP','SHIB','XLM','BCH','ATOM','ETC','ALGO','FIL','LDO','HBAR','APT','ARB','OP','SUI','RENDER','FET','KAS','STX','INJ','TIA','IMX','VET','RUNE','FLOW','EGLD','SEI','THETA','BEAM','GALA','AAVE','MKR','SNX','GRT','NEO','JUP'];
 
-    let currentTF = 'histohour';
-    let currentAgg = 1;
+    let currentTF = '1h';
     let cacheData = [];
     let isScanning = false;
 
+    const UI_DICT = {
+        RUS: {
+            title: 'CryptoStatix RSI PRO — Signal Only',
+            section: 'АНАЛИТИКА',
+            page: 'RSI SIGNALS',
+            back: '← Аналитика',
+            home: 'Главная',
+            aria: 'Справка',
+            rsiTitle: 'RSI Signals Only',
+            thAsset: 'Актив',
+            thRsi: 'RSI (14)',
+            thSignal: 'Сигнал',
+            oversold: 'Перепроданность / Buy',
+            overbought: 'Перекупленность / Sell',
+            empty: 'Поиск сигналов... <br><small>Монеты появятся здесь, когда RSI выйдет за пределы 30/70</small>',
+            modalTitle: 'Справка — RSI Signals',
+            close: 'Закрыть',
+            modalBody: `
+                <p>Сканер отслеживает монеты и выводит только активы с экстремальными значениями индикатора RSI (14).</p>
+                <ul>
+                    <li><strong>RSI ≤ 30 (Oversold / Buy):</strong> зона перепроданности — возможен отскок или разворот вверх.</li>
+                    <li><strong>RSI ≥ 70 (Overbought / Sell):</strong> зона перекупленности — повышен риск фиксации прибыли или отката.</li>
+                    <li><strong>Таймфреймы 5M / 1H / 1D:</strong> переключайте горизонт анализа в зависимости от стиля торговли.</li>
+                </ul>
+            `
+        },
+        UKR: {
+            title: 'CryptoStatix RSI PRO — Signal Only',
+            section: 'АНАЛІТИКА',
+            page: 'RSI SIGNALS',
+            back: '← Аналітика',
+            home: 'Головна',
+            aria: 'Довідка',
+            rsiTitle: 'RSI Signals Only',
+            thAsset: 'Актив',
+            thRsi: 'RSI (14)',
+            thSignal: 'Сигнал',
+            oversold: 'Перепроданість / Buy',
+            overbought: 'Перекупленість / Sell',
+            empty: 'Пошук сигналів... <br><small>Монети з’являться тут, коли RSI вийде за межі 30/70</small>',
+            modalTitle: 'Довідка — RSI Signals',
+            close: 'Закрити',
+            modalBody: `
+                <p>Сканер відстежує монети і виводить лише активи з екстремальними значеннями індикатора RSI (14).</p>
+                <ul>
+                    <li><strong>RSI ≤ 30 (Oversold / Buy):</strong> зона перепроданості — можливий відскок або розворот угору.</li>
+                    <li><strong>RSI ≥ 70 (Overbought / Sell):</strong> зона перекупленості — підвищений ризик фіксації прибутку або відкату.</li>
+                    <li><strong>Таймфрейми 5M / 1H / 1D:</strong> перемикайте горизонт аналізу залежно від стилю торгівлі.</li>
+                </ul>
+            `
+        },
+        ENG: {
+            title: 'CryptoStatix RSI PRO — Signal Only',
+            section: 'ANALYTICS',
+            page: 'RSI SIGNALS',
+            back: '← Analytics',
+            home: 'Home',
+            aria: 'Guide',
+            rsiTitle: 'RSI Signals Only',
+            thAsset: 'Asset',
+            thRsi: 'RSI (14)',
+            thSignal: 'Signal',
+            oversold: 'Oversold / Buy',
+            overbought: 'Overbought / Sell',
+            empty: 'Scanning for signals... <br><small>Coins appear here when RSI moves outside 30/70</small>',
+            modalTitle: 'Guide — RSI Signals',
+            close: 'Close',
+            modalBody: `
+                <p>Tracks coins and displays only assets with extreme RSI (14) readings.</p>
+                <ul>
+                    <li><strong>RSI ≤ 30 (Oversold / Buy):</strong> potential bounce or reversal zone.</li>
+                    <li><strong>RSI ≥ 70 (Overbought / Sell):</strong> elevated profit-taking or pullback risk.</li>
+                    <li><strong>5M / 1H / 1D timeframes:</strong> switch horizons to match your trading setup.</li>
+                </ul>
+            `
+        }
+    };
+
+    function resolveLang() {
+        const params = new URLSearchParams(window.location.search);
+        const qLang = (params.get('lang') || '').toUpperCase();
+        if (['RUS', 'UKR', 'ENG'].includes(qLang)) {
+            localStorage.setItem('selectedLanguage', qLang);
+            return qLang;
+        }
+        return localStorage.getItem('selectedLanguage') || 'RUS';
+    }
+
+    function applyLang(lang) {
+        const t = UI_DICT[lang] || UI_DICT.RUS;
+        document.title = t.title;
+        document.getElementById('cs-section').textContent = t.section;
+        document.getElementById('cs-page').textContent = t.page;
+        document.getElementById('cs-back').textContent = t.back;
+        document.getElementById('cs-back').href = `/analytics.html?lang=${lang}`;
+        document.getElementById('cs-home').textContent = t.home;
+
+        const infoBtn = document.getElementById('cs-guide-btn');
+        infoBtn.setAttribute('aria-label', t.aria);
+        infoBtn.title = t.aria;
+
+        document.getElementById('rsi-title').textContent = t.rsiTitle;
+        document.getElementById('th-asset').textContent = t.thAsset;
+        document.getElementById('th-rsi').textContent = t.thRsi;
+        document.getElementById('th-signal').textContent = t.thSignal;
+        document.getElementById('noSignals').innerHTML = t.empty;
+
+        document.getElementById('cs-modal-title').textContent = t.modalTitle;
+        document.getElementById('cs-modal-body').innerHTML = t.modalBody;
+        document.getElementById('cs-modal-close-btn').textContent = t.close;
+    }
+
     async function fetchRSI(symbol) {
         try {
-            const url = `https://min-api.cryptocompare.com/data/v2/${currentTF}?fsym=${symbol}&tsym=USD&limit=30&aggregate=${currentAgg}`;
+            const url = `https://api.binance.com/api/v3/klines?symbol=${symbol}USDT&interval=${currentTF}&limit=100`;
             const resp = await fetch(url);
-            const json = await resp.json();
-            if (json.Response !== "Success") return null;
-            const prices = json.Data.Data.map(d => d.close);
-            return calculateRSI(prices);
-        } catch (e) { return null; }
+            if (!resp.ok) return null;
+            const klines = await resp.json();
+            if (!Array.isArray(klines) || klines.length < 20) return null;
+            const prices = klines.map(k => parseFloat(k[4])).filter(v => !Number.isNaN(v));
+            return calculateRSI(prices, 14);
+        } catch (e) {
+            return null;
+        }
     }
 
     function calculateRSI(prices, period = 14) {
-        if (prices.length <= period) return 50;
+        if (prices.length <= period) return null;
         let gains = 0, losses = 0;
-        for (let i = prices.length - period; i < prices.length; i++) {
-            let diff = prices[i] - prices[i - 1];
-            diff >= 0 ? gains += diff : losses -= diff;
+        for (let i = 1; i <= period; i++) {
+            const diff = prices[i] - prices[i - 1];
+            if (diff >= 0) gains += diff;
+            else losses -= diff;
         }
-        return losses === 0 ? 100 : 100 - (100 / (1 + (gains / losses)));
+        let avgGain = gains / period;
+        let avgLoss = losses / period;
+
+        for (let i = period + 1; i < prices.length; i++) {
+            const diff = prices[i] - prices[i - 1];
+            const gain = diff > 0 ? diff : 0;
+            const loss = diff < 0 ? -diff : 0;
+            avgGain = (avgGain * (period - 1) + gain) / period;
+            avgLoss = (avgLoss * (period - 1) + loss) / period;
+        }
+        if (avgLoss === 0) return 100;
+        const rs = avgGain / avgLoss;
+        return 100 - (100 / (1 + rs));
     }
 
     function renderTable() {
+        const lang = resolveLang();
+        const t = UI_DICT[lang] || UI_DICT.RUS;
         const body = document.getElementById('scannerBody');
         const empty = document.getElementById('noSignals');
-        
-        // ФИЛЬТР: только RSI <= 30 или RSI >= 70
+
         const signals = cacheData.filter(item => item.rsi !== null && (item.rsi <= 30 || item.rsi >= 70));
 
         if (signals.length === 0) {
             body.innerHTML = '';
+            empty.innerHTML = t.empty;
             empty.style.display = 'block';
             return;
         }
@@ -124,7 +429,7 @@
                 <td class="rsi-val ${isOversold ? 'oversold' : 'overbought'}">${item.rsi.toFixed(2)}</td>
                 <td style="text-align: right;">
                     <span class="badge ${isOversold ? 'bg-up' : 'bg-down'}">
-                        ${isOversold ? 'Oversold / Buy' : 'Overbought / Sell'}
+                        ${isOversold ? t.oversold : t.overbought}
                     </span>
                 </td>
             </tr>`;
@@ -141,13 +446,13 @@
         for (let i = 0; i < COINS.length; i++) {
             status.innerText = `Scanning: ${i+1}/${COINS.length}`;
             bar.style.width = `${((i + 1) / COINS.length) * 100}%`;
-            
+
             const rsi = await fetchRSI(COINS[i]);
             if (rsi !== null) {
                 cacheData.push({ ticker: COINS[i], rsi: rsi });
-                renderTable(); // Обновляем сразу при нахождении сигнала
+                renderTable();
             }
-            await new Promise(r => setTimeout(r, 120)); 
+            await new Promise(r => setTimeout(r, 80));
         }
 
         status.innerText = `Updated: ${new Date().toLocaleTimeString([], {hour:'2-digit', minute:'2-digit'})}`;
@@ -155,16 +460,39 @@
         setTimeout(() => { bar.style.width = '0%'; }, 2000);
     }
 
-    function changeTF(tf, agg, btn) {
+    function changeTF(tf, btn) {
         if (isScanning) return;
-        currentTF = tf; currentAgg = agg;
+        currentTF = tf;
         document.querySelectorAll('.tf-btn').forEach(b => b.classList.remove('active'));
         btn.classList.add('active');
         startScanner();
     }
 
+    const modal = document.getElementById('cs-guide-modal');
+    const openBtn = document.getElementById('cs-guide-btn');
+    const closeTopBtn = document.getElementById('cs-modal-close');
+    const closeBottomBtn = document.getElementById('cs-modal-close-btn');
+    const closeModal = () => modal.classList.remove('is-open');
+
+    openBtn.addEventListener('click', () => modal.classList.add('is-open'));
+    closeTopBtn.addEventListener('click', closeModal);
+    closeBottomBtn.addEventListener('click', closeModal);
+    modal.addEventListener('click', (e) => { if (e.target === modal) closeModal(); });
+    document.addEventListener('keydown', (e) => { if (e.key === 'Escape') closeModal(); });
+
+    let lastLang = resolveLang();
+    applyLang(lastLang);
     startScanner();
     setInterval(startScanner, 300000);
+
+    setInterval(() => {
+        const currentLang = localStorage.getItem('selectedLanguage');
+        if (currentLang && currentLang !== lastLang && ['RUS', 'UKR', 'ENG'].includes(currentLang)) {
+            lastLang = currentLang;
+            applyLang(currentLang);
+            renderTable();
+        }
+    }, 1000);
 </script>
 
 </body>

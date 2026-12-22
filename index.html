@@ -180,16 +180,11 @@
             <div class="nav-market-pulse" id="nav-market-pulse">
                 <button type="button" class="nav-btn nav-market-pulse-trigger" id="nav-market-pulse-trigger">Рыночный пульс</button>
                 <div class="nav-market-pulse-menu" aria-label="Market Pulse menu">
-                    <a href="#" class="nav-btn nav-sub-btn" id="nav-daily-review"
-                        onclick="showPage('daily-review'); loadDailyMarketReview(); return false;">Ежедневный обзор рынка</a>
-                    <a href="#" class="nav-btn nav-sub-btn" id="nav-topic-day"
-                        onclick="showPage('topic-day'); loadTopicOfDay(); return false;">Тема дня</a>
-                    <a href="#" class="nav-btn nav-sub-btn" id="nav-weekly-headliners"
-                        onclick="showPage('weekly-headliners'); loadWeeklyHeadliners(); return false;">Хедлайнеры недели</a>
-                    <a href="#" class="nav-btn nav-sub-btn" id="nav-new-crypto-faces"
-                        onclick="showPage('new-crypto-faces'); loadNewCryptoFaces(); return false;">Новые лица крипторынка</a>
-                    <a href="#" class="nav-btn nav-sub-btn" id="nav-market-drivers"
-                        onclick="showPage('market-drivers'); loadMarketDrivers(); return false;">Драйверы крипторынка</a>
+                    <a href="/daily-review.html" class="nav-btn nav-sub-btn" id="nav-daily-review">Ежедневный обзор рынка</a>
+                    <a href="/topic-day.html" class="nav-btn nav-sub-btn" id="nav-topic-day">Тема дня</a>
+                    <a href="/weekly-headliners.html" class="nav-btn nav-sub-btn" id="nav-weekly-headliners">Хедлайнеры недели</a>
+                    <a href="/new-crypto-faces.html" class="nav-btn nav-sub-btn" id="nav-new-crypto-faces">Новые лица крипторынка</a>
+                    <a href="/market-drivers.html" class="nav-btn nav-sub-btn" id="nav-market-drivers">Драйверы крипторынка</a>
                 </div>
             </div>
 
@@ -345,7 +340,7 @@
                 <img src="/smart-suite-intelligence.png" alt="Smart Suite Intelligence" class="grid-img">
                 <span class="grid-caption">Smart Suite Intelligence</span>
             </div>
-            <div class="grid-item grid-item--image" onclick="showDetail('analytics', 10)">
+            <div class="grid-item grid-item--image" onclick="const lang = localStorage.getItem('selectedLanguage') || 'RUS'; window.location.href = `/events-calendar.html?lang=${lang}`;">
                 <img src="/market-intelligence-terminal.png" alt="Market Intelligence" class="grid-img">
                 <span class="grid-caption">Market Intelligence</span>
             </div>

@@ -4,14 +4,19 @@
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <title>CryptoStatix | Скринер RSI</title>
+    <meta name="description" content="Скринер RSI на CryptoStatix Pro: уровни перекупленности и перепроданности, сигналы импульса и мультитаймфрейм-анализ.">
+    <link rel="canonical" href="https://cryptostatix.pp.ua/rsi-screener.html">
+    <meta name="robots" content="index, follow">
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=Orbitron:wght@700&display=swap" rel="stylesheet">
     <style>
-        * { box-sizing: border-box; }
+        *, *::before, *::after { box-sizing: border-box; }
         body {
             margin: 0;
-            padding: 14px;
-            background: #070d14;
+            padding: 12px;
+            background: #0f172a;
             color: #e2e8f0;
-            font-family: Inter, Arial, sans-serif;
+            font-family: 'Inter', sans-serif;
+            min-height: 100vh;
         }
         .wrap {
             max-width: 1280px;
@@ -24,35 +29,80 @@
             display: flex;
             justify-content: space-between;
             align-items: center;
-            gap: 12px;
+            gap: 8px;
             flex-wrap: wrap;
             padding: 10px 16px;
             border-radius: 12px;
             border: 1px solid rgba(0, 255, 136, 0.7);
-            background: rgba(5, 10, 8, 0.92);
-            font-family: monospace;
+            background: rgba(5, 10, 8, 0.9);
+            font-family: 'Orbitron', sans-serif;
             font-size: 12px;
+            letter-spacing: 0.05em;
+            font-weight: 700;
         }
-        .topbar-title { color: #00ff88; }
-        .topbar-title span { color: #ffffff; }
-        .topbar-actions { display: flex; gap: 8px; }
+        .topbar-title {
+            color: #00ff88;
+            line-height: 1.3;
+        }
+        .topbar-title span#top-name {
+            color: #ffffff;
+        }
+        .topbar-actions {
+            display: flex;
+            align-items: center;
+            gap: 8px;
+        }
         .btn-nav {
-            padding: 5px 12px;
+            display: inline-flex;
+            align-items: center;
+            justify-content: center;
+            height: 30px;
+            padding: 0 12px;
             border-radius: 8px;
             text-decoration: none;
+            font-family: 'Orbitron', sans-serif;
             font-size: 12px;
-            border: 1px solid rgba(0, 255, 136, 0.6);
+            font-weight: 700;
+            line-height: 1.4;
+            border: 1px solid rgba(0, 255, 136, 0.65);
+            background: #07110d;
             color: #00ff88;
+            transition: background 0.15s ease;
+        }
+        .cs-info-btn {
+            display: inline-flex;
+            align-items: center;
+            justify-content: center;
+            width: 30px;
+            height: 30px;
+            padding: 0;
+            border-radius: 8px;
+            border: 1px solid rgba(0, 255, 136, 0.65);
+            background: #07110d;
+            color: #00ff88;
+            font-family: Georgia, serif;
+            font-style: italic;
+            font-size: 16px;
+            font-weight: 700;
+            line-height: 1;
+            cursor: pointer;
+            transition: background 0.15s ease;
+        }
+        .btn-nav:hover,
+        .btn-nav.home:hover,
+        .cs-info-btn:hover {
+            background: rgba(0, 255, 136, 0.14);
         }
         .btn-nav.home {
-            border-color: #334155;
-            color: #e2e8f0;
+            border-color: rgba(0, 255, 136, 0.65);
+            background: #07110d;
+            color: #00ff88;
         }
         .smc-scanner-container {
             border: 1px solid rgba(0, 255, 136, 0.6);
             border-radius: 16px;
-            padding: 20px;
-            background: #0b1320;
+            padding: 16px;
+            background: #070d14;
             display: flex;
             flex-direction: column;
             gap: 16px;
@@ -60,18 +110,22 @@
         .smc-scanner-container h3 {
             margin: 0;
             color: #00ff88;
-            font-family: monospace;
-            font-size: 18px;
+            font-family: 'Orbitron', sans-serif;
+            font-size: 14px;
+            font-weight: 700;
         }
         .smc-info-btn {
-            padding: 6px 14px;
+            padding: 4px 12px;
             border-radius: 8px;
             border: 1px solid #475569;
             background: #1e293b;
-            color: #f8fafc;
+            color: #e2e8f0;
             cursor: pointer;
+            font-family: 'Inter', sans-serif;
             font-size: 12px;
+            transition: border-color 0.15s ease;
         }
+        .smc-info-btn:hover { border-color: #00ff88; }
         .scanner-grid {
             display: grid;
             grid-template-columns: repeat(auto-fit, minmax(220px, 1fr));
@@ -86,28 +140,30 @@
         }
         .input-group select,
         .input-group input {
-            padding: 10px 12px;
+            padding: 8px 12px;
             border-radius: 8px;
             border: 1px solid #334155;
-            background: #0f172a;
+            background: #1e293b;
             color: #ffffff;
-            font-family: monospace;
+            font-family: 'Orbitron', sans-serif;
+            font-size: 12px;
         }
         #btn-run-rsi {
             width: 100%;
-            padding: 12px;
+            padding: 10px 14px;
             border: none;
-            border-radius: 10px;
+            border-radius: 12px;
             background: #22c55e;
-            color: #052e16;
-            font-family: monospace;
+            color: #020617;
+            font-family: 'Orbitron', sans-serif;
             font-weight: 700;
             font-size: 14px;
             cursor: pointer;
+            transition: background 0.15s ease;
         }
         #btn-run-rsi:hover { background: #16a34a; color: #ffffff; }
         .scan-status-text {
-            font-family: monospace;
+            font-family: 'Orbitron', sans-serif;
             font-size: 12px;
             color: #00ff88;
         }
@@ -123,8 +179,8 @@
             border: 1px solid #1e293b;
             min-height: 120px;
         }
-        .long-box h4 { margin: 0 0 10px; color: #22c55e; font-family: monospace; }
-        .short-box h4 { margin: 0 0 10px; color: #ef4444; font-family: monospace; }
+        .long-box h4 { margin: 0 0 10px; color: #22c55e; font-family: 'Orbitron', sans-serif; font-size: 12px; }
+        .short-box h4 { margin: 0 0 10px; color: #ef4444; font-family: 'Orbitron', sans-serif; font-size: 12px; }
         .coins-list {
             display: flex;
             flex-direction: column;
@@ -139,7 +195,8 @@
             border-radius: 8px;
             background: #1e293b;
             color: #f8fafc;
-            font-family: monospace;
+            font-family: 'Orbitron', sans-serif;
+            font-size: 12px;
         }
         .modal-backdrop {
             position: fixed;
@@ -154,10 +211,10 @@
         .modal-card {
             max-width: 520px;
             width: 100%;
-            background: #0f172a;
+            background: #1e293b;
             border: 1px solid rgba(0, 255, 136, 0.6);
-            border-radius: 14px;
-            padding: 18px;
+            border-radius: 16px;
+            padding: 20px;
             font-size: 13px;
             line-height: 1.5;
         }
@@ -170,6 +227,7 @@
                 <span id="top-section">СКРИНЕРЫ</span> — <span id="top-name">СКРИНЕР RSI</span>
             </div>
             <div class="topbar-actions">
+                <button type="button" id="rsi-info-btn" class="cs-info-btn" onclick="toggleRSIInfo(true)" aria-label="Справка" title="Справка">i</button>
                 <a href="/screeners.html" class="btn-nav" id="btn-back">← Скринеры</a>
                 <a href="/" class="btn-nav home" id="btn-home">Главная</a>
             </div>
@@ -178,7 +236,6 @@
         <div class="smc-scanner-container">
             <div style="display:flex; align-items:center; justify-content:space-between; gap:12px;">
                 <h3 id="rsi-title">Скринер RSI (Binance Futures USDT)</h3>
-                <button id="rsi-info-btn" class="smc-info-btn" onclick="toggleRSIInfo(true)">Инфо</button>
             </div>
 
             <div class="scanner-grid">
@@ -241,7 +298,12 @@
     </div>
 
     <script>
-        const lang = localStorage.getItem('selectedLanguage') || 'RUS';
+        const params = new URLSearchParams(window.location.search);
+        const qLang = (params.get('lang') || '').toUpperCase();
+        const lang = ['RUS', 'UKR', 'ENG'].includes(qLang)
+            ? (localStorage.setItem('selectedLanguage', qLang), qLang)
+            : (localStorage.getItem('selectedLanguage') || 'RUS');
+
         const dict = lang === 'ENG'
             ? {
                 pageTitle: 'CryptoStatix | RSI Screener',
@@ -317,10 +379,17 @@
         document.title = dict.pageTitle;
         document.getElementById('top-section').textContent = dict.section;
         document.getElementById('top-name').textContent = dict.topName;
-        document.getElementById('btn-back').textContent = dict.back;
-        document.getElementById('btn-home').textContent = dict.home;
+        const backBtn = document.getElementById('btn-back');
+        backBtn.textContent = dict.back;
+        backBtn.href = `/screeners.html?lang=${lang}`;
+        const homeBtn = document.getElementById('btn-home');
+        homeBtn.textContent = dict.home;
+        homeBtn.href = `/?lang=${lang}`;
+
         document.getElementById('rsi-title').textContent = dict.title;
-        document.getElementById('rsi-info-btn').textContent = dict.infoBtn;
+        const infoBtn = document.getElementById('rsi-info-btn');
+        infoBtn.setAttribute('aria-label', dict.infoBtn);
+        infoBtn.title = dict.infoBtn;
         document.getElementById('rsi-label-timeframe').textContent = dict.tf;
         document.getElementById('rsi-label-volume').textContent = dict.vol;
         document.getElementById('rsi-label-change').textContent = dict.chg;

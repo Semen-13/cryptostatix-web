@@ -4,14 +4,19 @@
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <title>CryptoStatix | Скринер новых токенов</title>
+    <meta name="description" content="Скринер новых токенов на CryptoStatix Pro: свежие листинги, ликвидность, объёмы и мультичейн-аналитика по сетям.">
+    <link rel="canonical" href="https://cryptostatix.pp.ua/new-tokens-screener.html">
+    <meta name="robots" content="index, follow">
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=Orbitron:wght@700&display=swap" rel="stylesheet">
     <style>
-        * { box-sizing: border-box; }
+        *, *::before, *::after { box-sizing: border-box; }
         body {
             margin: 0;
-            padding: 14px;
-            background: #070d14;
+            padding: 12px;
+            background: #0f172a;
             color: #e6fff2;
-            font-family: Inter, Arial, sans-serif;
+            font-family: 'Inter', sans-serif;
+            min-height: 100vh;
         }
         .wrap {
             max-width: 1320px;
@@ -24,29 +29,74 @@
             display: flex;
             justify-content: space-between;
             align-items: center;
-            gap: 12px;
+            gap: 8px;
             flex-wrap: wrap;
             padding: 10px 16px;
             border-radius: 12px;
             border: 1px solid rgba(0, 255, 136, 0.7);
-            background: rgba(5, 10, 8, 0.92);
-            font-family: monospace;
+            background: rgba(5, 10, 8, 0.9);
+            font-family: 'Orbitron', sans-serif;
             font-size: 12px;
+            letter-spacing: 0.05em;
+            font-weight: 700;
         }
-        .topbar-title { color: #00ff88; }
-        .topbar-title span { color: #ffffff; }
-        .topbar-actions { display: flex; gap: 8px; }
+        .topbar-title {
+            color: #00ff88;
+            line-height: 1.3;
+        }
+        .topbar-title span#top-name {
+            color: #ffffff;
+        }
+        .topbar-actions {
+            display: flex;
+            align-items: center;
+            gap: 8px;
+        }
         .btn-nav {
-            padding: 5px 12px;
+            display: inline-flex;
+            align-items: center;
+            justify-content: center;
+            height: 30px;
+            padding: 0 12px;
             border-radius: 8px;
             text-decoration: none;
+            font-family: 'Orbitron', sans-serif;
             font-size: 12px;
-            border: 1px solid rgba(0, 255, 136, 0.6);
+            font-weight: 700;
+            line-height: 1.4;
+            border: 1px solid rgba(0, 255, 136, 0.65);
+            background: #07110d;
             color: #00ff88;
+            transition: background 0.15s ease;
+        }
+        .cs-info-btn {
+            display: inline-flex;
+            align-items: center;
+            justify-content: center;
+            width: 30px;
+            height: 30px;
+            padding: 0;
+            border-radius: 8px;
+            border: 1px solid rgba(0, 255, 136, 0.65);
+            background: #07110d;
+            color: #00ff88;
+            font-family: Georgia, serif;
+            font-style: italic;
+            font-size: 16px;
+            font-weight: 700;
+            line-height: 1;
+            cursor: pointer;
+            transition: background 0.15s ease;
+        }
+        .btn-nav:hover,
+        .btn-nav.home:hover,
+        .cs-info-btn:hover {
+            background: rgba(0, 255, 136, 0.14);
         }
         .btn-nav.home {
-            border-color: #334155;
-            color: #e2e8f0;
+            border-color: rgba(0, 255, 136, 0.65);
+            background: #07110d;
+            color: #00ff88;
         }
         #nts-app {
             display: flex;
@@ -56,7 +106,7 @@
             border: 1px solid rgba(0, 255, 136, 0.55);
             border-radius: 16px;
             padding: 18px;
-            background: #0b1320;
+            background: #070d14;
         }
         #nts-chains {
             display: flex;
@@ -79,18 +129,6 @@
             background: rgba(0, 255, 136, 0.16);
             color: #00ff88;
             font-weight: 700;
-        }
-        .nts-help-btn {
-            margin-left: auto;
-            width: 30px;
-            height: 30px;
-            border-radius: 999px;
-            border: 1px solid rgba(0, 255, 136, 0.6);
-            background: #0f172a;
-            color: #00ff88;
-            font-family: monospace;
-            font-weight: 700;
-            cursor: pointer;
         }
         .nts-filters {
             display: grid;
@@ -199,6 +237,7 @@
                 <span id="top-section">СКРИНЕРЫ</span> — <span id="top-name">СКРИНЕР НОВЫХ ТОКЕНОВ</span>
             </div>
             <div class="topbar-actions">
+                <button id="nts-help-btn" class="cs-info-btn" type="button" aria-haspopup="dialog" aria-label="Справка" title="Справка">i</button>
                 <a href="/screeners.html" class="btn-nav" id="btn-back">← Скринеры</a>
                 <a href="/" class="btn-nav home" id="btn-home">Главная</a>
             </div>
@@ -212,7 +251,6 @@
                 <button class="nts-chain-btn" data-chain="bsc">BSC</button>
                 <button class="nts-chain-btn" data-chain="ton">TON</button>
                 <button class="nts-chain-btn" data-chain="arbitrum">Arbitrum</button>
-                <button id="nts-help-btn" class="nts-help-btn" type="button" aria-haspopup="dialog">i</button>
             </div>
 
             <div class="nts-filters">
@@ -360,14 +398,23 @@
             }
         };
 
-        const lang = localStorage.getItem('selectedLanguage') || 'RUS';
+        const params = new URLSearchParams(window.location.search);
+        const qLang = (params.get('lang') || '').toUpperCase();
+        const lang = ['RUS', 'UKR', 'ENG'].includes(qLang)
+            ? (localStorage.setItem('selectedLanguage', qLang), qLang)
+            : (localStorage.getItem('selectedLanguage') || 'RUS');
         const txt = NTS_UI_TRANSLATIONS[lang] || NTS_UI_TRANSLATIONS.RUS;
 
         document.title = txt.pageTitle;
         document.getElementById('top-section').textContent = txt.section;
         document.getElementById('top-name').textContent = txt.topName;
-        document.getElementById('btn-back').textContent = txt.back;
-        document.getElementById('btn-home').textContent = txt.home;
+        const backBtn = document.getElementById('btn-back');
+        backBtn.textContent = txt.back;
+        backBtn.href = `/screeners.html?lang=${lang}`;
+        const homeBtn = document.getElementById('btn-home');
+        homeBtn.textContent = txt.home;
+        homeBtn.href = `/?lang=${lang}`;
+
         document.getElementById('lbl-min-liq').textContent = txt.minLiquidity;
         document.getElementById('lbl-max-age').textContent = txt.maxAge;
         document.getElementById('lbl-min-vol5').textContent = txt.minVolume;
@@ -386,6 +433,10 @@
         document.getElementById('nts-loading').textContent = txt.initialLoading;
         document.getElementById('nts-chart-title').textContent = txt.chartPrompt;
         document.getElementById('nts-dextools-frame').title = txt.chartFrameTitle;
+        const helpBtn = document.getElementById('nts-help-btn');
+        const helpAria = lang === 'ENG' ? 'Guide' : (lang === 'UKR' ? 'Довідка' : 'Справка');
+        helpBtn.setAttribute('aria-label', helpAria);
+        helpBtn.title = helpAria;
         document.getElementById('nts-help-title').textContent = txt.helpTitle;
         document.getElementById('nts-help-content').textContent = txt.helpContent;
 

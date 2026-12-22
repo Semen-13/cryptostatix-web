@@ -1,30 +1,339 @@
 <!DOCTYPE html>
-<html lang="en">
+<html lang="en" class="calculator-standalone">
 <head>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
   <title>Crypto Position Size & Risk Calculator — CryptoStatix PRO</title>
   <meta name="description" content="Calculate crypto position size, margin, leverage, Stop-Loss, Take-Profit and Risk/Reward ratio.">
   <link rel="canonical" href="https://cryptostatix.pp.ua/calculator.html">
+  <meta name="robots" content="index, follow">
   <link rel="stylesheet" href="/src/style.css">
  <style>
-  #calculator-back.back-btn {
+  html.calculator-standalone,
+  html.calculator-standalone *,
+  html.calculator-standalone *::before,
+  html.calculator-standalone *::after {
+    box-sizing: border-box;
+  }
+  html.calculator-standalone {
+    height: 100%;
+    background: #040806;
+    overflow: hidden;
+  }
+  body.calculator-standalone {
+    margin: 0;
+    padding: 12px 16px;
+    background: #040806;
+    color: #e6fff2;
+    font-family: Inter, Arial, sans-serif;
+    height: 100vh;
+    overflow: hidden;
+  }
+  #calculator-page {
+    height: 100%;
+  }
+  #calculator.subpage.active {
+    position: static;
+    width: 100%;
+    max-width: 1400px;
+    height: 100%;
+    margin: 0 auto;
+    padding: 0;
+    background: transparent;
+    display: flex !important;
+    flex-direction: column;
+    align-items: stretch;
+    justify-content: flex-start;
+    gap: 10px;
+    opacity: 1;
+    transform: none;
+    transition: none;
+  }
+  #calculator .topbar {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    gap: 12px;
+    flex-wrap: wrap;
+    padding: 4px 10px;
+    flex: 0 0 auto;
+  }
+  #calculator #calculator-title.page-title {
+    position: static;
+    margin: 0;
+    font-size: 32px;
+    font-weight: 700;
+    letter-spacing: 6px;
+    font-family: monospace;
+    color: #00ff88;
+    background: none;
+    -webkit-background-clip: border-box;
+    background-clip: border-box;
+    -webkit-text-fill-color: #00ff88;
+    filter: none;
+    transform: none;
+    text-shadow: 0 0 18px rgba(0, 255, 136, 0.45);
+    text-transform: uppercase;
+    line-height: 1.15;
+  }
+  #calculator .calculator-actions {
+    position: static;
+    top: auto;
+    right: auto;
+    display: flex;
+    align-items: stretch;
+    gap: 10px;
+  }
+  #calculator #calculator-back.btn-home {
+    position: static;
+    height: auto;
+    padding: 10px 22px;
+    border-radius: 6px;
+    border: 1px solid rgba(0, 255, 136, 0.75);
+    background: rgba(5, 12, 9, 0.9);
+    color: #00ff88;
+    text-decoration: none;
+    font-family: monospace;
+    font-size: 13px;
+    font-weight: 700;
+    letter-spacing: 1px;
+    text-transform: uppercase;
+    line-height: normal;
     display: inline-flex;
     align-items: center;
     justify-content: center;
-    text-decoration: none;
     cursor: pointer;
-    font-family: inherit;
-    font-size: inherit;
-    font-weight: inherit;
-    letter-spacing: inherit;
+    box-shadow: none;
+  }
+  #calculator #calculator-back.btn-home:hover {
+    background: rgba(0, 255, 136, 0.14);
+    color: #00ff88;
+    box-shadow: none;
+  }
+  #calculator #calculatorInfo.calculator-info-btn {
+    width: 37px;
+    min-width: 37px;
+    height: 37px;
+    padding: 0;
+    border-radius: 6px;
+    border: 1px solid rgba(0, 255, 136, 0.75);
+    background: rgba(5, 12, 9, 0.9);
+    color: #00ff88;
+    font-family: monospace;
+    font-size: 14px;
+    font-weight: 700;
+    font-style: italic;
+    line-height: 1;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    box-shadow: none;
+  }
+  #calculator #calculatorInfo.calculator-info-btn:hover {
+    background: rgba(0, 255, 136, 0.14);
+    color: #00ff88;
+    box-shadow: none;
+  }
+  #calculator .calculator-content {
+    width: 100%;
+    max-width: none;
+    height: auto;
+    flex: 1 1 auto;
+    min-height: 0;
+    margin: 0;
+    border: 1px solid rgba(0, 255, 136, 0.75);
+    border-radius: 14px;
+    background: #050a08;
+    overflow: auto;
+    scrollbar-width: thin;
+    scrollbar-color: rgba(0, 255, 136, 0.45) #040907;
+  }
+  #calculator .calculator-panel,
+  #calculator .calculator-position-card,
+  #calculator .calculator-target-card,
+  #calculator .calculator-visual {
+    background: #070e0b;
+    border: 1px solid rgba(0, 255, 136, 0.35);
+    border-radius: 12px;
+  }
+  #calculator .calculator-panel-heading {
+    border-bottom: 1px solid rgba(0, 255, 136, 0.25);
+  }
+  #calculator .calculator-panel-heading h3,
+  #calculator .calculator-target-card h4,
+  #calculator .calculator-position-heading,
+  #calculator .calculator-visual-heading {
+    font-family: monospace;
+    color: #00ff88;
+    letter-spacing: 0.8px;
+  }
+  #calculator .calculator-panel-heading h3 {
+    font-size: 13px;
+    font-weight: 700;
+  }
+  #calculator .calculator-target-card h4 {
+    font-size: 12px;
+    font-weight: 700;
+  }
+  #calculator .calculator-position-heading,
+  #calculator .calculator-visual-heading {
+    font-size: 12px;
+    font-weight: 700;
+  }
+  #calculator .calculator-autodirection,
+  #calculator .calculator-field,
+  #calculator .calculator-position-values em,
+  #calculator .calculator-position-values span,
+  #calculator .calculator-position-values > div:last-child,
+  #calculator .calculator-order-scale > div:first-child,
+  #calculator .calculator-order-marks,
+  #calculator .calculator-target-card > span,
+  #calculator .calculator-target-card > div,
+  #calculator .calculator-levels small,
+  #calculator .calculator-input-wrap em {
+    color: rgba(230, 255, 242, 0.72);
+    font-family: Inter, Arial, sans-serif;
+  }
+  #calculator .calculator-direction,
+  #calculator .calculator-leverage,
+  #calculator .calculator-fees,
+  #calculator .calculator-position-values > div:last-child,
+  #calculator .calculator-order-scale {
+    background: #040907;
+    border: 1px solid rgba(0, 255, 136, 0.25);
+  }
+  #calculator .calculator-target-card > div {
+    border-top: 1px solid rgba(0, 255, 136, 0.25);
+  }
+  #calculator .calculator-direction-btn {
+    font-family: monospace;
+    font-size: 12px;
+    letter-spacing: 0.6px;
+    color: rgba(230, 255, 242, 0.72);
+  }
+  #calculator .calculator-direction-btn.active-long {
+    background: #00ff88;
+    color: #040806;
+  }
+  #calculator .calculator-input-wrap input,
+  #calculator .calculator-leverage-heading input {
+    background: #040907;
+    border: 1px solid rgba(0, 255, 136, 0.35);
+    color: #e6fff2;
+    font-family: monospace;
+    font-size: 13px;
+  }
+  #calculator .calculator-leverage-heading input {
+    color: #00ff88;
+  }
+  #calculator .calculator-input-wrap input:focus,
+  #calculator .calculator-leverage-heading input:focus {
+    border-color: #00ff88;
+    box-shadow: 0 0 10px rgba(0, 255, 136, 0.16);
+  }
+  #calculator .stop-input input {
+    border-color: rgba(255, 77, 77, 0.45);
+  }
+  #calculator .calculator-presets button,
+  #calculator .calculator-fees-heading button {
+    background: rgba(5, 12, 9, 0.9);
+    border: 1px solid rgba(0, 255, 136, 0.35);
+    color: rgba(230, 255, 242, 0.85);
+    font-family: monospace;
+    font-size: 11px;
+  }
+  #calculator .calculator-presets button:hover,
+  #calculator .calculator-fees-heading button:hover {
+    border-color: rgba(0, 255, 136, 0.75);
+    background: rgba(0, 255, 136, 0.14);
+    color: #00ff88;
+  }
+  #calculator .calculator-position-heading b {
+    background: rgba(5, 12, 9, 0.9);
+    color: #00ff88;
+    border: 1px solid rgba(0, 255, 136, 0.75);
+    font-family: monospace;
+  }
+  #calculator .calculator-position-values strong,
+  #calculator .calculator-target-card strong,
+  #calculator .calculator-visual-heading b,
+  #calculator .calculator-levels {
+    font-family: monospace;
+  }
+  #calculator .calculator-position-values strong {
+    color: #e6fff2;
+  }
+  #calculator .profit-card {
+    border-color: rgba(0, 255, 136, 0.55);
+  }
+  #calculator .loss-card {
+    border-color: rgba(255, 77, 77, 0.45);
+  }
+  #calculator .calculator-visual-bar {
+    border: 1px solid rgba(0, 255, 136, 0.35);
+    font-family: monospace;
+  }
+  #calculator .calculator-copy {
+    background: #00ff88;
+    border: 1px solid rgba(0, 255, 136, 0.75);
+    border-radius: 6px;
+    color: #040806;
+    font-family: monospace;
+    font-size: 13px;
+    font-weight: 700;
+    letter-spacing: 0.8px;
+    text-transform: uppercase;
+  }
+  #calculator .calculator-copy:hover {
+    box-shadow: 0 0 18px rgba(0, 255, 136, 0.3);
+  }
+  #calculator-info-modal .calculator-info-dialog {
+    background: #050a08;
+    border: 1px solid rgba(0, 255, 136, 0.75);
+    border-radius: 14px;
+    color: #e6fff2;
+  }
+  #calculator-info-modal .calculator-info-dialog h3 {
+    color: #00ff88;
+    font-family: monospace;
+    font-size: 18px;
+    letter-spacing: 1px;
+  }
+  #calculator-info-modal .calculator-info-close-top {
+    border-color: rgba(0, 255, 136, 0.35);
+    color: #e6fff2;
+  }
+  #calculator-info-modal .calculator-info-close {
+    background: #00ff88;
+    border-color: rgba(0, 255, 136, 0.75);
+    border-radius: 6px;
+    color: #040806;
+    font-family: monospace;
+    font-size: 13px;
+    font-weight: 700;
+    letter-spacing: 1px;
+  }
+  @media (max-width: 1100px) {
+    html.calculator-standalone,
+    body.calculator-standalone { height: auto; overflow: auto; }
+    #calculator-page { height: auto; }
+    #calculator.subpage.active { height: auto; }
+    #calculator .calculator-content { overflow: visible; }
   }
 </style>
 </head>
-<body>
+<body class="calculator-standalone">
   <main id="calculator-page">
      <div id="calculator" class="subpage active">
-        <h2 id="calculator-title">Калькулятор</h2>
+        <div class="topbar">
+            <h1 id="calculator-title" class="page-title">Калькулятор</h1>
+            <div class="calculator-actions">
+                <button id="calculatorInfo" class="calculator-info-btn" type="button"
+                    aria-label="Объяснение работы калькулятора" aria-haspopup="dialog"
+                    onclick="toggleCalculatorInfo(true)">i</button>
+                <a id="calculator-back" class="btn-home" href="/">НА ГЛАВНУЮ</a>
+            </div>
+        </div>
         <div class="calculator-content" aria-label="Калькулятор">
             <div class="calculator-grid">
                 <section class="calculator-panel calculator-inputs">
@@ -165,12 +474,6 @@
                     </div>
                 </section>
             </div>
-        </div>
-        <div class="calculator-actions">
-            <button id="calculatorInfo" class="calculator-info-btn" type="button"
-                aria-label="Объяснение работы калькулятора" aria-haspopup="dialog"
-                onclick="toggleCalculatorInfo(true)">i</button>
-            <a id="calculator-back" class="back-btn" href="/">НА ГЛАВНУЮ</a>
         </div>
     </div>
 

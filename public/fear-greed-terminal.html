@@ -1,9 +1,9 @@
 <!DOCTYPE html>
-<html lang="en">
+<html lang="ru">
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>CryptoStatix Terminal</title>
+    <title>CryptoStatix — Fear &amp; Greed Terminal</title>
     <meta name="description" content="Fear & Greed terminal on CryptoStatix: live crypto market sentiment index, historical swings, and emotional extremes.">
     <link rel="canonical" href="https://cryptostatix.pp.ua/fear-greed-terminal.html">
     <meta name="robots" content="index, follow">
@@ -16,78 +16,175 @@
             --c-ex-fear: #ff4d4d; --c-fear: #ffad33;
             --c-neutral: #ffeb3b; --c-greed: #b2ff59; --c-ex-greed: #00e676;
         }
-        body, html { margin: 0; padding: 0; height: 100%; width: 100%; background: var(--bg); color: var(--text); font-family: sans-serif; overflow: hidden; }
-        
-        .main-layout { display: flex; height: 100vh; padding: 15px; box-sizing: border-box; gap: 20px; }
-        
-        .sidebar { 
-            flex: 1; 
-            height: 100%; 
-            background: var(--card); 
-            border: 1px solid var(--border); 
-            border-radius: 24px; 
-            display: flex; 
-            flex-direction: column; 
-            overflow-y: auto;
+        *, *::before, *::after { box-sizing: border-box; }
+
+        html, body {
+            width: 100%;
+            min-height: 100vh;
+            margin: 0;
+            padding: 16px;
+            background: #05070a;
+            color: var(--text);
+            font-family: Inter, -apple-system, 'Segoe UI', sans-serif;
             overflow-x: hidden;
+            overflow-y: auto;
+        }
+
+        .cs-topbar {
+            width: 100%;
+            max-width: 1400px;
+            margin: 0 auto 14px;
+            padding: 10px 16px;
+            border-radius: 12px;
+            border: 1px solid rgba(0, 255, 136, 0.7);
+            background: rgba(5, 12, 9, 0.92);
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            gap: 12px;
+            flex-wrap: wrap;
+            font-family: monospace;
+        }
+        .cs-topbar-title {
+            color: #00ff88;
+            font-size: 13px;
+            letter-spacing: 1px;
+            font-weight: 700;
+        }
+        .cs-topbar-title span { color: #ffffff; }
+        .cs-topbar-actions {
+            display: flex;
+            align-items: center;
+            gap: 8px;
+            flex-wrap: wrap;
+        }
+        .cs-nav-btn,
+        .cs-nav-btn.secondary {
+            display: inline-flex;
+            align-items: center;
+            justify-content: center;
+            height: 30px;
+            padding: 0 12px;
+            border-radius: 8px;
+            border: 1px solid rgba(0, 255, 136, 0.65);
+            background: #07110d;
+            color: #00ff88;
+            text-decoration: none;
+            font-family: monospace;
+            font-size: 12px;
+            font-weight: 700;
+            cursor: pointer;
+            transition: background 0.15s ease;
+        }
+        .cs-nav-btn:hover,
+        .cs-nav-btn.secondary:hover {
+            background: rgba(0, 255, 136, 0.14);
+        }
+
+        /* Общая рамка для виджета и описания */
+        .cs-chart-shell {
+            width: 100%;
+            max-width: 1400px;
+            margin: 0 auto;
+            border-radius: 14px;
+            border: 1px solid rgba(0, 255, 136, 0.65);
+            background: #060c09;
+            padding: 18px;
+            box-shadow: 0 0 24px rgba(0, 255, 136, 0.08);
+        }
+
+        .main-layout {
+            display: grid;
+            grid-template-columns: minmax(340px, 1fr) minmax(360px, 1.15fr);
+            gap: 20px;
+            align-items: start;
+        }
+
+        .sidebar {
+            background: var(--card);
+            border: 1px solid var(--border);
+            border-radius: 20px;
+            display: flex;
+            flex-direction: column;
+            overflow: visible;
         }
 
         .content-area {
-            flex: 1;
             background: var(--card);
             border: 1px solid var(--border);
-            border-radius: 24px;
+            border-radius: 20px;
             padding: 25px 30px;
-            overflow-y: auto;
-            overflow-x: hidden;
             color: var(--text);
             line-height: 1.6;
-            font-size: 0.9rem;
+            font-size: 0.92rem;
+            overflow: visible;
         }
 
-        /* Unified Premium Scrollbar Styling */
-        .sidebar::-webkit-scrollbar, 
-        .content-area::-webkit-scrollbar { 
-            width: 8px; 
-        }
-        .sidebar::-webkit-scrollbar-track, 
-        .content-area::-webkit-scrollbar-track { 
-            background: rgba(0, 0, 0, 0.1); 
-            border-radius: 10px;
-        }
-        .sidebar::-webkit-scrollbar-thumb, 
-        .content-area::-webkit-scrollbar-thumb { 
-            background: #3a4450; 
-            border-radius: 10px;
-            border: 2px solid transparent;
-            background-clip: content-box;
-        }
-        .sidebar::-webkit-scrollbar-thumb:hover, 
-        .content-area::-webkit-scrollbar-thumb:hover { 
-            background: var(--blue); 
-        }
-
-        .section { 
-            padding: 22px 20px; 
-            border-bottom: 1px solid var(--border); 
-            display: flex; 
-            flex-direction: column; 
+        .section {
+            padding: 22px 20px;
+            border-bottom: 1px solid var(--border);
+            display: flex;
+            flex-direction: column;
             align-items: center;
-            flex-shrink: 0;
         }
-        
-        /* Reduce gap specifically between 2nd and 3rd widgets */
         .sidebar .section:nth-child(2) { padding-bottom: 12px; }
         .sidebar .section:nth-child(3) { padding-top: 12px; }
         .section:last-child { border-bottom: none; }
-        h2 { width: 100%; font-size: 0.75rem; color: var(--sub); text-transform: uppercase; letter-spacing: 1px; margin: 0 0 10px 0; }
-        
+        h2 {
+            width: 100%;
+            font-size: 0.75rem;
+            color: var(--sub);
+            text-transform: uppercase;
+            letter-spacing: 1px;
+            margin: 0 0 10px 0;
+        }
+
         /* Спидометр */
-        .gauge-wrap { position: relative; width: 200px; height: 100px; margin-bottom: 10px; }
-        .gauge-arc { width: 200px; height: 200px; border-radius: 50%; background: conic-gradient(from -90deg, var(--c-ex-fear) 0deg 36deg, var(--c-fear) 36deg 72deg, var(--c-neutral) 72deg 108deg, var(--c-greed) 108deg 144deg, var(--c-ex-greed) 144deg 180deg, transparent 180deg); }
-        .gauge-mask { width: 160px; height: 160px; background: var(--card); border-radius: 50%; position: absolute; top: 20px; left: 20px; z-index: 2; }
-        .needle { width: 3px; height: 80px; background: #fff; position: absolute; bottom: 0; left: 98.5px; transform-origin: bottom center; transition: 2s; z-index: 5; }
-        .val-num { position: absolute; bottom: -5px; width: 100%; text-align: center; font-size: 2rem; font-weight: bold; z-index: 10; }
+        .gauge-wrap { position: relative; width: 200px; height: 100px; margin-bottom: 14px; }
+        .gauge-arc {
+            width: 200px;
+            height: 200px;
+            border-radius: 50%;
+            background: conic-gradient(
+                from -90deg,
+                var(--c-ex-fear) 0deg 36deg,
+                var(--c-fear) 36deg 72deg,
+                var(--c-neutral) 72deg 108deg,
+                var(--c-greed) 108deg 144deg,
+                var(--c-ex-greed) 144deg 180deg,
+                transparent 180deg
+            );
+        }
+        .gauge-mask {
+            width: 160px;
+            height: 160px;
+            background: var(--card);
+            border-radius: 50%;
+            position: absolute;
+            top: 20px;
+            left: 20px;
+            z-index: 2;
+        }
+        .needle {
+            width: 3px;
+            height: 80px;
+            background: #fff;
+            position: absolute;
+            bottom: 0;
+            left: 98.5px;
+            transform-origin: bottom center;
+            transition: 2s;
+            z-index: 5;
+        }
+        .val-num {
+            position: absolute;
+            bottom: -5px;
+            width: 100%;
+            text-align: center;
+            font-size: 2rem;
+            font-weight: bold;
+            z-index: 10;
+        }
 
         /* Таблица */
         table { width: 100%; border-collapse: collapse; font-size: 0.9rem; }
@@ -97,15 +194,29 @@
         .t-neutral { color: var(--c-neutral); } .t-greed { color: var(--c-greed); }
         .t-ex-greed { color: var(--c-ex-greed); }
 
-        .chart-container { width: 100%; flex-grow: 1; min-height: 0; }
+        .chart-container { width: 100%; position: relative; }
+        #mini-wrap { height: 150px; }
+        #main-wrap { height: 260px; }
 
         /* Стили для текста в правом блоке */
         .info-title { color: var(--blue); margin-top: 0; margin-bottom: 20px; font-size: 1.25rem; font-weight: 700; }
         .info-subtitle { color: var(--blue); margin-top: 25px; margin-bottom: 12px; font-size: 1.1rem; }
         .info-block-item { margin-bottom: 15px; }
         .info-block-item strong { color: var(--blue); display: block; margin-bottom: 4px; }
-        .info-rule-box { background: rgba(74, 144, 226, 0.1); padding: 15px; border-radius: 12px; border-left: 4px solid var(--blue); margin: 20px 0; }
-        .gemini-tip { color: var(--c-ex-greed); font-style: italic; margin-top: 30px; padding-top: 20px; border-top: 1px solid var(--border); }
+        .info-rule-box {
+            background: rgba(74, 144, 226, 0.1);
+            padding: 15px;
+            border-radius: 12px;
+            border-left: 4px solid var(--blue);
+            margin: 20px 0;
+        }
+        .gemini-tip {
+            color: var(--c-ex-greed);
+            font-style: italic;
+            margin-top: 30px;
+            padding-top: 20px;
+            border-top: 1px solid var(--border);
+        }
         .fear-greed-description-link {
             appearance: none;
             display: inline;
@@ -124,141 +235,124 @@
             border-bottom-color: #00e676;
             outline: none;
         }
-        .cs-topbar {
-  max-width: 1400px;
-  margin: 12px auto 10px;
-  padding: 10px 16px;
-  border-radius: 12px;
-  border: 1px solid rgba(0, 255, 136, 0.7);
-  background: rgba(5, 12, 9, 0.92);
-  display: flex;
-  justify-content: space-between;
-  align-items: center;
-  gap: 12px;
-  flex-wrap: wrap;
-  font-family: monospace;
-  box-sizing: border-box;
-}
-.cs-topbar-title {
-  color: #00ff88;
-  font-size: 13px;
-  letter-spacing: 1px;
-  font-weight: 700;
-}
-.cs-topbar-title span {
-  color: #ffffff;
-}
-.cs-topbar-actions {
-  display: flex;
-  align-items: center;
-  gap: 8px;
-  flex-wrap: wrap;
-}
-.cs-nav-btn {
-  padding: 6px 12px;
-  border-radius: 8px;
-  border: 1px solid rgba(0, 255, 136, 0.65);
-  background: #07110d;
-  color: #00ff88;
-  text-decoration: none;
-  font-size: 12px;
-  font-weight: 700;
-  cursor: pointer;
-}
-.cs-nav-btn.secondary {
-  border-color: #334155;
-  color: #e2e8f0;
-}
-.cs-nav-btn.active {
-  background: rgba(0, 255, 136, 0.2);
-  color: #ffffff;
-}
+
+        @media (max-width: 960px) {
+            .main-layout { grid-template-columns: 1fr; }
+            .content-area { padding: 20px; }
+        }
     </style>
 </head>
 <body>
 
 <header class="cs-topbar">
-  <div class="cs-topbar-title">
-    <span id="cs-section">АНАЛИТИКА</span> — <span id="cs-page">FEAR &amp; GREED TERMINAL</span>
-  </div>
-  <div class="cs-topbar-actions">
-    <a href="/analytics.html" class="cs-nav-btn" id="cs-back">← Аналитика</a>
-    <a href="/" class="cs-nav-btn secondary" id="cs-home">Главная</a>
-  </div>
+    <div class="cs-topbar-title">
+        <span id="cs-section">АНАЛИТИКА</span> — <span id="cs-page">FEAR &amp; GREED TERMINAL</span>
+    </div>
+    <div class="cs-topbar-actions">
+        <a href="/analytics.html" class="cs-nav-btn" id="cs-back">← Аналитика</a>
+        <a href="/" class="cs-nav-btn secondary" id="cs-home">Главная</a>
+    </div>
 </header>
-<div class="main-layout">
-    <aside class="sidebar">
-        <div class="section" style="min-height: 320px;">
-            <h2 id="status-text">Индекс: --</h2>
-            <div class="gauge-wrap">
-                <div class="gauge-arc"></div><div class="gauge-mask"></div>
-                <div class="val-num" id="val-num">--</div>
-                <div class="needle" id="needle" style="transform: rotate(-90deg)"></div>
+
+<main class="cs-chart-shell">
+    <div class="main-layout">
+        <aside class="sidebar">
+            <div class="section">
+                <h2 id="status-text">Индекс: --</h2>
+                <div class="gauge-wrap">
+                    <div class="gauge-arc"></div><div class="gauge-mask"></div>
+                    <div class="val-num" id="val-num">--</div>
+                    <div class="needle" id="needle" style="transform: rotate(-90deg)"></div>
+                </div>
+                <div class="chart-container" id="mini-wrap"><canvas id="miniChart"></canvas></div>
             </div>
-            <div class="chart-container"><canvas id="miniChart"></canvas></div>
-        </div>
 
-        <div class="section">
-            <h2>Распределение (365 дней)</h2>
-            <table><tbody id="stat-table"></tbody></table>
-        </div>
+            <div class="section">
+                <h2>Распределение (365 дней)</h2>
+                <table><tbody id="stat-table"></tbody></table>
+            </div>
 
-        <div class="section" style="min-height: 320px;">
-            <h2>Тренд индекса (10д среднее) (за 365 дней)</h2>
-            <div class="chart-container"><canvas id="mainChart"></canvas></div>
-        </div>
-    </aside>
+            <div class="section">
+                <h2>Тренд индекса (10д среднее) (за 365 дней)</h2>
+                <div class="chart-container" id="main-wrap"><canvas id="mainChart"></canvas></div>
+            </div>
+        </aside>
 
-    <main class="content-area">
-        <h1 class="info-title">Обзор панели CryptoStatix: Fear & Greed Terminal</h1>
-        <p>Этот аналитический модуль предназначен для быстрого определения рыночных настроений. <button type="button" class="fear-greed-description-link" onclick="parent.openCheatDetail(0, 'analytics')">Индекс Fear & Greed (Страх и Жадность)</button> агрегирует данные о волатильности, объемах торгов, социальных сетях и доминировании BTC, помогая понять, находится ли рынок в фазе панических распродаж или неоправданного оптимизма.</p>
+        <section class="content-area">
+            <h1 class="info-title">Обзор панели CryptoStatix: Fear &amp; Greed Terminal</h1>
+            <p>Этот аналитический модуль предназначен для быстрого определения рыночных настроений. <button type="button" class="fear-greed-description-link" onclick="parent.openCheatDetail(0, 'analytics')">Индекс Fear &amp; Greed (Страх и Жадность)</button> агрегирует данные о волатильности, объемах торгов, социальных сетях и доминировании BTC, помогая понять, находится ли рынок в фазе панических распродаж или неоправданного оптимизма.</p>
 
-        <h2 class="info-subtitle">Описание функциональных блоков</h2>
-        <div class="info-block-item">
-            <strong>Текущий статус (Спидометр):</strong> Мгновенная визуализация настроения.
-            <ul>
-                <li><span class="t-ex-fear">0–25 (Extreme Fear):</span> Время искать точки входа.</li>
-                <li><span class="t-ex-greed">75–100 (Extreme Greed):</span> Время фиксировать прибыль.</li>
-            </ul>
-        </div>
-        
-        <div class="info-block-item">
-            <strong>Мини-график:</strong> Показывает динамику за последние 7 дней с точными значениями над точками для отслеживания краткосрочного импульса.
-        </div>
+            <h2 class="info-subtitle">Описание функциональных блоков</h2>
+            <div class="info-block-item">
+                <strong>Текущий статус (Спидометр):</strong> Мгновенная визуализация настроения.
+                <ul>
+                    <li><span class="t-ex-fear">0–25 (Extreme Fear):</span> Время искать точки входа.</li>
+                    <li><span class="t-ex-greed">75–100 (Extreme Greed):</span> Время фиксировать прибыль.</li>
+                </ul>
+            </div>
 
-        <div class="info-block-item">
-            <strong>Статистика распределения (365 дней):</strong> Уникальный инструмент для оценки «нормальности» текущего состояния. Таблица показывает, сколько дней за последний год рынок находился в каждом из состояний. Это помогает понять, является ли текущая «Жадность» затянувшейся или только началась.
-        </div>
+            <div class="info-block-item">
+                <strong>Мини-график:</strong> Показывает динамику за последние 7 дней с точными значениями над точками для отслеживания краткосрочного импульса.
+            </div>
 
-        <div class="info-block-item">
-            <strong>Годовой тренд (10-дневное среднее):</strong> Сглаженный график за год. Использование среднего значения за 10 дней убирает рыночный «шум», позволяя увидеть глобальные смены циклов.
-        </div>
+            <div class="info-block-item">
+                <strong>Статистика распределения (365 дней):</strong> Уникальный инструмент для оценки «нормальности» текущего состояния. Таблица показывает, сколько дней за последний год рынок находился в каждом из состояний. Это помогает понять, является ли текущая «Жадность» затянувшейся или только началась.
+            </div>
 
-        <h2 class="info-subtitle">Инструкция по эффективному использованию</h2>
-        <p>Чтобы извлечь максимум пользы из дашборда, следуйте этим правилам:</p>
-        <div class="info-rule-box">
-            <strong>1. Стратегия контртренда:</strong> Используйте индекс как осциллятор. Если годовой тренд (нижний виджет) долгое время находился в зоне 20–30 и начинает разворачиваться вверх — это сильный сигнал на восстановление рынка.
-        </div>
-        <div class="info-rule-box">
-            <strong>2. Анализ аномалий:</strong> Сравнивайте текущее значение с таблицей распределения. Например, если рынок в «Extreme Greed» уже 40 дней (согласно таблице), вероятность глубокой коррекции значительно возрастает, так как это нетипично долгое состояние.
-        </div>
-        <div class="info-rule-box">
-            <strong>3. Проверка «Шума»:</strong> Если спидометр показывает резкий скачок страха, посмотрите на мини-график за неделю. Если это разовый «шип», а не тренд, скорее всего, это манипуляция или временная новость, которую можно использовать для покупки.
-        </div>
-        <div class="info-rule-box">
-            <strong>4. Интерактивность:</strong> Используйте наведение курсора на нижний график. Это позволит вам точно сопоставить исторические события (например, резкий пролив BTC в конкретную дату) с тем, как на это реагировала толпа.
-        </div>
+            <div class="info-block-item">
+                <strong>Годовой тренд (10-дневное среднее):</strong> Сглаженный график за год. Использование среднего значения за 10 дней убирает рыночный «шум», позволяя увидеть глобальные смены циклов.
+            </div>
 
-        <p class="gemini-tip"><strong>Совет от Swappy:</strong> Помните, что индекс — это «барометр толпы». Самые прибыльные сделки часто совершаются, когда вы действует вопреки показаниям спидометра (покупаете в страхе, продаете в жадности).</p>
-    </main>
-</div>
+            <h2 class="info-subtitle">Инструкция по эффективному использованию</h2>
+            <p>Чтобы извлечь максимум пользы из дашборда, следуйте этим правилам:</p>
+            <div class="info-rule-box">
+                <strong>1. Стратегия контртренда:</strong> Используйте индекс как осциллятор. Если годовой тренд (нижний виджет) долгое время находился в зоне 20–30 и начинает разворачиваться вверх — это сильный сигнал на восстановление рынка.
+            </div>
+            <div class="info-rule-box">
+                <strong>2. Анализ аномалий:</strong> Сравнивайте текущее значение с таблицей распределения. Например, если рынок в «Extreme Greed» уже 40 дней (согласно таблице), вероятность глубокой коррекции значительно возрастает, так как это нетипично долгое состояние.
+            </div>
+            <div class="info-rule-box">
+                <strong>3. Проверка «Шума»:</strong> Если спидометр показывает резкий скачок страха, посмотрите на мини-график за неделю. Если это разовый «шип», а не тренд, скорее всего, это манипуляция или временная новость, которую можно использовать для покупки.
+            </div>
+            <div class="info-rule-box">
+                <strong>4. Интерактивность:</strong> Используйте наведение курсора на нижний график. Это позволит вам точно сопоставить исторические события (например, резкий пролив BTC в конкретную дату) с тем, как на это реагировала толпа.
+            </div>
+
+            <p class="gemini-tip"><strong>Совет от Swappy:</strong> Помните, что индекс — это «барометр толпы». Самые прибыльные сделки часто совершаются, когда вы действует вопреки показаниям спидометра (покупаете в страхе, продаете в жадности).</p>
+        </section>
+    </div>
+</main>
 
 <script>
 Chart.register(ChartDataLabels);
 
+function resolveLang() {
+    const params = new URLSearchParams(window.location.search);
+    const qLang = (params.get('lang') || '').toUpperCase();
+    if (['RUS', 'UKR', 'ENG'].includes(qLang)) {
+        localStorage.setItem('selectedLanguage', qLang);
+        return qLang;
+    }
+    return localStorage.getItem('selectedLanguage') || 'RUS';
+}
+
 async function init() {
-    const lang = localStorage.getItem('selectedLanguage') || 'RUS';
+    const lang = resolveLang();
     const isEng = lang === 'ENG';
+
+    const topDict = {
+        RUS: { title: 'CryptoStatix — Fear & Greed Terminal', section: 'АНАЛИТИКА', page: 'FEAR & GREED TERMINAL', back: '← Аналитика', home: 'Главная' },
+        UKR: { title: 'CryptoStatix — Fear & Greed Terminal', section: 'АНАЛІТИКА', page: 'FEAR & GREED TERMINAL', back: '← Аналітика', home: 'Головна' },
+        ENG: { title: 'CryptoStatix — Fear & Greed Terminal', section: 'ANALYTICS', page: 'FEAR & GREED TERMINAL', back: '← Analytics', home: 'Home' }
+    };
+    const top = topDict[lang] || topDict.RUS;
+    document.title = top.title;
+    document.getElementById('cs-section').textContent = top.section;
+    document.getElementById('cs-page').textContent = top.page;
+    const backEl = document.getElementById('cs-back');
+    backEl.textContent = top.back;
+    backEl.href = `/analytics.html?lang=${lang}`;
+    document.getElementById('cs-home').textContent = top.home;
 
     const translations = {
         'ENG': {
@@ -364,7 +458,6 @@ async function init() {
 
     const t = translations[lang] || translations['RUS'];
 
-    // Update Text Content
     document.querySelector('.info-title').innerText = t.infoTitle;
     const introLinkNames = {
         ENG: 'Fear & Greed Index',
@@ -408,31 +501,25 @@ async function init() {
         const json = await res.json();
         const data = json.data;
 
-        // 1. Спидометр
         const cur = data[0];
         document.getElementById('val-num').innerText = cur.value;
         document.getElementById('status-text').innerText = `${t.index} ${cur.value_classification}`;
-        document.getElementById('needle').style.transform = `rotate(${(cur.value/100)*180-90}deg)`;
+        document.getElementById('needle').style.transform = `rotate(${(cur.value / 100) * 180 - 90}deg)`;
 
-        // 2. Мини-график
         const week = [...data.slice(0, 7)].reverse();
         new Chart(document.getElementById('miniChart'), {
             type: 'line',
             data: {
-                labels: week.map(d => {
-                    const date = new Date(d.timestamp*1000);
-                    return t.days[date.getDay()];
-                }),
-                datasets: [{ data: week.map(d=>d.value), borderColor: '#4a90e2', tension: 0.4, pointRadius: 4 }]
+                labels: week.map(d => t.days[new Date(d.timestamp * 1000).getDay()]),
+                datasets: [{ data: week.map(d => d.value), borderColor: '#4a90e2', tension: 0.4, pointRadius: 4 }]
             },
             options: {
                 responsive: true, maintainAspectRatio: false,
-                plugins: { legend: {display: false}, datalabels: {align:'top', color:'#fff', font:{size:10, weight:'bold'}} },
-                scales: { x: { ticks:{color:'#848e9c', font:{size:9}} }, y: { display: false, max: 120 } }
+                plugins: { legend: { display: false }, datalabels: { align: 'top', color: '#fff', font: { size: 10, weight: 'bold' } } },
+                scales: { x: { ticks: { color: '#848e9c', font: { size: 9 } } }, y: { display: false, max: 120 } }
             }
         });
 
-        // 3. Таблица
         const cats = [
             { n: t.cats[0], m: 0, x: 25, cls: "t-ex-fear", c: 0 },
             { n: t.cats[1], m: 26, x: 45, cls: "t-fear", c: 0 },
@@ -442,36 +529,31 @@ async function init() {
         ];
         data.forEach(d => {
             const v = parseInt(d.value);
-            cats.forEach(cat => { if(v >= cat.m && v <= cat.x) cat.c++; });
+            cats.forEach(cat => { if (v >= cat.m && v <= cat.x) cat.c++; });
         });
         const tbody = document.getElementById('stat-table');
-        tbody.innerHTML = ''; // Clear previous
+        tbody.innerHTML = '';
         cats.forEach(cat => {
-            const p = ((cat.c/365)*100).toFixed(1);
+            const p = ((cat.c / 365) * 100).toFixed(1);
             tbody.innerHTML += `<tr class="${cat.cls}"><td>${cat.n}</td><td class="tr">${cat.c}${t.unitDay}</td><td class="tr">${p}%</td></tr>`;
         });
 
-        // 4. Главный график (Тренд)
         const history = [...data].reverse();
         const avgs = []; const fullDates = []; const displayLabels = [];
 
-        for(let i=0; i < history.length; i += 10) {
+        for (let i = 0; i < history.length; i += 10) {
             const chunk = history.slice(i, i + 10);
-            const val = (chunk.reduce((a,b)=>a+parseInt(b.value),0)/chunk.length).toFixed(1);
+            const val = (chunk.reduce((a, b) => a + parseInt(b.value), 0) / chunk.length).toFixed(1);
             avgs.push(val);
-            
+
             const d = new Date(chunk[0].timestamp * 1000);
-            const formattedDate = isEng 
+            const formattedDate = isEng
                 ? `${t.months[d.getMonth()]} ${d.getDate()}, ${d.getFullYear()}`
                 : `${d.getDate()} ${t.months[d.getMonth()]} ${d.getFullYear()}`;
             fullDates.push(formattedDate);
-            
+
             const month = d.getMonth();
-            if (month % 3 === 0) {
-                displayLabels.push(`1 ${t.months[month]}`);
-            } else {
-                displayLabels.push("");
-            }
+            displayLabels.push(month % 3 === 0 ? `1 ${t.months[month]}` : '');
         }
 
         new Chart(document.getElementById('mainChart'), {
@@ -501,9 +583,7 @@ async function init() {
                             color: '#848e9c',
                             font: { size: 9 },
                             maxRotation: 0,
-                            callback: function(val, index) {
-                                return displayLabels[index];
-                            }
+                            callback: (val, index) => displayLabels[index]
                         },
                         grid: { display: false }
                     }
@@ -513,14 +593,10 @@ async function init() {
     } catch (e) { console.error(e); }
 }
 
-// Watch for language changes in localStorage
 window.addEventListener('storage', (e) => {
-    if (e.key === 'selectedLanguage') {
-        location.reload(); // Simplest way to re-init everything with new lang
-    }
+    if (e.key === 'selectedLanguage') location.reload();
 });
 
-// Also check periodically in case 'storage' event doesn't fire (same document in some browsers)
 let lastLang = localStorage.getItem('selectedLanguage');
 setInterval(() => {
     const currentLang = localStorage.getItem('selectedLanguage');
@@ -531,49 +607,6 @@ setInterval(() => {
 }, 1000);
 
 window.onload = init;
-</script>
-<script>
-(function () {
-  const dict = {
-    RUS: {
-      title: 'CryptoStatix — Fear & Greed Terminal',
-      section: 'АНАЛИТИКА',
-      page: 'FEAR & GREED TERMINAL',
-      back: '← Аналитика',
-      home: 'Главная'
-    },
-    UKR: {
-      title: 'CryptoStatix — Fear & Greed Terminal',
-      section: 'АНАЛІТИКА',
-      page: 'FEAR & GREED TERMINAL',
-      back: '← Аналітика',
-      home: 'Головна'
-    },
-    ENG: {
-      title: 'CryptoStatix — Fear & Greed Terminal',
-      section: 'ANALYTICS',
-      page: 'FEAR & GREED TERMINAL',
-      back: '← Analytics',
-      home: 'Home'
-    }
-  };
-
-  const params = new URLSearchParams(window.location.search);
-  const qLang = (params.get('lang') || '').toUpperCase();
-  const lang = dict[qLang] ? qLang : (localStorage.getItem('selectedLanguage') || 'RUS');
-
-  if (dict[qLang]) {
-    localStorage.setItem('selectedLanguage', lang);
-  }
-
-  const t = dict[lang];
-  document.title = t.title;
-  document.getElementById('cs-section').textContent = t.section;
-  document.getElementById('cs-page').textContent = t.page;
-  document.getElementById('cs-back').textContent = t.back;
-  document.getElementById('cs-back').href = `/analytics.html?lang=${lang}`;
-  document.getElementById('cs-home').textContent = t.home;
-})();
 </script>
 </body>
 </html>

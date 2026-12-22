@@ -1,0 +1,158 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Ежедневный обзор рынка — CryptoStatix PRO</title>
+  <meta name="description" content="Ежедневный аналитический обзор криптовалютного рынка от Swappy AI Assistant на CryptoStatix PRO: ключевые тренды, динамика BTC и альткоинов.">
+  <meta name="robots" content="index, follow">
+  <link rel="canonical" href="https://cryptostatix.pp.ua/daily-review.html">
+  <link rel="alternate" hreflang="x-default" href="https://cryptostatix.pp.ua/daily-review.html">
+  <link rel="alternate" hreflang="en" href="https://cryptostatix.pp.ua/daily-review.html?lang=en">
+  <link rel="alternate" hreflang="ru" href="https://cryptostatix.pp.ua/daily-review.html?lang=ru">
+  <link rel="alternate" hreflang="uk" href="https://cryptostatix.pp.ua/daily-review.html?lang=uk">
+  <meta property="og:type" content="article">
+  <meta property="og:site_name" content="CryptoStatix PRO">
+  <meta property="og:url" content="https://cryptostatix.pp.ua/daily-review.html">
+  <meta property="og:title" content="Ежедневный обзор рынка — CryptoStatix PRO">
+  <meta property="og:description" content="Ежедневный аналитический обзор криптовалютного рынка от Swappy AI Assistant на CryptoStatix PRO.">
+  <meta property="og:image" content="https://cryptostatix.pp.ua/logo.png">
+  <meta name="twitter:card" content="summary_large_image">
+  <meta name="twitter:site" content="@CryptoStatixPro">
+  <meta name="twitter:title" content="Ежедневный обзор рынка — CryptoStatix PRO">
+  <meta name="twitter:description" content="Ежедневный аналитический обзор криптовалютного рынка от Swappy AI Assistant на CryptoStatix PRO.">
+  <meta name="twitter:image" content="https://cryptostatix.pp.ua/logo.png">
+  <script type="application/ld+json">
+  {
+    "@context": "https://schema.org",
+    "@type": "Article",
+    "headline": "Daily Market Review",
+    "url": "https://cryptostatix.pp.ua/daily-review.html",
+    "inLanguage": ["en", "ru", "uk"],
+    "publisher": {
+      "@type": "Organization",
+      "name": "CryptoStatix PRO",
+      "url": "https://cryptostatix.pp.ua/"
+    }
+  }
+  </script>
+  <link rel="stylesheet" href="/market-pulse.css">
+</head>
+<body>
+  <div class="wrap">
+    <header class="topbar">
+      <div class="title-group">
+        <h1 class="page-title" id="page-title">Ежедневный обзор рынка</h1>
+        <p class="page-subtitle" id="page-subtitle">Аналитика и обработка данных: Swappy AI Assistant</p>
+      </div>
+      <a href="/" class="btn-home" id="btn-home">НА ГЛАВНУЮ</a>
+    </header>
+
+    <main class="article-frame" id="article-container" aria-live="polite">
+      <p class="article-status">Загрузка свежего обзора рынка...</p>
+    </main>
+  </div>
+
+  <script>
+    (function () {
+      const params = new URLSearchParams(window.location.search);
+      const rawLang = (params.get('lang') || '').toLowerCase();
+      const mapCode = { en: 'ENG', eng: 'ENG', ru: 'RUS', rus: 'RUS', uk: 'UKR', ua: 'UKR', ukr: 'UKR' };
+      const langCode = mapCode[rawLang]
+        ? (localStorage.setItem('selectedLanguage', mapCode[rawLang]), mapCode[rawLang])
+        : (localStorage.getItem('selectedLanguage') || 'RUS');
+      const language = langCode === 'ENG' ? 'en' : (langCode === 'UKR' ? 'ua' : 'ru');
+      document.documentElement.lang = language === 'ua' ? 'uk' : language;
+
+      const copy = {
+        en: {
+          docTitle: 'Daily Market Review — CryptoStatix PRO',
+          title: 'Daily Market Review',
+          subtitle: 'Analytics & data processing: Swappy AI Assistant',
+          home: 'HOME',
+          loading: 'Loading the latest market review...',
+          unavailable: 'The market review is not available yet.',
+          translationUnavailable: "Today's translation is unavailable. You can read the original in English.",
+          viewEnglishOriginal: 'View the English original',
+          connectionError: 'Unable to connect to the server.'
+        },
+        ru: {
+          docTitle: 'Ежедневный обзор рынка — CryptoStatix PRO',
+          title: 'Ежедневный обзор рынка',
+          subtitle: 'Аналитика и обработка данных: Swappy AI Assistant',
+          home: 'НА ГЛАВНУЮ',
+          loading: 'Загрузка свежего обзора рынка...',
+          unavailable: 'Статья пока недоступна.',
+          translationUnavailable: 'Сегодня перевод недоступен. Вы можете прочитать оригинал на английском языке.',
+          viewEnglishOriginal: 'Посмотреть оригинал на английском',
+          connectionError: 'Ошибка соединения с сервером.'
+        },
+        ua: {
+          docTitle: 'Щоденний огляд ринку — CryptoStatix PRO',
+          title: 'Щоденний огляд ринку',
+          subtitle: 'Аналітика та обробка даних: Swappy AI Assistant',
+          home: 'НА ГОЛОВНУ',
+          loading: 'Завантаження свіжого огляду ринку...',
+          unavailable: 'Стаття поки що недоступна.',
+          translationUnavailable: 'Сьогодні переклад недоступний. Ви можете прочитати оригінал англійською мовою.',
+          viewEnglishOriginal: 'Переглянути оригінал англійською',
+          connectionError: 'Помилка з’єднання із сервером.'
+        }
+      }[language];
+
+      document.title = copy.docTitle;
+      document.getElementById('page-title').textContent = copy.title;
+      document.getElementById('page-subtitle').textContent = copy.subtitle;
+      const homeLink = document.getElementById('btn-home');
+      homeLink.textContent = copy.home;
+      homeLink.href = `/?lang=${language === 'ua' ? 'uk' : language}`;
+
+      const container = document.getElementById('article-container');
+      container.innerHTML = `<p class="article-status">${copy.loading}</p>`;
+
+      const endpoint = ['localhost', '127.0.0.1'].includes(window.location.hostname)
+        ? `http://${window.location.hostname}:5174/.netlify/functions/generate-seo`
+        : '/.netlify/functions/generate-seo';
+
+      fetch(endpoint)
+        .then((res) => {
+          if (!res.ok) throw new Error(`Server error: ${res.status}`);
+          return res.json();
+        })
+        .then((result) => {
+          if (!result.success || !result.data) {
+            container.innerHTML = `<p class="article-status">${copy.unavailable}</p>`;
+            return;
+          }
+          const article = result.data;
+          const localizedContent = article[language];
+          if (article.status === 'unavailable') {
+            container.innerHTML = localizedContent || `<p class="article-status">${copy.unavailable}</p>`;
+            return;
+          }
+          if (localizedContent && localizedContent.trim()) {
+            container.innerHTML = localizedContent;
+            return;
+          }
+          if (language !== 'en' && article.en && article.en.trim()) {
+            const notice = document.createElement('p');
+            notice.className = 'article-status';
+            notice.textContent = copy.translationUnavailable;
+            const btn = document.createElement('button');
+            btn.type = 'button';
+            btn.className = 'review-original-link';
+            btn.textContent = copy.viewEnglishOriginal;
+            btn.addEventListener('click', () => { container.innerHTML = article.en; });
+            container.replaceChildren(notice, btn);
+            return;
+          }
+          container.innerHTML = `<p class="article-status">${copy.unavailable}</p>`;
+        })
+        .catch((err) => {
+          console.error('Ошибка загрузки обзора рынка:', err);
+          container.innerHTML = `<p class="article-status">${copy.connectionError}</p>`;
+        });
+    })();
+  </script>
+</body>
+</html>

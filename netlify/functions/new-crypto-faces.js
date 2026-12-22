@@ -35,7 +35,7 @@ export default async function handler(request) {
     }
 
     try {
-      await submitToGoogleIndex("");
+      await submitToGoogleIndex("new-crypto-faces.html");
     } catch (indexErr) {
       console.warn("Ошибка автоиндексации новых лиц крипторынка:", indexErr.message);
     }

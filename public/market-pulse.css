@@ -1,0 +1,163 @@
+*, *::before, *::after {
+  box-sizing: border-box;
+}
+
+body {
+  margin: 0;
+  padding: 12px 16px;
+  background: #040806;
+  color: #e6fff2;
+  font-family: Inter, Arial, sans-serif;
+  min-height: 100vh;
+}
+
+.wrap {
+  max-width: 1400px;
+  min-height: calc(100vh - 24px);
+  margin: 0 auto;
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+}
+
+.topbar {
+  display: flex;
+  justify-content: space-between;
+  align-items: flex-start;
+  gap: 12px;
+  flex-wrap: wrap;
+  padding: 4px 10px;
+  flex: 0 0 auto;
+}
+
+.title-group {
+  min-width: 0;
+  flex: 1 1 320px;
+}
+
+.page-title {
+  margin: 0;
+  font-size: clamp(22px, 3vw, 32px);
+  font-weight: 700;
+  letter-spacing: clamp(2px, 0.5vw, 6px);
+  font-family: monospace;
+  color: #00ff88;
+  text-shadow: 0 0 18px rgba(0, 255, 136, 0.45);
+  text-transform: uppercase;
+  line-height: 1.2;
+}
+
+.page-subtitle {
+  margin: 6px 0 0;
+  color: rgba(230, 255, 242, 0.85);
+  font-family: Inter, Arial, sans-serif;
+  font-size: 14px;
+  font-weight: 500;
+  letter-spacing: 0.3px;
+}
+
+.btn-home {
+  padding: 10px 22px;
+  border-radius: 6px;
+  border: 1px solid rgba(0, 255, 136, 0.75);
+  background: rgba(5, 12, 9, 0.9);
+  color: #00ff88;
+  text-decoration: none;
+  font-family: monospace;
+  font-size: 13px;
+  font-weight: 700;
+  letter-spacing: 1px;
+  text-transform: uppercase;
+  white-space: nowrap;
+}
+
+.btn-home:hover {
+  background: rgba(0, 255, 136, 0.14);
+}
+
+.article-frame {
+  flex: 1 1 auto;
+  border: 1px solid rgba(0, 255, 136, 0.75);
+  border-radius: 14px;
+  background: #050a08;
+  padding: 28px 32px;
+  line-height: 1.7;
+  font-size: 16px;
+  color: #e6fff2;
+  overflow-wrap: break-word;
+}
+
+.article-frame.pre-wrap {
+  white-space: pre-wrap;
+}
+
+.article-frame > p:first-child {
+  margin-top: 0;
+}
+
+.article-frame h3 {
+  margin: 0 0 18px;
+  color: #00ff88;
+  font-family: monospace;
+  font-size: 20px;
+  letter-spacing: 0.8px;
+  text-align: center;
+}
+
+.article-frame p + p {
+  margin-top: 1em;
+}
+
+.article-frame a {
+  color: #00ff88;
+  font-weight: 700;
+  text-decoration-color: rgba(0, 255, 136, 0.7);
+  text-decoration-thickness: 1px;
+  text-underline-offset: 4px;
+}
+
+.article-frame a:hover {
+  color: #ffffff;
+}
+
+.market-drivers-meta {
+  text-align: center;
+  color: rgba(230, 255, 242, 0.7);
+  font-family: monospace;
+  font-size: 12px;
+  letter-spacing: 0.5px;
+  margin-bottom: 18px;
+}
+
+.review-original-link {
+  display: block;
+  margin: 12px auto 0;
+  padding: 8px 16px;
+  border-radius: 6px;
+  border: 1px solid rgba(0, 255, 136, 0.65);
+  background: rgba(5, 12, 9, 0.9);
+  color: #00ff88;
+  font-family: monospace;
+  font-size: 13px;
+  cursor: pointer;
+}
+
+.review-original-link:hover {
+  background: rgba(0, 255, 136, 0.14);
+}
+
+.article-status {
+  text-align: center;
+  color: rgba(230, 255, 242, 0.8);
+}
+
+@media (max-width: 720px) {
+  body {
+    padding: 10px 12px;
+  }
+
+  .article-frame {
+    padding: 18px 16px;
+    font-size: 15px;
+  }
+}

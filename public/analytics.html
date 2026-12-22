@@ -6,8 +6,9 @@
     <title>CryptoStatix PRO — Аналитика криптовалют</title>
     <meta name="description" content="CryptoStatix PRO: терминалы аналитики крипторынка — Fear & Greed, Dominance, Heatmap, RSI PRO Signals, Whale Terminal, OI Terminal, Smart Suite и фьючерсы Binance.">
     <link rel="canonical" href="https://cryptostatix.pp.ua/analytics.html">
+    <meta name="robots" content="index, follow">
     <style>
-        * { box-sizing: border-box; }
+        *, *::before, *::after { box-sizing: border-box; }
         body {
             margin: 0;
             padding: 12px 16px;
@@ -168,7 +169,7 @@
                 <span class="grid-caption">SMART SUITE INTELLIGENCE</span>
             </a>
 
-            <a href="/#" class="grid-item" id="card-calendar">
+            <a href="/events-calendar.html" class="grid-item" id="card-calendar">
                 <img src="/market-intelligence-terminal.png" alt="Календарь событий" class="grid-img">
                 <span class="grid-caption" id="cap-calendar">КАЛЕНДАРЬ СОБЫТИЙ</span>
             </a>
@@ -178,7 +179,7 @@
                 <span class="grid-caption">BINANCE FUTURES PRO</span>
             </a>
 
-            <a href="/#" class="grid-item" id="card-overview">
+            <a href="/ai-forecast-terminal.html" class="grid-item" id="card-overview">
                 <img src="/market-overview.png" alt="Обзор рынка" class="grid-img">
                 <span class="grid-caption" id="cap-overview">ОБЗОР РЫНКА</span>
             </a>
@@ -186,14 +187,19 @@
     </div>
 
     <script>
-        const lang = localStorage.getItem('selectedLanguage') || 'RUS';
+        const params = new URLSearchParams(window.location.search);
+        const qLang = (params.get('lang') || '').toUpperCase();
+        const lang = ['RUS', 'UKR', 'ENG'].includes(qLang)
+            ? (localStorage.setItem('selectedLanguage', qLang), qLang)
+            : (localStorage.getItem('selectedLanguage') || 'RUS');
+
         const dict = lang === 'ENG'
             ? {
                 pageTitle: 'CryptoStatix PRO — Crypto Analytics',
                 title: 'ANALYTICS',
                 home: 'HOME',
                 calendar: 'EVENTS CALENDAR',
-                overview: 'MARKET OVERVIEW'
+                overview: 'AI FORECAST / OVERVIEW'
             }
             : (lang === 'UKR'
                 ? {
@@ -201,7 +207,7 @@
                     title: 'АНАЛІТИКА',
                     home: 'НА ГОЛОВНУ',
                     calendar: 'КАЛЕНДАР ПОДІЙ',
-                    overview: 'ОГЛЯД РИНКУ'
+                    overview: 'ОГЛЯД РИНКУ / AI'
                 }
                 : {
                     pageTitle: 'CryptoStatix PRO — Аналитика криптовалют',
@@ -214,8 +220,19 @@
         document.title = dict.pageTitle;
         document.getElementById('analytics-title').textContent = dict.title;
         document.getElementById('btn-home').textContent = dict.home;
+        document.getElementById('btn-home').setAttribute('href', `/?lang=${lang}`);
         document.getElementById('cap-calendar').textContent = dict.calendar;
         document.getElementById('cap-overview').textContent = dict.overview;
+
+        document.querySelectorAll('.grid-item').forEach((link) => {
+            const href = link.getAttribute('href');
+            if (!href || href === '#') {
+                link.addEventListener('click', (e) => e.preventDefault());
+                return;
+            }
+            const sep = href.includes('?') ? '&' : '?';
+            link.setAttribute('href', `${href}${sep}lang=${lang}`);
+        });
     </script>
 </body>
 </html>

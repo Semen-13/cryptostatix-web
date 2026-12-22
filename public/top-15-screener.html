@@ -4,6 +4,9 @@
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <title>CryptoStatix | Скринер Топ-15</title>
+    <meta name="description" content="Скринер Топ-15 криптовалют на CryptoStatix Pro: динамика лидеров рынка, объёмы, импульс и быстрое сравнение активов.">
+    <link rel="canonical" href="https://cryptostatix.pp.ua/top-15-screener.html">
+    <meta name="robots" content="index, follow">
     <script src="https://cdn.tailwindcss.com"></script>
     <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=Orbitron:wght@700&display=swap" rel="stylesheet">
     <script>
@@ -34,8 +37,9 @@
                 <span id="topBarSection">СКРИНЕРЫ</span> — <span class="text-white" id="topBarTitle">СКРИНЕР ТОП-15</span>
             </div>
             <div class="flex items-center gap-2">
-                <a href="/screeners.html" id="backScreenersBtn" class="px-3 py-1 rounded-lg border border-[#00ff88]/60 text-xs font-mono text-[#00ff88] hover:bg-[#00ff88]/10">← Скринеры</a>
-                <a href="/" id="homeBtn" class="px-3 py-1 rounded-lg border border-slate-700 text-xs font-mono text-slate-200 hover:border-[#00ff88]/60">Главная</a>
+                <button type="button" id="infoBtn" class="inline-flex items-center justify-center w-[30px] h-[30px] p-0 rounded-lg border border-[#00ff88]/65 bg-[#07110d] text-[#00ff88] font-bold italic text-[16px] leading-none hover:bg-[#00ff88]/15 cursor-pointer transition-colors" style="font-family: Georgia, serif;" aria-label="Справка" title="Справка">i</button>
+                <a href="/screeners.html" id="backScreenersBtn" class="inline-flex items-center justify-center h-[30px] px-3 rounded-lg border border-[#00ff88]/65 bg-[#07110d] text-xs font-mono font-bold text-[#00ff88] hover:bg-[#00ff88]/15">← Скринеры</a>
+                <a href="/" id="homeBtn" class="inline-flex items-center justify-center h-[30px] px-3 rounded-lg border border-[#00ff88]/65 bg-[#07110d] text-xs font-mono font-bold text-[#00ff88] hover:bg-[#00ff88]/15">Главная</a>
             </div>
         </div>
 
@@ -43,7 +47,6 @@
         <div class="rounded-2xl border border-[#00ff88]/60 p-4 bg-[#070d14]/90 flex flex-col gap-4">
             <div class="flex justify-between items-center gap-2">
                 <h1 class="text-sm font-mono font-bold text-[#00ff88]" id="titleText"></h1>
-                <button id="infoBtn" class="px-3 py-1 rounded-lg border border-slate-600 text-xs text-slate-200 hover:border-[#00ff88]"></button>
             </div>
 
             <div class="grid grid-cols-1 md:grid-cols-3 gap-3">
@@ -84,7 +87,12 @@
     </div>
 
     <script>
-        const lang = localStorage.getItem('selectedLanguage') || 'RUS';
+        const params = new URLSearchParams(window.location.search);
+        const qLang = (params.get('lang') || '').toUpperCase();
+        const lang = ['RUS', 'UKR', 'ENG'].includes(qLang)
+            ? (localStorage.setItem('selectedLanguage', qLang), qLang)
+            : (localStorage.getItem('selectedLanguage') || 'RUS');
+
         const t = lang === 'ENG'
             ? { title: 'Top-15 Screener (Binance Futures USDT)', volume: 'Min 24h Volume (USDT):', change: 'Min 24h Price Change (%):', trades: 'Min 24h Trades:', button: 'START', placeholder: 'Waiting for scan...', number: '№', ticker: 'Ticker', volumeCol: 'Volume', rank: 'Rank', tradesCol: 'Trades', changeCol: 'Price Change', totalRank: 'Total Rank', infoBtn: 'Info', infoTitle: 'How the Top-15 screener works', infoBody: '<ul class="list-disc pl-5 space-y-1"><li><strong>Pairs used:</strong> Binance Futures USDT pairs from the 24h ticker feed.</li><li><strong>Filters:</strong> volume, price change, and trade count must all meet your thresholds.</li><li><strong>Ranking:</strong> each pair gets separate ranks for volume, trades, and price change, then the three ranks are summed into the final total rank.</li><li><strong>Output:</strong> the table shows the top 15 pairs starting from the lowest total rank.</li></ul>' }
             : (lang === 'UKR'
@@ -94,13 +102,22 @@
         document.getElementById('titleText').textContent = t.title;
         document.getElementById('topBarSection').textContent = lang === 'ENG' ? 'SCREENERS' : (lang === 'UKR' ? 'СКРІНЕРИ' : 'СКРИНЕРЫ');
         document.getElementById('topBarTitle').textContent = lang === 'ENG' ? 'TOP-15 SCREENER' : (lang === 'UKR' ? 'СКРІНЕР ТОП-15' : 'СКРИНЕР ТОП-15');
-        document.getElementById('backScreenersBtn').textContent = lang === 'ENG' ? '← Screeners' : (lang === 'UKR' ? '← Скрінери' : '← Скринеры');
-        document.getElementById('homeBtn').textContent = lang === 'ENG' ? 'Home' : (lang === 'UKR' ? 'Головна' : 'Главная');
+
+        const backBtn = document.getElementById('backScreenersBtn');
+        backBtn.textContent = lang === 'ENG' ? '← Screeners' : (lang === 'UKR' ? '← Скрінери' : '← Скринеры');
+        backBtn.href = `/screeners.html?lang=${lang}`;
+
+        const homeBtn = document.getElementById('homeBtn');
+        homeBtn.textContent = lang === 'ENG' ? 'Home' : (lang === 'UKR' ? 'Головна' : 'Главная');
+        homeBtn.href = `/?lang=${lang}`;
+
         document.getElementById('volLabel').textContent = t.volume;
         document.getElementById('chgLabel').textContent = t.change;
         document.getElementById('trdLabel').textContent = t.trades;
         document.getElementById('startBtn').textContent = t.button;
-        document.getElementById('infoBtn').textContent = t.infoBtn;
+        const infoBtn = document.getElementById('infoBtn');
+        infoBtn.setAttribute('aria-label', t.infoBtn);
+        infoBtn.title = t.infoBtn;
         document.getElementById('infoTitle').textContent = t.infoTitle;
         document.getElementById('infoBody').innerHTML = t.infoBody;
 

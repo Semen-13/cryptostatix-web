@@ -34,9 +34,9 @@ export default async function handler(request) {
       });
     }
 
-    // Уведомляем Google Indexing API о том, что главная страница / контент обновились
+    // Уведомляем Google Indexing API о том, что страница хедлайнеров обновилась
     try {
-      await submitToGoogleIndex(""); // Пингуем корень сайта, где выводятся хедлайнеры
+      await submitToGoogleIndex("weekly-headliners.html");
     } catch (indexErr) {
       console.warn("⚠️ Ошибка автоиндексации хедлайнеров:", indexErr.message);
     }

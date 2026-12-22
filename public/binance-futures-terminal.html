@@ -10,32 +10,106 @@
     <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;600;700;800&display=swap" rel="stylesheet">
     <style>
         :root {
-            --bg: #0b0e11; 
-            --card: #1e2329; 
-            --text: #eaecef; 
+            --bg: #0b0e11;
+            --card: #1e2329;
+            --text: #eaecef;
             --dim: #848e9c;
-            --accent: #fcd535; /* Цвет Binance */
+            --accent: #fcd535;
             --up: #0ecb81;
             --down: #f6465d;
             --border: #2b3139;
         }
 
-        body {
-            background-color: var(--bg);
-            color: var(--text);
-            font-family: 'Inter', sans-serif;
+        *, *::before, *::after { box-sizing: border-box; }
+
+        html, body {
+            width: 100%;
+            min-height: 100vh;
             margin: 0;
-            padding: 15px;
+            padding: 16px;
+            background: #05070a;
+            color: #e6fff2;
+            font-family: 'Inter', 'Segoe UI', sans-serif;
+            display: block;
             overflow-x: hidden;
+            overflow-y: auto;
         }
 
-        .container { max-width: 1400px; margin: 0 auto; }
-
-        header {
+        /* Единая шапка навигации (без кнопки I) */
+        .cs-topbar {
+            width: 100%;
+            max-width: 1400px;
+            margin: 0 auto 14px;
+            padding: 10px 16px;
+            border-radius: 12px;
+            border: 1px solid rgba(0, 255, 136, 0.7);
+            background: rgba(5, 12, 9, 0.92);
             display: flex;
             justify-content: space-between;
             align-items: center;
-            padding: 10px 0 25px 0;
+            gap: 12px;
+            flex-wrap: wrap;
+            font-family: monospace;
+        }
+        .cs-topbar-title {
+            color: #00ff88;
+            font-size: 13px;
+            font-weight: 700;
+            letter-spacing: 1px;
+        }
+        .cs-topbar-title span { color: #ffffff; }
+        .cs-topbar-actions {
+            display: flex;
+            align-items: center;
+            gap: 8px;
+        }
+        .cs-nav-btn,
+        .cs-nav-btn.secondary {
+            display: inline-flex;
+            align-items: center;
+            justify-content: center;
+            height: 30px;
+            padding: 0 12px;
+            border-radius: 8px;
+            border: 1px solid rgba(0, 255, 136, 0.65);
+            background: #07110d;
+            color: #00ff88;
+            font-size: 12px;
+            font-weight: 700;
+            text-decoration: none;
+            cursor: pointer;
+            transition: background 0.15s ease;
+        }
+        .cs-nav-btn:hover {
+            background: rgba(0, 255, 136, 0.14);
+        }
+
+        /* Общая рамка терминала */
+        .cs-chart-shell {
+            width: 100%;
+            max-width: 1400px;
+            margin: 0 auto;
+            border-radius: 14px;
+            border: 1px solid rgba(0, 255, 136, 0.65);
+            background: #060c09;
+            padding: 16px;
+            box-shadow: 0 0 24px rgba(0, 255, 136, 0.08);
+        }
+
+        .container {
+            width: 100%;
+            max-width: 1400px;
+            margin: 0 auto;
+            color: var(--text);
+        }
+
+        .term-header {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            gap: 12px;
+            flex-wrap: wrap;
+            padding: 6px 0 20px 0;
         }
 
         .logo { font-weight: 800; font-size: 24px; letter-spacing: -0.8px; }
@@ -49,6 +123,7 @@
             color: white;
             outline: none;
             width: 250px;
+            max-width: 100%;
             font-size: 13px;
         }
 
@@ -58,7 +133,7 @@
             display: grid;
             grid-template-columns: repeat(auto-fit, minmax(200px, 1fr));
             gap: 15px;
-            margin-bottom: 25px;
+            margin-bottom: 22px;
         }
 
         .stat-item {
@@ -97,7 +172,7 @@
         .coin-icon { width: 24px; height: 24px; border-radius: 50%; }
         .symbol { font-weight: 700; color: var(--text); }
         .full-name { color: var(--dim); font-size: 12px; }
-        
+
         .pos { color: var(--up); }
         .neg { color: var(--down); }
 
@@ -136,6 +211,16 @@
 </head>
 <body>
 
+<header class="cs-topbar">
+    <div class="cs-topbar-title">
+        <span id="cs-section">АНАЛИТИКА</span> — <span id="cs-page">BINANCE FUTURES</span>
+    </div>
+    <div class="cs-topbar-actions">
+        <a href="/analytics.html" class="cs-nav-btn" id="cs-back">← Аналитика</a>
+        <a href="/" class="cs-nav-btn secondary" id="cs-home">Главная</a>
+    </div>
+</header>
+
 <div id="chart-overlay">
     <div id="chart-header">
         <div id="chart-title">Загрузка...</div>
@@ -144,45 +229,60 @@
     <div id="tv-chart-container"></div>
 </div>
 
-<div class="container">
-    <header>
-        <div class="logo">Binance<span>Futures</span> PRO</div>
-        <input type="text" id="coinSearch" class="search-box" placeholder="Поиск фьючерса..." oninput="filterCoins()">
-    </header>
+<main class="cs-chart-shell">
+    <div class="container">
+        <div class="term-header">
+            <div class="logo">Binance<span>Futures</span> PRO</div>
+            <input type="text" id="coinSearch" class="search-box" placeholder="Поиск фьючерса..." oninput="filterCoins()">
+        </div>
 
-    <div class="global-stats">
-        <div class="stat-item"><span id="lbl-cap" class="stat-label">Market Cap (Global)</span><span class="stat-value" id="total-cap">...</span></div>
-        <div class="stat-item"><span id="lbl-vol" class="stat-label">24h Volume (Global)</span><span class="stat-value" id="total-vol">...</span></div>
-        <div class="stat-item"><span id="lbl-dom" class="stat-label">BTC Dominance</span><span class="stat-value" id="btc-dom">...</span></div>
-        <div class="stat-item"><span id="lbl-listed" class="stat-label">Binance Listed</span><span class="stat-value" id="active-coins">...</span></div>
-    </div>
+        <div class="global-stats">
+            <div class="stat-item"><span id="lbl-cap" class="stat-label">Market Cap (Global)</span><span class="stat-value" id="total-cap">...</span></div>
+            <div class="stat-item"><span id="lbl-vol" class="stat-label">24h Volume (Global)</span><span class="stat-value" id="total-vol">...</span></div>
+            <div class="stat-item"><span id="lbl-dom" class="stat-label">BTC Dominance</span><span class="stat-value" id="btc-dom">...</span></div>
+            <div class="stat-item"><span id="lbl-listed" class="stat-label">Binance Listed</span><span class="stat-value" id="active-coins">...</span></div>
+        </div>
 
-    <div class="table-container">
-        <table>
-            <thead>
-                <tr>
-                    <th onclick="setSort('market_cap_rank')">#</th>
-                    <th id="th-asset" onclick="setSort('symbol')">Инструмент</th>
-                    <th id="th-price" onclick="setSort('current_price')">Цена USDT</th>
-                    <th onclick="setSort('price_change_percentage_1h_in_currency')">1ч %</th>
-                    <th onclick="setSort('price_change_percentage_24h_in_currency')">24ч %</th>
-                    <th onclick="setSort('price_change_percentage_7d_in_currency')">7д %</th>
-                    <th id="th-vol" onclick="setSort('total_volume')">Объем 24ч</th>
-                    <th id="th-cap" onclick="setSort('market_cap')">Капитализация</th>
-                </tr>
-            </thead>
-            <tbody id="table-body"></tbody>
-        </table>
-        <div id="loader">Синхронизация с Binance Futures...</div>
+        <div class="table-container">
+            <table>
+                <thead>
+                    <tr>
+                        <th onclick="setSort('market_cap_rank')">#</th>
+                        <th id="th-asset" onclick="setSort('symbol')">Инструмент</th>
+                        <th id="th-price" onclick="setSort('current_price')">Цена USDT</th>
+                        <th onclick="setSort('price_change_percentage_1h_in_currency')">1ч %</th>
+                        <th onclick="setSort('price_change_percentage_24h_in_currency')">24ч %</th>
+                        <th onclick="setSort('price_change_percentage_7d_in_currency')">7д %</th>
+                        <th id="th-vol" onclick="setSort('total_volume')">Объем 24ч</th>
+                        <th id="th-cap" onclick="setSort('market_cap')">Капитализация</th>
+                    </tr>
+                </thead>
+                <tbody id="table-body"></tbody>
+            </table>
+            <div id="loader">Синхронизация с Binance Futures...</div>
+        </div>
     </div>
-</div>
+</main>
 
 <script type="text/javascript" src="https://s3.tradingview.com/tv.js"></script>
 
 <script>
-    // --- ДИНАМИЧЕСКИЙ ПЕРЕВОД ---
+    function resolveLang() {
+        const params = new URLSearchParams(window.location.search);
+        const qLang = (params.get('lang') || '').toUpperCase();
+        if (['RUS', 'UKR', 'ENG'].includes(qLang)) {
+            localStorage.setItem('selectedLanguage', qLang);
+            return qLang;
+        }
+        return localStorage.getItem('selectedLanguage') || 'RUS';
+    }
+
     const translations = {
         'ENG': {
+            section: 'ANALYTICS',
+            page: 'BINANCE FUTURES',
+            back: '← Analytics',
+            home: 'Home',
             searchPlaceholder: 'Search futures...',
             colAsset: 'Asset',
             colPrice: 'Price USDT',
@@ -199,6 +299,10 @@
             statListed: 'Binance Listed'
         },
         'RUS': {
+            section: 'АНАЛИТИКА',
+            page: 'BINANCE FUTURES',
+            back: '← Аналитика',
+            home: 'Главная',
             searchPlaceholder: 'Поиск фьючерса...',
             colAsset: 'Инструмент',
             colPrice: 'Цена USDT',
@@ -215,6 +319,10 @@
             statListed: 'Листинг Binance'
         },
         'UKR': {
+            section: 'АНАЛІТИКА',
+            page: 'BINANCE FUTURES',
+            back: '← Аналітика',
+            home: 'Головна',
             searchPlaceholder: 'Пошук ф’ючерса...',
             colAsset: 'Інструмент',
             colPrice: 'Ціна USDT',
@@ -224,7 +332,7 @@
             closeChart: 'ЗАКРИТИ (ESC)',
             chartLoading: 'Завантаження...',
             errorMsg: 'Помилка оновлення. Повтор через 30 сек...',
-            tvLocale: 'ru',
+            tvLocale: 'uk',
             statCap: 'Кап. ринку (Global)',
             statVol: 'Обсяг 24г (Global)',
             statDom: 'Домінація BTC',
@@ -233,9 +341,15 @@
     };
 
     function applyTranslations() {
-        const lang = localStorage.getItem('selectedLanguage') || 'RUS';
+        const lang = resolveLang();
         const t = translations[lang] || translations['RUS'];
-        
+
+        document.getElementById('cs-section').textContent = t.section;
+        document.getElementById('cs-page').textContent = t.page;
+        document.getElementById('cs-back').textContent = t.back;
+        document.getElementById('cs-back').href = `/analytics.html?lang=${lang}`;
+        document.getElementById('cs-home').textContent = t.home;
+
         document.getElementById('coinSearch').placeholder = t.searchPlaceholder;
         document.getElementById('th-asset').innerText = t.colAsset;
         document.getElementById('th-price').innerText = t.colPrice;
@@ -246,23 +360,21 @@
         document.getElementById('lbl-vol').innerText = t.statVol;
         document.getElementById('lbl-dom').innerText = t.statDom;
         document.getElementById('lbl-listed').innerText = t.statListed;
-        
+
         const loader = document.getElementById('loader');
         if (loader.style.display !== 'none') {
             loader.innerText = t.loader;
         }
     }
 
-    // Слушатель изменений
     window.addEventListener('storage', (e) => {
         if (e.key === 'selectedLanguage') applyTranslations();
     });
-    
-    // Периодическая проверка
-    let currentLangState = localStorage.getItem('selectedLanguage');
+
+    let currentLangState = resolveLang();
     setInterval(() => {
         const lang = localStorage.getItem('selectedLanguage');
-        if (lang !== currentLangState) {
+        if (lang && lang !== currentLangState && ['RUS', 'UKR', 'ENG'].includes(lang)) {
             currentLangState = lang;
             applyTranslations();
         }
@@ -270,7 +382,6 @@
 
     applyTranslations();
 
-    // --- JS LOGIC ---
     let cryptoData = [];
     let futuresTickers = new Set();
     let currentSort = { key: 'market_cap_rank', asc: true };
@@ -283,11 +394,11 @@
         try {
             const resBinance = await fetch(API_BINANCE_FUTURES);
             const binanceData = await resBinance.json();
-            
+
             futuresTickers = new Set(
                 binanceData.symbols
-                .filter(s => s.quoteAsset === 'USDT' && s.status === 'TRADING')
-                .map(s => s.baseAsset.toLowerCase())
+                    .filter(s => s.quoteAsset === 'USDT' && s.status === 'TRADING')
+                    .map(s => s.baseAsset.toLowerCase())
             );
 
             const [resMarkets, resGlobal] = await Promise.all([fetch(API_COINGECKO), fetch(API_GLOBAL)]);
@@ -298,12 +409,12 @@
 
             renderTable(cryptoData);
             renderGlobal(globalData.data);
-            
+
             document.getElementById('loader').style.display = 'none';
             document.getElementById('active-coins').innerText = cryptoData.length;
         } catch (e) {
             console.error(e);
-            const lang = localStorage.getItem('selectedLanguage') || 'RUS';
+            const lang = resolveLang();
             const t = translations[lang] || translations['RUS'];
             document.getElementById('loader').innerText = t.errorMsg;
         }
@@ -318,12 +429,12 @@
     function renderTable(data) {
         const tbody = document.getElementById('table-body');
         const q = document.getElementById('coinSearch').value.toLowerCase();
-        
-        let filtered = data.filter(c => c.symbol.toLowerCase().includes(q) || c.name.toLowerCase().includes(q));
+
+        const filtered = data.filter(c => c.symbol.toLowerCase().includes(q) || c.name.toLowerCase().includes(q));
 
         filtered.sort((a, b) => {
-            let valA = a[currentSort.key] ?? 0;
-            let valB = b[currentSort.key] ?? 0;
+            const valA = a[currentSort.key] ?? 0;
+            const valB = b[currentSort.key] ?? 0;
             return currentSort.asc ? (valA > valB ? 1 : -1) : (valB > valA ? 1 : -1);
         });
 
@@ -332,7 +443,7 @@
                 <td style="color:var(--dim)">${coin.market_cap_rank || '-'}</td>
                 <td>
                     <div class="coin-cell">
-                        <img src="${coin.image}" class="coin-icon">
+                        <img src="${coin.image}" class="coin-icon" alt="${coin.symbol.toUpperCase()}">
                         <div>
                             <span class="symbol">${coin.symbol.toUpperCase()}USDT</span>
                             <div class="full-name">${coin.name}</div>
@@ -350,13 +461,13 @@
     }
 
     function openChart(symbol) {
-        const lang = localStorage.getItem('selectedLanguage') || 'RUS';
+        const lang = resolveLang();
         const t = translations[lang] || translations['RUS'];
 
         document.getElementById('chart-overlay').style.display = 'flex';
         document.body.style.overflow = 'hidden';
         document.getElementById('chart-title').innerText = t.chartLoading;
-        
+
         new TradingView.widget({
             "autosize": true,
             "symbol": `BINANCE:${symbol}USDT.P`,
@@ -392,7 +503,7 @@
 
     function filterCoins() { renderTable(cryptoData); }
 
-    function formatPrice(p) { return p > 1 ? p.toLocaleString(undefined, {minimumFractionDigits: 2, maximumFractionDigits: 2}) : p.toFixed(6); }
+    function formatPrice(p) { return p > 1 ? p.toLocaleString(undefined, { minimumFractionDigits: 2, maximumFractionDigits: 2 }) : p.toFixed(6); }
     function formatPct(n) { return n ? n.toFixed(2) : '0.00'; }
     function getColor(n) { return n >= 0 ? 'pos' : 'neg'; }
     function formatLarge(n) {
@@ -402,7 +513,7 @@
     }
 
     fetchData();
-    setInterval(fetchData, 300000); 
+    setInterval(fetchData, 300000);
 
     document.addEventListener('keydown', (e) => {
         if (e.key === 'Escape') closeChart();

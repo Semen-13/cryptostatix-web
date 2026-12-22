@@ -608,7 +608,7 @@ Output ONLY raw HTML content without markdown formatting blocks like \`\`\`html.
     await saveTopic(finalPayload, store);
 
     // Добавляем в sitemap и пингуем Google Indexing API
-    await submitToGoogleIndex(`trending/${selectedTicker.toLowerCase()}`);
+    await submitToGoogleIndex("topic-day.html");
 
     console.log('✅ Топ тема дня успешно сформирована!');
 

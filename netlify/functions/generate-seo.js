@@ -64,7 +64,7 @@ async function saveReview(articlesData, store = getReviewStore()) {
   console.log("Многоязычный обзор успешно сохранен в Netlify Blobs.");
 
   // Добавляем в sitemap и пингуем Google Indexing API
-  await submitToGoogleIndex(`reviews/${currentDate}`);
+  await submitToGoogleIndex("daily-review.html");
 }
 
 async function readReview(store) {

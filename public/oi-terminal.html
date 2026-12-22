@@ -1,85 +1,396 @@
 <!DOCTYPE html>
-<html lang="en">
+<html lang="ru">
 <head>
     <meta charset="UTF-8">
-    <title>CryptoStatix PRO - OI Terminal Left Axis</title>
-    <meta name="description" content="Open Interest terminal on CryptoStatix PRO: live derivatives OI dynamics, leverage shifts, and market positioning.">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>CryptoStatix Pro | OI &amp; Funding Terminal</title>
+    <meta name="description" content="OI & Funding Terminal on CryptoStatix Pro: Bitcoin Open Interest, funding rates, and top altcoin volume table.">
     <link rel="canonical" href="https://cryptostatix.pp.ua/oi-terminal.html">
     <meta name="robots" content="index, follow">
     <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
     <style>
-        body { background-color: #000b1a; margin: 0; font-family: 'Inter', sans-serif; color: white; display: flex; justify-content: center; padding: 20px; }
+        *, *::before, *::after { box-sizing: border-box; }
+
+        html, body {
+            width: 100%;
+            min-height: 100vh;
+            margin: 0;
+            padding: 16px;
+            background: #05070a;
+            color: #e6fff2;
+            font-family: 'Inter', 'Segoe UI', Roboto, Helvetica, Arial, sans-serif;
+            display: block;
+            overflow-x: hidden;
+        }
+
+        /* Верхняя шапка */
+        .cs-topbar {
+            width: 100%;
+            max-width: 1400px;
+            margin: 0 auto 14px;
+            padding: 10px 16px;
+            border-radius: 12px;
+            border: 1px solid rgba(0, 255, 136, 0.7);
+            background: rgba(5, 12, 9, 0.92);
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            gap: 12px;
+            flex-wrap: wrap;
+            font-family: monospace;
+        }
+        .cs-topbar-title {
+            color: #00ff88;
+            font-size: 13px;
+            font-weight: 700;
+            letter-spacing: 1px;
+        }
+        .cs-topbar-title span { color: #ffffff; }
+        .cs-topbar-actions {
+            display: flex;
+            align-items: center;
+            gap: 8px;
+        }
+        .cs-nav-btn,
+        .cs-nav-btn.secondary {
+            display: inline-flex;
+            align-items: center;
+            justify-content: center;
+            height: 30px;
+            padding: 0 12px;
+            border-radius: 8px;
+            border: 1px solid rgba(0, 255, 136, 0.65);
+            background: #07110d;
+            color: #00ff88;
+            font-size: 12px;
+            font-weight: 700;
+            text-decoration: none;
+            cursor: pointer;
+            transition: background 0.15s ease;
+        }
+        .cs-nav-btn:hover {
+            background: rgba(0, 255, 136, 0.14);
+        }
+
+        /* Общая рамка терминала */
+        .cs-chart-shell {
+            width: 100%;
+            max-width: 1400px;
+            margin: 0 auto;
+            border-radius: 14px;
+            border: 1px solid rgba(0, 255, 136, 0.65);
+            background: #060c09;
+            padding: 18px;
+            box-shadow: 0 0 24px rgba(0, 255, 136, 0.08);
+        }
+
+        /* Двухколоночная сетка: виджет слева, описание справа */
+        .oi-layout {
+            display: grid;
+            grid-template-columns: minmax(340px, 500px) 1fr;
+            gap: 22px;
+            align-items: start;
+        }
+
+        /* Виджет OI & Funding Terminal */
         .widget-container {
-            width: 480px;
+            width: 100%;
             background-color: #001529;
             border: 1px solid #1a3a5a;
             border-radius: 12px;
             padding: 20px;
-            box-shadow: 0 10px 40px rgba(0,0,0,0.6);
+            color: #ffffff;
+            box-shadow: 0 10px 40px rgba(0, 0, 0, 0.6);
         }
-        .header { display: flex; justify-content: space-between; align-items: flex-start; margin-bottom: 15px; }
-        .label { font-size: 11px; color: #6688aa; text-transform: uppercase; letter-spacing: 1px; }
-        #totalOiUsd { font-size: 26px; font-weight: bold; display: block; margin-top: 4px; }
-        
+        .header {
+            display: flex;
+            justify-content: space-between;
+            align-items: flex-start;
+            gap: 12px;
+            flex-wrap: wrap;
+            margin-bottom: 15px;
+        }
+        .label {
+            font-size: 11px;
+            color: #6688aa;
+            text-transform: uppercase;
+            letter-spacing: 1px;
+        }
+        #totalOiUsd {
+            font-size: 26px;
+            font-weight: bold;
+            display: block;
+            margin-top: 4px;
+        }
+        #oiChartContainer {
+            height: 200px;
+            margin-bottom: 10px;
+            position: relative;
+        }
+
         /* Таблица без скролла */
-        .oi-table { width: 100%; border-collapse: collapse; margin-top: 20px; font-size: 13px; }
-        .oi-table th { text-align: left; color: #6688aa; padding-bottom: 10px; border-bottom: 1px solid #1a3a5a; font-size: 11px; }
-        .oi-table td { padding: 10px 0; border-bottom: 1px solid rgba(26, 58, 90, 0.4); }
+        .oi-table {
+            width: 100%;
+            border-collapse: collapse;
+            margin-top: 20px;
+            font-size: 13px;
+        }
+        .oi-table th {
+            text-align: left;
+            color: #6688aa;
+            padding-bottom: 10px;
+            border-bottom: 1px solid #1a3a5a;
+            font-size: 11px;
+            text-transform: uppercase;
+        }
+        .oi-table td {
+            padding: 10px 0;
+            border-bottom: 1px solid rgba(26, 58, 90, 0.4);
+        }
         .coin-name { font-weight: bold; color: #fff; }
         .trend-up { color: #52c41a; }
         .trend-down { color: #ff4d4f; }
-        
-        #oiChartContainer { height: 180px; margin-bottom: 10px; }
+
+        /* Правая панель с описанием */
+        .cs-guide-panel {
+            background: rgba(7, 17, 13, 0.85);
+            border: 1px solid rgba(0, 255, 136, 0.3);
+            border-radius: 12px;
+            padding: 22px 24px;
+            color: #d1fae5;
+            line-height: 1.6;
+        }
+        .cs-guide-panel h2 {
+            margin: 0 0 14px;
+            color: #00ff88;
+            font-size: 18px;
+            font-family: monospace;
+            border-bottom: 1px solid rgba(0, 255, 136, 0.2);
+            padding-bottom: 10px;
+        }
+        .cs-guide-panel h3 {
+            margin: 18px 0 8px;
+            color: #ffffff;
+            font-size: 15px;
+        }
+        .cs-guide-panel p,
+        .cs-guide-panel li {
+            font-size: 14px;
+            color: #cbd5e1;
+        }
+        .cs-guide-panel ul {
+            margin: 6px 0 12px 18px;
+            padding: 0;
+        }
+        .cs-guide-panel li { margin-bottom: 6px; }
+        .cs-tip-box {
+            margin-top: 18px;
+            padding: 15px 18px;
+            border-radius: 10px;
+            border: 1px solid rgba(0, 255, 136, 0.4);
+            background: rgba(0, 255, 136, 0.06);
+        }
+        .cs-tip-box h3 {
+            margin-top: 0;
+            color: #00ff88;
+        }
+
+        @media (max-width: 900px) {
+            .oi-layout {
+                grid-template-columns: 1fr;
+            }
+        }
     </style>
 </head>
 <body>
 
-<div class="widget-container">
-    <div class="header">
-        <div>
-            <div class="label" id="oiLabel">Open Interest (Total)</div>
-            <span id="totalOiUsd">$0.00 M</span>
-        </div>
-        <div style="text-align: right">
-            <div class="label">Funding Rate</div>
-            <span id="fundingValue" style="color: #52c41a; font-weight: bold; font-size: 14px;">0.0000%</span>
-        </div>
+<header class="cs-topbar">
+    <div class="cs-topbar-title">
+        <span id="cs-section">АНАЛИТИКА</span> — <span id="cs-page">OI &amp; FUNDING TERMINAL</span>
     </div>
-    
-    <div id="oiChartContainer">
-        <canvas id="oiChart"></canvas>
+    <div class="cs-topbar-actions">
+        <a href="/analytics.html" class="cs-nav-btn" id="cs-back">← Аналитика</a>
+        <a href="/" class="cs-nav-btn secondary" id="cs-home">Главная</a>
     </div>
+</header>
 
-    <table class="oi-table">
-        <thead>
-            <tr>
-                <th>TOP 10 ALTS BY VOLUME</th>
-                <th style="text-align: right;">VOL (24H)</th>
-                <th style="text-align: right;">CHANGE</th>
-            </tr>
-        </thead>
-        <tbody id="oiTableBody">
-            </tbody>
-    </table>
-</div>
+<main class="cs-chart-shell">
+    <div class="oi-layout">
+        <!-- Левая колонка: виджет -->
+        <div class="widget-container">
+            <div class="header">
+                <div>
+                    <div class="label" id="oiLabel">Open Interest (Total)</div>
+                    <span id="totalOiUsd">$0.00 M</span>
+                </div>
+                <div style="text-align: right;">
+                    <div class="label" id="fundingLabel">Funding Rate</div>
+                    <span id="fundingValue" style="color: #52c41a; font-weight: bold; font-size: 14px;">0.0000%</span>
+                </div>
+            </div>
+
+            <div id="oiChartContainer">
+                <canvas id="oiChart"></canvas>
+            </div>
+
+            <table class="oi-table">
+                <thead>
+                    <tr>
+                        <th id="thAlts">TOP 10 ALTS BY VOLUME</th>
+                        <th id="thVol" style="text-align: right;">VOL (24H)</th>
+                        <th id="thChange" style="text-align: right;">CHANGE</th>
+                    </tr>
+                </thead>
+                <tbody id="oiTableBody"></tbody>
+            </table>
+        </div>
+
+        <!-- Правая колонка: описание и совет от Swappy -->
+        <aside class="cs-guide-panel" id="cs-guide-panel"></aside>
+    </div>
+</main>
 
 <script>
-    const oiLanguage = localStorage.getItem('selectedLanguage') || 'RUS';
-    const oiLabels = {
-        ENG: 'Open Interest (Total)',
-        RUS: 'Операционный интерес (Всего)',
-        UKR: 'Операційний інтерес (Усього)'
+    function resolveLang() {
+        const params = new URLSearchParams(window.location.search);
+        const qLang = (params.get('lang') || '').toUpperCase();
+        if (['RUS', 'UKR', 'ENG'].includes(qLang)) {
+            localStorage.setItem('selectedLanguage', qLang);
+            return qLang;
+        }
+        return localStorage.getItem('selectedLanguage') || 'RUS';
+    }
+
+    const UI_DICT = {
+        RUS: {
+            title: 'CryptoStatix Pro | OI & Funding Terminal',
+            section: 'АНАЛИТИКА',
+            page: 'OI & FUNDING TERMINAL',
+            back: '← Аналитика',
+            home: 'Главная',
+            oiLabel: 'Открытый интерес (Всего)',
+            fundingLabel: 'Ставка финансирования',
+            thAlts: 'ТОП-10 АЛЬТОВ ПО ОБЪЕМУ',
+            thVol: 'ОБЪЕМ (24Ч)',
+            thChange: 'ИЗМ.',
+            guideHtml: `
+                <h2>📊 OI &amp; Funding Terminal Left Axis</h2>
+                <h3>🛠 Краткая инструкция</h3>
+                <p><strong>Верхняя панель (Открытый интерес):</strong> Отображает совокупную стоимость всех открытых позиций (Long + Short) по Биткоину в миллионах долларов ($M).</p>
+                <ul>
+                    <li><strong>Рост графика:</strong> В рынок заходят новые деньги и агрессивные игроки.</li>
+                    <li><strong>Падение графика:</strong> Происходят массовые ликвидации или фиксация прибыли (выход в кэш).</li>
+                </ul>
+                <p><strong>Funding Rate (Ставка финансирования):</strong></p>
+                <ul>
+                    <li><strong style="color:#52c41a;">Положительная (Зеленая):</strong> Лонги платят шортам. Рынок настроен по-бычьи, но возможен перегрев.</li>
+                    <li><strong style="color:#ff4d4f;">Отрицательная (Красная):</strong> Шорты платят лонгам. На рынке преобладает пессимизм, возможен «шорт-сквиз».</li>
+                </ul>
+                <p><strong>Таблица альткоинов:</strong> Показывает ТОП-10 монет по объему торгов за последние 24 часа (исключая BTC). Это ваш индикатор того, куда перетекает ликвидность прямо сейчас.</p>
+                <div class="cs-tip-box">
+                    <h3>💡 Совет от Swappy</h3>
+                    <p>Используйте этот виджет для поиска дивергенций (расхождений). Это один из самых надежных сигналов в криптотрейдинге:</p>
+                    <p><strong>«Сигнал Опасности»:</strong> Если цена BTC активно растет, а график Open Interest (OI) в виджете начинает падать — это признак того, что рост идет на закрытии шортов (ликвидациях), а не на новых покупках. Такой рост часто бывает ложным и быстро заканчивается разворотом.</p>
+                    <p style="margin-bottom:0;"><strong>«Сигнал Силы»:</strong> Если цена стоит на месте, а OI начинает резко расти — значит, крупные игроки набирают позицию в узком диапазоне. Ждите мощного импульса в ближайшие часы.</p>
+                </div>
+            `
+        },
+        UKR: {
+            title: 'CryptoStatix Pro | OI & Funding Terminal',
+            section: 'АНАЛІТИКА',
+            page: 'OI & FUNDING TERMINAL',
+            back: '← Аналітика',
+            home: 'Головна',
+            oiLabel: 'Відкритий інтерес (Усього)',
+            fundingLabel: 'Ставка фінансування',
+            thAlts: 'ТОП-10 АЛЬТІВ ЗА ОБСЯГОМ',
+            thVol: 'ОБСЯГ (24Г)',
+            thChange: 'ЗМІНА',
+            guideHtml: `
+                <h2>📊 OI &amp; Funding Terminal Left Axis</h2>
+                <h3>🛠 Коротка інструкція</h3>
+                <p><strong>Верхня панель (Відкритий інтерес):</strong> Відображає сукупну вартість усіх відкритих позицій (Long + Short) по Біткоїну в мільйонах доларів ($M).</p>
+                <ul>
+                    <li><strong>Зростання графіка:</strong> У ринок заходять нові гроші та агресивні гравці.</li>
+                    <li><strong>Падіння графіка:</strong> Відбуваються масові ліквідації або фіксація прибутку (вихід у кеш).</li>
+                </ul>
+                <p><strong>Funding Rate (Ставка фінансування):</strong></p>
+                <ul>
+                    <li><strong style="color:#52c41a;">Додатна (Зелена):</strong> Лонги платять шортам. Ринок налаштований по-бичачому, але можливий перегрів.</li>
+                    <li><strong style="color:#ff4d4f;">Від’ємна (Червона):</strong> Шорти платять лонгам. На ринку переважає песимізм, можливий «шорт-сквіз».</li>
+                </ul>
+                <p><strong>Таблиця альткоїнів:</strong> Показує ТОП-10 монет за обсягом торгів за останні 24 години (без BTC). Це ваш індикатор того, куди перетікає ліквідність прямо зараз.</p>
+                <div class="cs-tip-box">
+                    <h3>💡 Порада від Swappy</h3>
+                    <p>Використовуйте цей віджет для пошуку дивергенцій (розбіжностей). Це один із найнадійніших сигналів у криптотрейдингу:</p>
+                    <p><strong>«Сигнал Небезпеки»:</strong> Якщо ціна BTC активно зростає, а графік Open Interest (OI) у віджеті починає падати — це ознака того, що ріст іде на закритті шортів (ліквідаціях), а не на нових покупках. Такий ріст часто буває хибним і швидко закінчується розворотом.</p>
+                    <p style="margin-bottom:0;"><strong>«Сигнал Сили»:</strong> Якщо ціна стоїть на місці, а OI починає різко зростати — отже, великі гравці набирають позицію у вузькому діапазоні. Чекайте потужного імпульсу в найближчі години.</p>
+                </div>
+            `
+        },
+        ENG: {
+            title: 'CryptoStatix Pro | OI & Funding Terminal',
+            section: 'ANALYTICS',
+            page: 'OI & FUNDING TERMINAL',
+            back: '← Analytics',
+            home: 'Home',
+            oiLabel: 'Open Interest (Total)',
+            fundingLabel: 'Funding Rate',
+            thAlts: 'TOP 10 ALTS BY VOLUME',
+            thVol: 'VOL (24H)',
+            thChange: 'CHANGE',
+            guideHtml: `
+                <h2>📊 OI &amp; Funding Terminal Left Axis</h2>
+                <h3>🛠 Quick Guide</h3>
+                <p><strong>Top Panel (Open Interest):</strong> Shows the total value of all open Bitcoin positions (Long + Short) in millions of dollars ($M).</p>
+                <ul>
+                    <li><strong>Rising chart:</strong> New money and aggressive traders are entering the market.</li>
+                    <li><strong>Falling chart:</strong> Mass liquidations or profit-taking (moving to cash).</li>
+                </ul>
+                <p><strong>Funding Rate:</strong></p>
+                <ul>
+                    <li><strong style="color:#52c41a;">Positive (Green):</strong> Longs pay shorts. Bullish sentiment, possible overheating.</li>
+                    <li><strong style="color:#ff4d4f;">Negative (Red):</strong> Shorts pay longs. Bearish sentiment, possible short squeeze.</li>
+                </ul>
+                <p><strong>Altcoin Table:</strong> Shows the top 10 coins by 24h trading volume (excluding BTC). This highlights where liquidity is flowing right now.</p>
+                <div class="cs-tip-box">
+                    <h3>💡 Swappy Tip</h3>
+                    <p>Use this widget to spot divergences — one of the most reliable signals in crypto trading:</p>
+                    <p><strong>Danger Signal:</strong> If BTC price climbs sharply while Open Interest (OI) starts falling, the rally is likely driven by short liquidations rather than fresh buying and may reverse quickly.</p>
+                    <p style="margin-bottom:0;"><strong>Strength Signal:</strong> If price stays flat while OI spikes, large players are building positions inside a tight range. Watch for a strong breakout impulse.</p>
+                </div>
+            `
+        }
     };
-    document.getElementById('oiLabel').textContent = oiLabels[oiLanguage] || oiLabels.RUS;
+
+    function applyLang(lang) {
+        const t = UI_DICT[lang] || UI_DICT.RUS;
+        document.title = t.title;
+        document.getElementById('cs-section').textContent = t.section;
+        document.getElementById('cs-page').textContent = t.page;
+        document.getElementById('cs-back').textContent = t.back;
+        document.getElementById('cs-back').href = `/analytics.html?lang=${lang}`;
+        document.getElementById('cs-home').textContent = t.home;
+        document.getElementById('oiLabel').textContent = t.oiLabel;
+        document.getElementById('fundingLabel').textContent = t.fundingLabel;
+        document.getElementById('thAlts').textContent = t.thAlts;
+        document.getElementById('thVol').textContent = t.thVol;
+        document.getElementById('thChange').textContent = t.thChange;
+        document.getElementById('cs-guide-panel').innerHTML = t.guideHtml;
+    }
+
+    let lastLang = resolveLang();
+    applyLang(lastLang);
+
     window.addEventListener('storage', (event) => {
-        if (event.key === 'selectedLanguage') {
-            document.getElementById('oiLabel').textContent = oiLabels[event.newValue] || oiLabels.RUS;
+        if (event.key === 'selectedLanguage' && ['RUS', 'UKR', 'ENG'].includes(event.newValue)) {
+            lastLang = event.newValue;
+            applyLang(lastLang);
         }
     });
 
     const ctx = document.getElementById('oiChart').getContext('2d');
-    
-    const gradient = ctx.createLinearGradient(0, 0, 0, 180);
+    const gradient = ctx.createLinearGradient(0, 0, 0, 200);
     gradient.addColorStop(0, 'rgba(24, 144, 255, 0.2)');
     gradient.addColorStop(1, 'rgba(24, 144, 255, 0)');
 
@@ -104,10 +415,10 @@
             scales: {
                 x: { display: false },
                 y: {
-                    position: 'left', // Шкала теперь слева
-                    grid: { 
-                        color: 'rgba(26, 58, 90, 0.5)', 
-                        drawBorder: false 
+                    position: 'left',
+                    grid: {
+                        color: 'rgba(26, 58, 90, 0.5)',
+                        drawBorder: false
                     },
                     ticks: {
                         color: '#6688aa',
@@ -122,40 +433,41 @@
 
     async function updateData() {
         try {
-            // Данные BTC
-            const btcOiRes = await fetch('https://fapi.binance.com/fapi/v1/openInterest?symbol=BTCUSDT');
+            const [btcOiRes, priceRes, fundRes, allTickersRes] = await Promise.all([
+                fetch('https://fapi.binance.com/fapi/v1/openInterest?symbol=BTCUSDT'),
+                fetch('https://fapi.binance.com/fapi/v1/ticker/price?symbol=BTCUSDT'),
+                fetch('https://fapi.binance.com/fapi/v1/premiumIndex?symbol=BTCUSDT'),
+                fetch('https://fapi.binance.com/fapi/v1/ticker/24hr')
+            ]);
+
             const btcOiData = await btcOiRes.json();
-            const priceRes = await fetch('https://fapi.binance.com/fapi/v1/ticker/price?symbol=BTCUSDT');
             const priceData = await priceRes.json();
-            const fundRes = await fetch('https://fapi.binance.com/fapi/v1/premiumIndex?symbol=BTCUSDT');
             const fundData = await fundRes.json();
+            const allData = await allTickersRes.json();
 
             const btcPrice = parseFloat(priceData.price);
-            const btcOiUsd = (parseFloat(btcOiData.openInterest) * btcPrice / 1000000).toFixed(1);
-            
-            document.getElementById('totalOiUsd').innerText = `$${parseFloat(btcOiUsd).toLocaleString()} M`;
-            document.getElementById('fundingValue').innerText = (parseFloat(fundData.lastFundingRate) * 100).toFixed(4) + '%';
+            const btcOiUsd = parseFloat((parseFloat(btcOiData.openInterest) * btcPrice / 1000000).toFixed(1));
+            const fundingRate = parseFloat(fundData.lastFundingRate) * 100;
+
+            document.getElementById('totalOiUsd').innerText = `$${btcOiUsd.toLocaleString()} M`;
+            const fundingEl = document.getElementById('fundingValue');
+            fundingEl.innerText = fundingRate.toFixed(4) + '%';
+            fundingEl.style.color = fundingRate >= 0 ? '#52c41a' : '#ff4d4f';
 
             oiChart.data.datasets[0].data.shift();
             oiChart.data.datasets[0].data.push(btcOiUsd);
             oiChart.update('none');
 
-            // Данные Альтов
-            const allTickersRes = await fetch('https://fapi.binance.com/fapi/v1/ticker/24hr');
-            const allData = await allTickersRes.json();
-            
             const topCoins = allData
                 .filter(coin => coin.symbol.endsWith('USDT') && !coin.symbol.startsWith('BTC'))
                 .sort((a, b) => parseFloat(b.quoteVolume) - parseFloat(a.quoteVolume))
                 .slice(0, 10);
 
             const tableBody = document.getElementById('oiTableBody');
-            tableBody.innerHTML = ''; 
-
-            topCoins.forEach(coin => {
+            tableBody.innerHTML = topCoins.map(coin => {
                 const change = parseFloat(coin.priceChangePercent);
-                const volume = (parseFloat(coin.quoteVolume)/1000000).toFixed(1);
-                tableBody.innerHTML += `
+                const volume = (parseFloat(coin.quoteVolume) / 1000000).toFixed(1);
+                return `
                     <tr>
                         <td class="coin-name">${coin.symbol.replace('USDT', '')}</td>
                         <td style="text-align: right; color: #6688aa;">$${volume}M</td>
@@ -164,9 +476,10 @@
                         </td>
                     </tr>
                 `;
-            });
-
-        } catch (e) { console.error("Update Error:", e); }
+            }).join('');
+        } catch (e) {
+            console.error('Update Error:', e);
+        }
     }
 
     updateData();

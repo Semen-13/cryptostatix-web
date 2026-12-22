@@ -6,103 +6,171 @@
   <title>Скринеры криптовалют — CryptoStatix PRO</title>
   <meta name="description" content="Каталог криптоскринеров: сеточный скринер PRO, топ-15, тренд, RSI, новые токены и деривативы на CryptoStatix PRO.">
   <link rel="canonical" href="https://cryptostatix.pp.ua/screeners.html">
-  <link rel="stylesheet" href="/src/style.css">
- <style>
-  .page-header {
-    display: flex;
-    align-items: center;
-    justify-content: space-between;
-    gap: 16px;
-    padding: 20px 24px 16px;
-    line-height: 1;
-  }
-
-  .page-header h1 {
-    margin: 0;
-    line-height: 1;
-    display: flex;
-    align-items: center;
-  }
-
-  #screeners-hub {
-    padding: 0 24px 32px;
-  }
-
-  #screeners-hub .subpage-content {
-    margin-top: 0;
-  }
-
-  #screeners-hub a.grid-item,
-  #screeners-back.back-btn {
-    text-decoration: none;
-  }
-
-  #screeners-back.back-btn {
-    display: inline-flex;
-    align-items: center;
-    justify-content: center;
-    color: #00ff88;
-    font-family: inherit;
-    font-size: inherit;
-    font-weight: inherit;
-    letter-spacing: inherit;
-  }
-</style>
+  <meta name="robots" content="index, follow">
+  <style>
+    *, *::before, *::after { box-sizing: border-box; }
+    body {
+      margin: 0;
+      padding: 12px 16px;
+      background: #040806;
+      color: #e6fff2;
+      font-family: Inter, Arial, sans-serif;
+      height: 100vh;
+      overflow: hidden;
+    }
+    .wrap {
+      max-width: 1400px;
+      height: 100%;
+      margin: 0 auto;
+      display: flex;
+      flex-direction: column;
+      gap: 10px;
+    }
+    .topbar {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      gap: 12px;
+      flex-wrap: wrap;
+      padding: 4px 10px;
+      flex: 0 0 auto;
+    }
+    .page-title {
+      margin: 0;
+      font-size: 32px;
+      letter-spacing: 6px;
+      font-family: monospace;
+      color: #00ff88;
+      text-shadow: 0 0 18px rgba(0, 255, 136, 0.45);
+      text-transform: uppercase;
+    }
+    .btn-home {
+      padding: 10px 22px;
+      border-radius: 6px;
+      border: 1px solid rgba(0, 255, 136, 0.75);
+      background: rgba(5, 12, 9, 0.9);
+      color: #00ff88;
+      text-decoration: none;
+      font-family: monospace;
+      font-size: 13px;
+      font-weight: 700;
+      letter-spacing: 1px;
+      text-transform: uppercase;
+    }
+    .btn-home:hover {
+      background: rgba(0, 255, 136, 0.14);
+    }
+    .grid-frame {
+      flex: 1 1 auto;
+      min-height: 0;
+      border: 1px solid rgba(0, 255, 136, 0.75);
+      border-radius: 14px;
+      overflow: hidden;
+      background: #050a08;
+      display: grid;
+      grid-template-columns: repeat(3, 1fr);
+      grid-template-rows: repeat(2, minmax(0, 1fr));
+    }
+    .grid-item {
+      display: flex;
+      flex-direction: column;
+      min-height: 0;
+      text-decoration: none;
+      border-right: 1px solid rgba(0, 255, 136, 0.35);
+      border-bottom: 1px solid rgba(0, 255, 136, 0.35);
+      background: #070e0b;
+      transition: background 0.15s ease, transform 0.15s ease;
+    }
+    .grid-item:hover {
+      background: #0c1a14;
+    }
+    .grid-img {
+      width: 100%;
+      flex: 1 1 auto;
+      min-height: 0;
+      object-fit: cover;
+      display: block;
+    }
+    .grid-caption {
+      padding: 10px 8px;
+      text-align: center;
+      color: #00ff88;
+      font-family: monospace;
+      font-size: 12px;
+      font-weight: 700;
+      letter-spacing: 0.8px;
+      text-transform: uppercase;
+      background: #040907;
+      border-top: 1px solid rgba(0, 255, 136, 0.25);
+      flex: 0 0 auto;
+    }
+    @media (max-width: 1100px) {
+      body { height: auto; overflow: auto; }
+      .wrap { height: auto; }
+      .grid-frame {
+        grid-template-columns: repeat(2, 1fr);
+        grid-template-rows: none;
+      }
+      .grid-img { height: 170px; flex: none; }
+    }
+    @media (max-width: 600px) {
+      .grid-frame { grid-template-columns: 1fr; }
+    }
+  </style>
 </head>
 <body>
-  <header class="page-header">
-    <h1>СКРИНЕРЫ</h1>
-    <a id="screeners-back" class="back-btn" href="/">НА ГЛАВНУЮ</a>
-  </header>
+  <div class="wrap">
+    <div class="topbar">
+      <h1 class="page-title" id="screeners-title">СКРИНЕРЫ</h1>
+      <a id="screeners-back" class="btn-home" href="/">НА ГЛАВНУЮ</a>
+    </div>
 
-  <main id="screeners-hub">
-    <div class="subpage-content" style="grid-template-columns: repeat(3, 1fr); grid-template-rows: repeat(2, 1fr);">
-      <a href="/screener-terminal.html" class="grid-item grid-item--image">
+    <div class="grid-frame" id="screeners-hub">
+      <a href="/screener-terminal.html" class="grid-item">
         <img src="/grid-screener-pro.png" alt="Grid Screener PRO" class="grid-img">
         <span id="cap-grid-pro" class="grid-caption">Grid Screener PRO</span>
       </a>
 
-     <a href="/top-15-screener.html" class="grid-item grid-item--image">
+      <a href="/top-15-screener.html" class="grid-item">
         <img src="/top-15-screener.png" alt="Скринер Топ-15" class="grid-img">
         <span class="grid-caption">Скринер Топ-15</span>
       </a>
 
-      <a href="/trend-screener.html" class="grid-item grid-item--image">
+      <a href="/trend-screener.html" class="grid-item">
         <img src="/trend-screener.png" alt="Скринер тренда" class="grid-img">
         <span class="grid-caption">Скринер тренда</span>
       </a>
 
-      <a href="/rsi-screener.html" class="grid-item grid-item--image">
+      <a href="/rsi-screener.html" class="grid-item">
         <img src="/rsi-screener.png" alt="Скринер RSI" class="grid-img">
         <span class="grid-caption">Скринер RSI</span>
       </a>
 
       <!-- 5-й скринер: Новые токены (DEX / мультичейн) -->
-     <a href="/new-tokens-screener.html" class="grid-item grid-item--image">
+      <a href="/new-tokens-screener.html" class="grid-item">
         <img src="/new-tokens-screener.png" alt="Скринер новых токенов" class="grid-img">
         <span class="grid-caption">Скринер новых токенов</span>
       </a>
 
-     <!-- 6-й скринер: деривативы -->
-      <a href="/derivatives-screener.html" class="grid-item grid-item--image">
+      <!-- 6-й скринер: деривативы -->
+      <a href="/derivatives-screener.html" class="grid-item">
         <img src="/oi-terminal.png" alt="Скринер деривативов" class="grid-img">
         <span class="grid-caption">Скринер деривативов</span>
       </a>
     </div>
-  </main>
+  </div>
 
-  <script type="module" src="/src/main.js"></script>
- <script>
+  <script>
     (function () {
       function applyScreenersLang() {
         const lang = localStorage.getItem('selectedLanguage') || 'RUS';
         const dict = lang === 'ENG'
-          ? { title: 'SCREENERS', back: 'TO HOME', captions: ['Grid Screener PRO', 'Top-15 Screener', 'Trend Screener', 'RSI Screener', 'New Tokens Screener', 'Derivatives Screener'] }
+          ? { title: 'SCREENERS', back: 'HOME', captions: ['Grid Screener PRO', 'Top-15 Screener', 'Trend Screener', 'RSI Screener', 'New Tokens Screener', 'Derivatives Screener'] }
           : (lang === 'UKR'
             ? { title: 'СКРІНЕРИ', back: 'НА ГОЛОВНУ', captions: ['Сітковий скринер PRO', 'Скрінер Топ-15', 'Скрінер тренда', 'Скрінер RSI', 'Скрінер нових токенів', 'Скрінер деривативів'] }
             : { title: 'СКРИНЕРЫ', back: 'НА ГЛАВНУЮ', captions: ['Сеточный скринер PRO', 'Скринер Топ-15', 'Скринер тренда', 'Скринер RSI', 'Скринер новых токенов', 'Скринер деривативов'] });
 
-        const h1 = document.querySelector('.page-header h1');
+        const h1 = document.getElementById('screeners-title');
         if (h1) h1.textContent = dict.title;
 
         const back = document.getElementById('screeners-back');
