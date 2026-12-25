@@ -962,7 +962,7 @@
     async function loadLiveIfEnabled() {
       if (!USE_LIVE_API) return;
       try {
-        const res = await fetch(`${API_ENDPOINT}?coin=${encodeURIComponent(currentCoin)}&date=${encodeURIComponent(currentDate)}&lang=${encodeURIComponent(currentLang)}`);
+        const res = await fetch(`/.netlify/functions/daily-report?coin=${encodeURIComponent(currentCoin)}&date=${encodeURIComponent(currentDate)}&lang=${encodeURIComponent(currentLang)}`);
         if (!res.ok) return;
         const data = await res.json();
         if (data && data.snapshot && MOCK[currentCoin]) {
