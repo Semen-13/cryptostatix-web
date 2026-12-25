@@ -11,7 +11,6 @@ const COINS = [
   "AVAXUSDT",
 ];
 
-// Расчёт RSI(14) по массиву цен закрытия
 function calcRsi(closes, period = 14) {
   if (!Array.isArray(closes) || closes.length <= period) return 50;
   let gains = 0;
@@ -35,33 +34,84 @@ function calcRsi(closes, period = 14) {
   return Number((100 - 100 / (1 + rs)).toFixed(1));
 }
 
-// Форматирование Open Interest в $B / $M
 function formatOiUsd(oiUsd) {
   if (!Number.isFinite(oiUsd) || oiUsd <= 0) return "—";
   if (oiUsd >= 1e9) return `$${(oiUsd / 1e9).toFixed(2)}B`;
   return `$${(oiUsd / 1e6).toFixed(0)}M`;
 }
 
-// Детерминированный вердикт без LLM
 function buildVerdict({ change, rsi, funding, price, pivot }) {
-  const parts = [];
-  if (rsi >= 70) parts.push("RSI в зоне перекупленности (риск отката)");
-  else if (rsi <= 30) parts.push("RSI в зоне перепроданности (возможен отскок)");
-  else if (price >= pivot) parts.push("Цена держится выше Pivot, RSI в здоровой зоне");
-  else parts.push("Цена ниже Pivot, локальное давление продавцов");
+  const rus = [];
+  const eng = [];
+  const ukr = [];
 
-  if (funding >= 0.03) parts.push("повышенный лонговый funding");
-  else if (funding <= -0.02) parts.push("сильный шортовый funding");
-  else parts.push("фьючерсный рынок без перегрева");
+  if (rsi >= 70) {
+    rus.push("RSI в зоне перекупленности (риск отката)");
+    eng.push("RSI in overbought zone (pullback risk)");
+    ukr.push("RSI у зоні перекупленості (ризик відкату)");
+  } else if (rsi <= 30) {
+    rus.push("RSI в зоне перепроданности (возможен отскок)");
+    eng.push("RSI in oversold zone (bounce possible)");
+    ukr.push("RSI у зоні перепроданості (можливий відскок)");
+  } else if (price >= pivot) {
+    rus.push("Цена выше Pivot, RSI в норме");
+    eng.push("Price above Pivot, RSI healthy");
+    ukr.push("Ціна вище Pivot, RSI у нормі");
+  } else {
+    rus.push("Цена ниже Pivot, давление продавцов");
+    eng.push("Price below Pivot, seller pressure");
+    ukr.push("Ціна нижче Pivot, тиск продавців");
+  }
 
-  if (change >= 3) parts.push("сильный суточный импульс");
-  else if (change <= -3) parts.push("заметная суточная коррекция");
+  if (funding >= 0.03) {
+    rus.push("повышенный лонговый funding");
+    eng.push("elevated long funding");
+    ukr.push("підвищений лонговий funding");
+  } else if (funding <= -0.02) {
+    rus.push("сильный шортовый funding");
+    eng.push("strong short funding");
+    ukr.push("сильний шортовий funding");
+  } else {
+    rus.push("фьючерсы без перегрева");
+    eng.push("futures balanced");
+    ukr.push("ф'ючерси без перегріву");
+  }
 
-  return parts.join("; ") + ".";
+  if (change >= 3) {
+    rus.push("сильный суточный импульс");
+    eng.push("strong daily impulse");
+    ukr.push("сильний добовий імпульс");
+  } else if (change <= -3) {
+    rus.push("заметная суточная коррекция");
+    eng.push("notable daily pullback");
+    ukr.push("помітна добова корекція");
+  }
+
+  return {
+    RUS: rus.join("; ") + ".",
+    ENG: eng.join("; ") + ".",
+    UKR: ukr.join("; ") + ".",
+  };
 }
 
-// Сбор данных по одной монете
-async function collectCoin(symbol) {
+function mapFgStatus(classification, value) {
+  const raw = (classification || "").toLowerCase();
+  if (raw.includes("extreme greed") || value >= 75) {
+    return { RUS: "Крайняя жадность", ENG: "Extreme Greed", UKR: "Крайня жадібність" };
+  }
+  if (raw.includes("greed") || value >= 60) {
+    return { RUS: "Жадность", ENG: "Greed", UKR: "Жадібність" };
+  }
+  if (raw.includes("extreme fear") || value <= 25) {
+    return { RUS: "Крайний страх", ENG: "Extreme Fear", UKR: "Крайній страх" };
+  }
+  if (raw.includes("fear") || value <= 40) {
+    return { RUS: "Страх", ENG: "Fear", UKR: "Страх" };
+  }
+  return { RUS: "Нейтрально", ENG: "Neutral", UKR: "Нейтрально" };
+}
+
+async function collectCoin(symbol, updatedAt) {
   const [tickerRes, klinesRes, fundingRes, oiRes] = await Promise.all([
     fetch(`https://api.binance.com/api/v3/ticker/24hr?symbol=${symbol}`),
     fetch(`https://api.binance.com/api/v3/klines?symbol=${symbol}&interval=1h&limit=48`),
@@ -79,13 +129,16 @@ async function collectCoin(symbol) {
   const price = Number(ticker.lastPrice);
   const low = Number(ticker.lowPrice);
   const high = Number(ticker.highPrice);
-  const change = Number(ticker.priceChangePercent);
+  const change = Number(Number(ticker.priceChangePercent).toFixed(2));
   const rsi = calcRsi(closes, 14);
-  const funding = fundingArr?.[0] ? Number((Number(fundingArr[0].fundingRate) * 100).toFixed(3)) : 0;
+  const funding = fundingArr?.[0]
+    ? Number((Number(fundingArr[0].fundingRate) * 100).toFixed(3))
+    : 0;
   const oiUsd = oiObj?.openInterest ? Number(oiObj.openInterest) * price : 0;
   const pivot = (high + low + price) / 3;
 
   return {
+    updatedAt,
     price,
     change,
     low,
@@ -105,58 +158,109 @@ async function collectCoin(symbol) {
 
 export default async () => {
   const store = getStore("coin-summaries");
-  const today = new Date().toISOString().slice(0, 10);
+  const now = new Date();
+  const today = now.toISOString().slice(0, 10);
+  const updatedAt = now.toISOString();
 
-  // 1. Общий фон рынка (Fear & Greed)
-  let marketContext = {
-    fg: 50,
-    fgPrev: 50,
-    fgStatus: "Нейтрально",
-    dom: "—",
-    domDelta: "Данные обновляются",
-    domDir: "warn",
-    whale: "Нейтрально",
-    whaleSub: "Баланс крупных сделок",
-    whaleDir: "warn",
-    event: "Календарь событий",
-    eventTime: "Смотрите раздел Календарь",
-  };
+  let fgValue = 50;
+  let fgPrev = 50;
+  let fgClassification = "Neutral";
 
   try {
     const fngRes = await fetch("https://api.alternative.me/fng/?limit=2");
     const fngJson = await fngRes.json();
     if (Array.isArray(fngJson?.data) && fngJson.data.length >= 1) {
-      const cur = Number(fngJson.data[0].value);
-      const prev = fngJson.data[1] ? Number(fngJson.data[1].value) : cur;
-      marketContext.fg = cur;
-      marketContext.fgPrev = prev;
-      marketContext.fgStatus = fngJson.data[0].value_classification || "Neutral";
+      fgValue = Number(fngJson.data[0].value) || fgValue;
+      fgPrev = fngJson.data[1] ? Number(fngJson.data[1].value) : fgValue;
+      fgClassification = fngJson.data[0].value_classification || fgClassification;
     }
   } catch (err) {
     console.warn("Fear & Greed fetch error:", err);
   }
 
+  const prevMarket = await store.get("market:latest", { type: "json" });
+  const marketContext = {
+    updatedAt,
+    fg: fgValue,
+    fgPrev,
+    fgStatus: mapFgStatus(fgClassification, fgValue),
+    dom: prevMarket?.dom || "—",
+    domDelta: prevMarket?.domDelta || {
+      RUS: "Данные обновляются",
+      ENG: "Updating",
+      UKR: "Дані оновлюються",
+    },
+    domDir: prevMarket?.domDir || "warn",
+    whale: prevMarket?.whale || {
+      RUS: "Нейтрально",
+      ENG: "Neutral",
+      UKR: "Нейтрально",
+    },
+    whaleSub: prevMarket?.whaleSub || {
+      RUS: "Баланс крупных сделок",
+      ENG: "Large trade balance",
+      UKR: "Баланс великих угод",
+    },
+    whaleDir: prevMarket?.whaleDir || "warn",
+    event: prevMarket?.event || {
+      RUS: "Календарь событий",
+      ENG: "Events Calendar",
+      UKR: "Календар подій",
+    },
+    eventTime: prevMarket?.eventTime || {
+      RUS: "Смотрите раздел Календарь",
+      ENG: "See Calendar tab",
+      UKR: "Дивіться розділ Календар",
+    },
+  };
+
   await store.setJSON(`market:${today}`, marketContext);
   await store.setJSON("market:latest", marketContext);
 
-  // 2. Сбор по 8 монетам
+  const collectedCoins = [];
   for (const symbol of COINS) {
     try {
-      const snapshot = await collectCoin(symbol);
-      await store.setJSON(`${symbol}:${today}`, snapshot);
-      await store.setJSON(`${symbol}:latest`, snapshot);
+      const snapshot = await collectCoin(symbol, updatedAt);
+      await store.setJSON(`coin:${symbol}:${today}`, snapshot);
+      await store.setJSON(`coin:${symbol}:latest`, snapshot);
+      collectedCoins.push(symbol);
     } catch (err) {
       console.error(`Failed to collect ${symbol}:`, err);
     }
   }
 
-  return new Response(JSON.stringify({ ok: true, date: today, coins: COINS.length }), {
-    status: 200,
-    headers: { "content-type": "application/json" },
-  });
+  const prevMeta = (await store.get("meta:latest", { type: "json" })) || {
+    dates: [],
+    coins: COINS,
+  };
+
+  const nextDates = Array.from(new Set([today, ...(prevMeta.dates || [])]))
+    .sort()
+    .reverse()
+    .slice(0, 30);
+
+  const nextMeta = {
+    dates: nextDates,
+    coins: Array.from(new Set([...COINS, ...(prevMeta.coins || [])])),
+    updatedAt,
+  };
+
+  await store.setJSON("meta:latest", nextMeta);
+
+  return new Response(
+    JSON.stringify({
+      ok: true,
+      date: today,
+      updatedAt,
+      coins: collectedCoins,
+    }),
+    {
+      status: 200,
+      headers: { "content-type": "application/json; charset=utf-8" },
+    }
+  );
 };
 
-// Расписание: каждый день в 07:00 UTC
 export const config = {
   schedule: "0 7 * * *",
 };
