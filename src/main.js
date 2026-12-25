@@ -2087,12 +2087,12 @@ window.showPage = function (pageId) {
   const home = document.getElementById('home');
   const pages = document.querySelectorAll('.subpage');
 
-  if (pageId === 'home') {
-    pages.forEach(p => p.classList.remove('active'));
-    setTimeout(() => {
-      home.classList.remove('hidden-home');
-      pages.forEach(p => p.style.display = 'none');
-    }, 600);
+if (pageId === 'home') {
+    pages.forEach(p => {
+      p.classList.remove('active');
+      p.style.display = 'none';
+    });
+    home.classList.remove('hidden-home');
   } else {
     const targetPage = document.getElementById(pageId);
     if (!targetPage) return;
@@ -2102,6 +2102,7 @@ window.showPage = function (pageId) {
     if (pageId === 'calculator') {
       requestAnimationFrame(() => window.calculateCalculator());
     }
+  
   }
 };
 
@@ -5472,6 +5473,7 @@ window.selectLanguage = function (langCode) {
       copyFailed: 'Could not copy',
       navMarketPulse: 'Market Pulse',
       navAnalytics: 'Analytics',
+      navDailySummary: 'Daily Summary',
       navDailyReview: 'Daily Market Review',
       navTopicDay: 'Topic of the Day',
       navWeeklyHeadliners: 'Weekly Headliners',
@@ -5585,6 +5587,7 @@ window.selectLanguage = function (langCode) {
       copyFailed: 'Не удалось скопировать',
       navMarketPulse: 'Рыночный пульс',
       navAnalytics: 'Аналитика',
+      navDailySummary: 'Сводка дня',
       navDailyReview: 'Ежедневный обзор рынка',
       navTopicDay: 'Тема дня',
       navWeeklyHeadliners: 'Хедлайнеры недели',
@@ -5696,6 +5699,7 @@ window.selectLanguage = function (langCode) {
       copyFailed: 'Не вдалося скопіювати',
       navMarketPulse: 'Ринковий пульс',
       navAnalytics: 'Аналітика',
+      navDailySummary: 'Зведення дня',
       navDailyReview: 'Щоденний огляд ринку',
       navTopicDay: 'Тема дня',
       navWeeklyHeadliners: 'Хедлайнери тижня',
@@ -5819,6 +5823,7 @@ window.selectLanguage = function (langCode) {
   const navMarketDrivers = document.getElementById('nav-market-drivers');
   const navCheatSheet = document.getElementById('nav-cheatsheet');
   const navScreeners = document.getElementById('nav-screeners');
+  const navDailySummary = document.getElementById('nav-daily-summary');
   const navCalculator = document.getElementById('nav-calculator');
   const navAbout = document.getElementById('nav-about');
   if (navAnalytics) navAnalytics.textContent = current.navAnalytics;
@@ -5830,6 +5835,7 @@ window.selectLanguage = function (langCode) {
   if (navMarketDrivers) navMarketDrivers.textContent = current.navMarketDrivers;
   if (navCheatSheet) navCheatSheet.textContent = current.navCheatSheet;
   if (navScreeners) navScreeners.textContent = current.navScreeners;
+  if (navDailySummary) navDailySummary.textContent = current.navDailySummary || 'Daily Summary';
   if (navCalculator) navCalculator.textContent = current.navCalculator;
   if (navAbout) navAbout.textContent = current.navAbout;
 

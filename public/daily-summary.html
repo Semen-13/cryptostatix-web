@@ -1,0 +1,1045 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>CryptoStatix PRO — Сводка дня</title>
+  <meta name="description" content="CryptoStatix PRO: суточная сводка по монетам, фон рынка, диапазоны, Pivot, деривативы и архив снимков." />
+  <link rel="canonical" href="https://cryptostatix.pp.ua/daily-summary.html" />
+  <meta name="robots" content="index, follow" />
+  <style>
+    :root {
+      --bg: #040806;
+      --card: rgba(9, 20, 15, 0.9);
+      --card-soft: rgba(12, 28, 21, 0.72);
+      --border: rgba(0, 255, 136, 0.22);
+      --accent: #00ff88;
+      --accent-soft: rgba(0, 255, 136, 0.12);
+      --danger: #ff4d6d;
+      --danger-soft: rgba(255, 77, 109, 0.12);
+      --warning: #fbbf24;
+      --warning-soft: rgba(251, 191, 36, 0.12);
+      --text: #e6fff2;
+      --text-muted: #8ea89c;
+      --radius: 14px;
+      --mono: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
+    }
+
+    *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+    body {
+      font-family: Inter, -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+      background: radial-gradient(circle at top right, #082317 0%, var(--bg) 58%);
+      color: var(--text);
+      min-height: 100vh;
+      padding: 16px 16px 48px;
+      line-height: 1.45;
+    }
+
+    .container { max-width: 1400px; margin: 0 auto; }
+
+    /* Topbar в стиле analytics.html */
+    .topbar {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      gap: 12px;
+      flex-wrap: wrap;
+      padding: 4px 10px 12px;
+    }
+    .page-title {
+      margin: 0;
+      font-size: 32px;
+      letter-spacing: 6px;
+      font-family: var(--mono);
+      color: var(--accent);
+      text-shadow: 0 0 18px rgba(0, 255, 136, 0.45);
+      text-transform: uppercase;
+    }
+    .btn-home {
+      padding: 10px 22px;
+      border-radius: 6px;
+      border: 1px solid rgba(0, 255, 136, 0.75);
+      background: rgba(5, 12, 9, 0.9);
+      color: var(--accent);
+      text-decoration: none;
+      font-family: var(--mono);
+      font-size: 13px;
+      font-weight: 700;
+      letter-spacing: 1px;
+      transition: background 0.15s ease;
+    }
+    .btn-home:hover {
+      background: rgba(0, 255, 136, 0.14);
+    }
+    @media (max-width: 640px) {
+      .page-title { font-size: 22px; letter-spacing: 3px; }
+    }
+
+    /* Общая рамка вокруг всего содержимого ниже шапки */
+    .page-frame {
+      border: 1px solid rgba(0, 255, 136, 0.75);
+      border-radius: 14px;
+      background: #050a08;
+      padding: 18px;
+      box-shadow: 0 0 28px rgba(0, 255, 136, 0.06);
+    }
+    @media (max-width: 640px) {
+      .page-frame { padding: 12px; }
+    }
+
+    /* Meta Strip */
+    .meta-bar {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      gap: 10px;
+      font-size: 0.8rem;
+      color: var(--text-muted);
+      margin-bottom: 14px;
+    }
+    .pill {
+      padding: 5px 11px;
+      border-radius: 999px;
+      background: rgba(255, 255, 255, 0.04);
+      border: 1px solid var(--border);
+      font-family: var(--mono);
+    }
+    .countdown-pill { color: var(--accent); font-weight: 600; }
+
+    /* Market Context Strip */
+    .market-strip {
+      display: grid;
+      grid-template-columns: repeat(4, 1fr);
+      gap: 10px;
+      margin-bottom: 16px;
+    }
+    @media (max-width: 900px) { .market-strip { grid-template-columns: repeat(2, 1fr); } }
+    @media (max-width: 520px) { .market-strip { grid-template-columns: 1fr; } }
+
+    .strip-item {
+      background: var(--card-soft);
+      border: 1px solid rgba(0, 255, 136, 0.18);
+      border-radius: 12px;
+      padding: 12px 14px;
+      display: flex;
+      flex-direction: column;
+      justify-content: space-between;
+      gap: 6px;
+    }
+    .strip-label {
+      font-size: 0.72rem;
+      text-transform: uppercase;
+      letter-spacing: 0.6px;
+      color: var(--text-muted);
+      font-family: var(--mono);
+    }
+    .strip-main {
+      display: flex;
+      align-items: baseline;
+      gap: 8px;
+      flex-wrap: wrap;
+    }
+    .strip-val {
+      font-family: var(--mono);
+      font-size: 1.25rem;
+      font-weight: 700;
+      color: var(--text);
+    }
+    .strip-status {
+      font-size: 0.82rem;
+      font-weight: 600;
+      color: var(--accent);
+    }
+    .strip-sub {
+      font-size: 0.75rem;
+      color: var(--text-muted);
+      font-family: var(--mono);
+    }
+    .strip-sub.up { color: var(--accent); }
+    .strip-sub.down { color: var(--danger); }
+    .strip-sub.warn { color: var(--warning); }
+
+    /* Controls */
+    .controls {
+      display: flex;
+      flex-wrap: wrap;
+      justify-content: space-between;
+      align-items: center;
+      gap: 12px;
+      margin-bottom: 16px;
+    }
+    .coin-tabs {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 8px;
+      flex: 1 1 auto;
+    }
+    @media (max-width: 680px) {
+      .coin-tabs {
+        flex-wrap: nowrap;
+        overflow-x: auto;
+        padding-bottom: 6px;
+        -webkit-overflow-scrolling: touch;
+      }
+      .coin-btn { flex: 0 0 auto; }
+    }
+    .coin-btn {
+      padding: 8px 14px;
+      border-radius: 10px;
+      border: 1px solid var(--border);
+      background: var(--card);
+      color: var(--text-muted);
+      font-family: var(--mono);
+      font-weight: 600;
+      font-size: 0.84rem;
+      cursor: pointer;
+      transition: 0.15s ease;
+    }
+    .coin-btn:hover { border-color: var(--accent); color: var(--text); }
+    .coin-btn.active {
+      background: var(--accent-soft);
+      border-color: var(--accent);
+      color: var(--accent);
+      box-shadow: 0 0 12px rgba(0, 255, 136, 0.15);
+    }
+    .date-select {
+      padding: 8px 14px;
+      border-radius: 10px;
+      border: 1px solid var(--border);
+      background: #07120d;
+      color: var(--text);
+      font-family: var(--mono);
+      font-size: 0.84rem;
+    }
+
+    /* Hero Grid */
+    .hero-grid {
+      display: grid;
+      grid-template-columns: 1.5fr 1fr;
+      gap: 14px;
+      margin-bottom: 16px;
+    }
+    @media (max-width: 820px) { .hero-grid { grid-template-columns: 1fr; } }
+
+    .card {
+      background: var(--card);
+      border: 1px solid var(--border);
+      border-radius: var(--radius);
+      padding: 18px 20px;
+    }
+    .price-row {
+      display: flex;
+      align-items: baseline;
+      flex-wrap: wrap;
+      gap: 12px;
+      margin-bottom: 14px;
+    }
+    .price { font-size: 2.15rem; font-weight: 700; font-family: var(--mono); }
+    .delta-badge {
+      display: inline-flex;
+      align-items: center;
+      gap: 4px;
+      font-family: var(--mono);
+      font-size: 0.76rem;
+      font-weight: 600;
+      padding: 4px 9px;
+      border-radius: 999px;
+      border: 1px solid rgba(148,163,184,0.25);
+      background: rgba(148,163,184,0.1);
+      color: #cbd5e1;
+    }
+    .delta-badge.up { color: var(--accent); background: var(--accent-soft); border-color: rgba(0,255,136,0.3); }
+    .delta-badge.down { color: var(--danger); background: var(--danger-soft); border-color: rgba(255,77,109,0.3); }
+    .delta-badge.warn { color: var(--warning); background: var(--warning-soft); border-color: rgba(251,191,36,0.3); }
+
+    /* Range & Pivot */
+    .range-header {
+      display: flex;
+      justify-content: space-between;
+      font-size: 0.78rem;
+      color: var(--text-muted);
+      margin-bottom: 6px;
+    }
+    .range-track {
+      position: relative;
+      height: 8px;
+      border-radius: 999px;
+      background: rgba(255,255,255,0.08);
+      margin-bottom: 14px;
+    }
+    .range-fill {
+      height: 100%;
+      border-radius: 999px;
+      background: linear-gradient(90deg, #0ea5e9, var(--accent));
+    }
+    .range-thumb {
+      position: absolute;
+      top: 50%;
+      transform: translate(-50%, -50%);
+      width: 14px;
+      height: 14px;
+      border-radius: 50%;
+      background: #fff;
+      border: 2px solid var(--accent);
+      box-shadow: 0 0 8px var(--accent);
+    }
+    .pivot-grid {
+      display: grid;
+      grid-template-columns: repeat(3, 1fr);
+      gap: 8px;
+      margin-bottom: 14px;
+    }
+    .pivot-box {
+      padding: 8px 10px;
+      border-radius: 10px;
+      background: rgba(255,255,255,0.03);
+      border: 1px solid rgba(255,255,255,0.06);
+      text-align: center;
+    }
+    .pivot-label { font-size: 0.7rem; color: var(--text-muted); margin-bottom: 2px; }
+    .pivot-val { font-family: var(--mono); font-size: 0.88rem; font-weight: 600; }
+
+    /* Sparkline */
+    .spark-wrap { padding-top: 8px; border-top: 1px solid rgba(255,255,255,0.06); }
+    .spark-title { font-size: 0.76rem; color: var(--text-muted); margin-bottom: 6px; }
+    .sparkline svg { width: 100%; height: 80px; display: block; }
+
+    /* Verdict */
+    .verdict-title { font-size: 0.8rem; color: var(--accent); text-transform: uppercase; letter-spacing: 0.6px; font-family: var(--mono); margin-bottom: 10px; }
+    .verdict-text { font-size: 0.96rem; margin-bottom: 14px; }
+    .api-note {
+      padding: 12px 14px;
+      border-radius: 10px;
+      background: rgba(6, 14, 10, 0.72);
+      border: 1px dashed rgba(16, 185, 129, 0.28);
+      font-size: 0.78rem;
+      color: var(--text-muted);
+    }
+    .api-note code {
+      font-family: var(--mono);
+      color: var(--accent);
+      background: var(--accent-soft);
+      padding: 2px 5px;
+      border-radius: 5px;
+    }
+
+    /* KPI Grid */
+    .kpi-grid {
+      display: grid;
+      grid-template-columns: repeat(4, 1fr);
+      gap: 12px;
+      margin-bottom: 16px;
+    }
+    @media (max-width: 900px) { .kpi-grid { grid-template-columns: repeat(2, 1fr); } }
+    .kpi-label { font-size: 0.76rem; color: var(--text-muted); margin-bottom: 6px; }
+    .kpi-value { font-size: 1.25rem; font-weight: 700; font-family: var(--mono); margin-bottom: 8px; }
+
+    /* Archive Table */
+    .archive-title { font-size: 0.92rem; margin-bottom: 10px; font-family: var(--mono); color: var(--accent); }
+    .table-wrap {
+      width: 100%;
+      overflow-x: auto;
+      -webkit-overflow-scrolling: touch;
+      border: 1px solid rgba(0, 255, 136, 0.35);
+      border-radius: 10px;
+      background: #070e0b;
+    }
+    table { width: 100%; min-width: 560px; border-collapse: collapse; font-size: 0.85rem; }
+    th, td {
+      padding: 10px 12px;
+      text-align: left;
+      border-bottom: 1px solid rgba(0, 255, 136, 0.2);
+      border-right: 1px solid rgba(0, 255, 136, 0.2);
+    }
+    th:last-child, td:last-child { border-right: none; }
+    tbody tr:last-child td { border-bottom: none; }
+    th { color: var(--text-muted); font-weight: 600; font-size: 0.75rem; text-transform: uppercase; font-family: var(--mono); background: #040907; }
+    tr.archive-row { cursor: pointer; transition: background 0.15s; }
+    tr.archive-row:hover { background: rgba(0, 255, 136, 0.08); }
+    .mono { font-family: var(--mono); }
+  </style>
+</head>
+<body>
+  <div class="container">
+    <div class="topbar">
+      <h1 class="page-title" id="page-title">СВОДКА ДНЯ</h1>
+      <a href="/" class="btn-home" id="btn-home">НА ГЛАВНУЮ</a>
+    </div>
+
+    <div class="page-frame">
+      <div class="meta-bar">
+        <span class="pill" id="snapshotLabel"></span>
+        <span class="pill countdown-pill" id="countdown"></span>
+      </div>
+
+      <section class="market-strip" id="marketStrip" aria-label="Market backdrop">
+        <div class="strip-item">
+          <div class="strip-label" id="fgLabel"></div>
+          <div class="strip-main">
+            <span class="strip-val" id="fgValue"></span>
+            <span class="strip-status" id="fgStatus"></span>
+          </div>
+          <div class="strip-sub up" id="fgDelta"></div>
+        </div>
+
+        <div class="strip-item">
+          <div class="strip-label" id="domLabel"></div>
+          <div class="strip-main">
+            <span class="strip-val" id="domValue"></span>
+          </div>
+          <div class="strip-sub up" id="domDelta"></div>
+        </div>
+
+        <div class="strip-item">
+          <div class="strip-label" id="whaleLabel"></div>
+          <div class="strip-main">
+            <span class="strip-status" id="whaleStatus"></span>
+          </div>
+          <div class="strip-sub up" id="whaleSub"></div>
+        </div>
+
+        <div class="strip-item">
+          <div class="strip-label" id="eventLabel"></div>
+          <div class="strip-main">
+            <span class="strip-status" style="color: var(--warning);" id="eventTitle"></span>
+          </div>
+          <div class="strip-sub warn" id="eventTime"></div>
+        </div>
+      </section>
+
+      <div class="controls">
+        <div class="coin-tabs" id="coinTabs"></div>
+        <select class="date-select" id="dateSelect"></select>
+      </div>
+
+      <div class="hero-grid">
+        <div class="card">
+          <div class="price-row">
+            <div class="price" id="coinPrice"></div>
+            <span class="delta-badge up" id="coinChange"></span>
+          </div>
+
+          <div class="range-header">
+            <span id="lowLabel"></span>
+            <span id="rangePctLabel"></span>
+            <span id="highLabel"></span>
+          </div>
+          <div class="range-track">
+            <div class="range-fill" id="rangeFill" style="width: 78%;"></div>
+            <div class="range-thumb" id="rangeThumb" style="left: 78%;"></div>
+          </div>
+
+          <div class="pivot-grid">
+            <div class="pivot-box">
+              <div class="pivot-label" id="pivotS1Label"></div>
+              <div class="pivot-val" id="pivotS1"></div>
+            </div>
+            <div class="pivot-box">
+              <div class="pivot-label" id="pivotPLabel"></div>
+              <div class="pivot-val" id="pivotP"></div>
+            </div>
+            <div class="pivot-box">
+              <div class="pivot-label" id="pivotR1Label"></div>
+              <div class="pivot-val" id="pivotR1"></div>
+            </div>
+          </div>
+
+          <div class="spark-wrap">
+            <div class="spark-title" id="sparkTitle"></div>
+            <div class="sparkline" id="sparkline"></div>
+          </div>
+        </div>
+
+        <div class="card">
+          <div class="verdict-title" id="verdictTitle"></div>
+          <p class="verdict-text" id="verdictText"></p>
+          <div class="api-note" id="apiNote"></div>
+        </div>
+      </div>
+
+      <div class="kpi-grid">
+        <div class="card">
+          <div class="kpi-label" id="kpiRsiLabel"></div>
+          <div class="kpi-value" id="kpiRsi"></div>
+          <span class="delta-badge up" id="deltaRsi"></span>
+        </div>
+        <div class="card">
+          <div class="kpi-label" id="kpiFundingLabel"></div>
+          <div class="kpi-value" id="kpiFunding"></div>
+          <span class="delta-badge warn" id="deltaFunding"></span>
+        </div>
+        <div class="card">
+          <div class="kpi-label" id="kpiOiLabel"></div>
+          <div class="kpi-value" id="kpiOi"></div>
+          <span class="delta-badge up" id="deltaOi"></span>
+        </div>
+        <div class="card">
+          <div class="kpi-label" id="kpiLsLabel"></div>
+          <div class="kpi-value" id="kpiLs"></div>
+          <span class="delta-badge down" id="deltaLs"></span>
+        </div>
+      </div>
+
+      <div class="card">
+        <div class="archive-title" id="archiveTitle"></div>
+        <div class="table-wrap">
+          <table>
+            <thead>
+              <tr>
+                <th id="thDate"></th>
+                <th id="thCoin"></th>
+                <th id="thPrice"></th>
+                <th id="thChange"></th>
+                <th id="thRsi"></th>
+                <th id="thFunding"></th>
+              </tr>
+            </thead>
+            <tbody id="archiveBody"></tbody>
+          </table>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <script>
+    const USE_LIVE_API = false;
+    const API_ENDPOINT = "/api/daily-report";
+
+    const I18N = {
+      RUS: {
+        htmlLang: "ru",
+        pageTitle: "CryptoStatix PRO — Сводка дня",
+        title: "СВОДКА ДНЯ",
+        home: "НА ГЛАВНУЮ",
+        snapshot: (mmdd) => `Снимок: ${mmdd} 07:00 UTC`,
+        countdown: (h, m, s) => `Следующее обновление через ${h} ч ${m} м ${s} с`,
+        fgLabel: "Fear & Greed",
+        domLabel: "BTC Dominance",
+        whaleLabel: "Whale Terminal",
+        eventLabel: "Календарь событий",
+        low: (v) => `Low 24h: ${v}`,
+        high: (v) => `High 24h: ${v}`,
+        rangePct: (pct) => `Позиция в диапазоне: ${pct}%`,
+        pivotS1: "S1 • Поддержка",
+        pivotP: "Pivot • Баланс",
+        pivotR1: "R1 • Сопротивление",
+        sparkTitle: "График 24ч (почасовые закрытия • SVG)",
+        verdictTitle: "Детерминированный вывод (без LLM)",
+        apiNote: 'Данные берутся из готового снимка <code>Netlify Blobs</code>, сформированного по расписанию в <code>07:00 UTC</code>. Переключение монет не тратит лимиты API и не запускает редеплой сайта.',
+        kpiRsi: "RSI Pro Signals (14, 1h)",
+        kpiFunding: "Funding Rate",
+        kpiOi: "Open Interest",
+        kpiLs: "Long / Short Ratio",
+        vsYesterday: (d) => `${d} к вчера`,
+        fgDelta: (diff, prev) => `${diff >= 0 ? "↑ +" : "↓ "}${diff} п. к вчера (${diff >= 0 ? "вырос" : "снизился"} с ${prev})`,
+        archiveTitle: "Архив суточных сводок (кликните для просмотра)",
+        thDate: "Дата (UTC)", thCoin: "Монета", thPrice: "Цена", thChange: "24ч", thRsi: "RSI 14", thFunding: "Funding"
+      },
+      ENG: {
+        htmlLang: "en",
+        pageTitle: "CryptoStatix PRO — Daily Summary",
+        title: "DAILY SUMMARY",
+        home: "HOME",
+        snapshot: (mmdd) => `Snapshot: ${mmdd} 07:00 UTC`,
+        countdown: (h, m, s) => `Next update in ${h}h ${m}m ${s}s`,
+        fgLabel: "Fear & Greed",
+        domLabel: "BTC Dominance",
+        whaleLabel: "Whale Terminal",
+        eventLabel: "Event Calendar",
+        low: (v) => `Low 24h: ${v}`,
+        high: (v) => `High 24h: ${v}`,
+        rangePct: (pct) => `Range position: ${pct}%`,
+        pivotS1: "S1 • Support",
+        pivotP: "Pivot • Balance",
+        pivotR1: "R1 • Resistance",
+        sparkTitle: "24h Chart (hourly closes • SVG)",
+        verdictTitle: "Deterministic readout (no LLM)",
+        apiNote: 'Data comes from a precomputed <code>Netlify Blobs</code> snapshot scheduled at <code>07:00 UTC</code>. Switching coins does not spend API quotas or trigger a rebuild.',
+        kpiRsi: "RSI Pro Signals (14, 1h)",
+        kpiFunding: "Funding Rate",
+        kpiOi: "Open Interest",
+        kpiLs: "Long / Short Ratio",
+        vsYesterday: (d) => `${d} vs yesterday`,
+        fgDelta: (diff, prev) => `${diff >= 0 ? "↑ +" : "↓ "}${diff} pts vs yesterday (${diff >= 0 ? "up" : "down"} from ${prev})`,
+        archiveTitle: "Daily summary archive (click a row to inspect)",
+        thDate: "Date (UTC)", thCoin: "Coin", thPrice: "Price", thChange: "24h", thRsi: "RSI 14", thFunding: "Funding"
+      },
+      UKR: {
+        htmlLang: "uk",
+        pageTitle: "CryptoStatix PRO — Зведення дня",
+        title: "ЗВЕДЕННЯ ДНЯ",
+        home: "НА ГОЛОВНУ",
+        snapshot: (mmdd) => `Знімок: ${mmdd} 07:00 UTC`,
+        countdown: (h, m, s) => `Наступне оновлення через ${h} год ${m} хв ${s} с`,
+        fgLabel: "Fear & Greed",
+        domLabel: "BTC Dominance",
+        whaleLabel: "Whale Terminal",
+        eventLabel: "Календар подій",
+        low: (v) => `Low 24h: ${v}`,
+        high: (v) => `High 24h: ${v}`,
+        rangePct: (pct) => `Позиція в діапазоні: ${pct}%`,
+        pivotS1: "S1 • Підтримка",
+        pivotP: "Pivot • Баланс",
+        pivotR1: "R1 • Опір",
+        sparkTitle: "Графік 24г (погодинні закриття • SVG)",
+        verdictTitle: "Детермінований висновок (без LLM)",
+        apiNote: 'Дані беруться з готового знімка <code>Netlify Blobs</code>, сформованого за розкладом о <code>07:00 UTC</code>. Перемикання монет не витрачає ліміти API і не запускає редеплой.',
+        kpiRsi: "RSI Pro Signals (14, 1h)",
+        kpiFunding: "Funding Rate",
+        kpiOi: "Open Interest",
+        kpiLs: "Long / Short Ratio",
+        vsYesterday: (d) => `${d} до вчора`,
+        fgDelta: (diff, prev) => `${diff >= 0 ? "↑ +" : "↓ "}${diff} п. до вчора (${diff >= 0 ? "зріс" : "знизився"} з ${prev})`,
+        archiveTitle: "Архів добових зведень (натисніть для перегляду)",
+        thDate: "Дата (UTC)", thCoin: "Монета", thPrice: "Ціна", thChange: "24г", thRsi: "RSI 14", thFunding: "Funding"
+      }
+    };
+
+    const MARKET_CONTEXT = {
+      "2026-12-25": {
+        fg: 74, fgPrev: 68,
+        fgStatus: { RUS: "Жадность", ENG: "Greed", UKR: "Жадібність" },
+        dom: "58.4%",
+        domDelta: { RUS: "↑ +0.3% к вчера (приток в BTC)", ENG: "↑ +0.3% vs yesterday (BTC inflow)", UKR: "↑ +0.3% до вчора (приплив у BTC)" },
+        domDir: "up",
+        whale: { RUS: "Накопление", ENG: "Accumulation", UKR: "Накопичення" },
+        whaleSub: { RUS: "Перевес крупных покупок +14%", ENG: "Large buy skew +14%", UKR: "Перевага великих покупок +14%" },
+        whaleDir: "up",
+        event: { RUS: "США: Jobless Claims", ENG: "US: Jobless Claims", UKR: "США: Jobless Claims" },
+        eventTime: { RUS: "Сегодня 13:30 UTC • Высокая важность", ENG: "Today 13:30 UTC • High impact", UKR: "Сьогодні 13:30 UTC • Висока важливість" }
+      },
+      "2026-12-24": {
+        fg: 68, fgPrev: 71,
+        fgStatus: { RUS: "Жадность", ENG: "Greed", UKR: "Жадібність" },
+        dom: "58.1%",
+        domDelta: { RUS: "↓ -0.2% к вчера (лёгкий отток)", ENG: "↓ -0.2% vs yesterday (mild outflow)", UKR: "↓ -0.2% до вчора (легкий відтік)" },
+        domDir: "down",
+        whale: { RUS: "Нейтрально", ENG: "Neutral", UKR: "Нейтрально" },
+        whaleSub: { RUS: "Баланс крупных сделок ~0%", ENG: "Large trade balance ~0%", UKR: "Баланс великих угод ~0%" },
+        whaleDir: "warn",
+        event: { RUS: "Нет ключевых релизов", ENG: "No major releases", UKR: "Немає ключових релізів" },
+        eventTime: { RUS: "Низкий новостной фон", ENG: "Low news backdrop", UKR: "Низький новинний фон" }
+      }
+    };
+
+    const MOCK = {
+      BTCUSDT: {
+        snapshots: {
+          "2026-12-25": {
+            price: 96420, change: 2.45, low: 93800, high: 97150,
+            rsi: 61.4, rsiDelta: "+4.2", funding: 0.018, fundingDelta: "+0.005%",
+            oi: "$18.4B", oiDelta: "+3.1%", ls: "1.24", lsDelta: "-0.06",
+            verdict: {
+              RUS: "Умеренный бычий фон: цена держится выше Pivot, RSI в здоровой зоне без перегрева, открытый интерес растёт.",
+              ENG: "Moderate bullish backdrop: price holds above Pivot, RSI sits in a healthy non-overbought zone, open interest is rising.",
+              UKR: "Помірний бичачий фон: ціна тримається вище Pivot, RSI у здоровій зоні без перегріву, відкритий інтерес зростає."
+            },
+            spark: [94100,94350,94200,94700,95100,94950,95300,95800,95600,96050,96200,96420]
+          },
+          "2026-12-24": {
+            price: 94115, change: -0.82, low: 93100, high: 95200,
+            rsi: 57.2, rsiDelta: "-1.5", funding: 0.013, fundingDelta: "-0.002%",
+            oi: "$17.8B", oiDelta: "-0.9%", ls: "1.30", lsDelta: "+0.04",
+            verdict: {
+              RUS: "Нейтральная консолидация у нижней границы диапазона дня. Давление продавцов ослабевает.",
+              ENG: "Neutral consolidation near the lower edge of the daily range. Seller pressure is easing.",
+              UKR: "Нейтральна консолідація біля нижньої межі діапазону дня. Тиск продавців слабшає."
+            },
+            spark: [94900,94800,94650,94700,94300,94100,93800,93950,94200,94050,94180,94115]
+          }
+        }
+      },
+      ETHUSDT: {
+        snapshots: {
+          "2026-12-25": {
+            price: 3480, change: 3.12, low: 3340, high: 3510,
+            rsi: 64.8, rsiDelta: "+6.1", funding: 0.022, fundingDelta: "+0.007%",
+            oi: "$9.2B", oiDelta: "+4.4%", ls: "1.38", lsDelta: "+0.09",
+            verdict: {
+              RUS: "Активный приток интереса в деривативы: цена подходит к сопротивлению R1, funding умеренно повышен.",
+              ENG: "Active derivatives inflow: price approaches R1 resistance, funding is mildly elevated.",
+              UKR: "Активний приплив інтересу в деривативи: ціна наближається до опору R1, funding помірно підвищений."
+            },
+            spark: [3360,3375,3390,3380,3405,3420,3415,3440,3455,3460,3472,3480]
+          },
+          "2026-12-24": {
+            price: 3375, change: -0.54, low: 3320, high: 3415,
+            rsi: 58.7, rsiDelta: "-2.1", funding: 0.015, fundingDelta: "-0.003%",
+            oi: "$8.8B", oiDelta: "-1.2%", ls: "1.29", lsDelta: "-0.02",
+            verdict: {
+              RUS: "Спокойная коррекция к Pivot: покупатели удерживают зону $3,320–$3,350 без резких ликвидаций.",
+              ENG: "Calm pullback toward Pivot: buyers defend $3,320–$3,350 without sharp liquidations.",
+              UKR: "Спокійна корекція до Pivot: покупці утримують зону $3,320–$3,350 без різких ліквідацій."
+            },
+            spark: [3405,3398,3390,3385,3370,3355,3362,3378,3382,3370,3368,3375]
+          }
+        }
+      },
+      SOLUSDT: {
+        snapshots: {
+          "2026-12-25": {
+            price: 214.5, change: -1.65, low: 210.2, high: 221.8,
+            rsi: 44.3, rsiDelta: "-5.8", funding: 0.009, fundingDelta: "-0.004%",
+            oi: "$3.1B", oiDelta: "-2.2%", ls: "1.08", lsDelta: "-0.11",
+            verdict: {
+              RUS: "Локальная разгрузка лонгов: снижение OI и funding указывает на снятие перегрева перед поддержкой S1.",
+              ENG: "Local long unwind: lower OI and funding point to cooling leverage ahead of S1 support.",
+              UKR: "Локальне розвантаження лонгів: зниження OI та funding вказує на зняття перегріву перед підтримкою S1."
+            },
+            spark: [220.4,219.8,218.5,219.0,217.2,216.8,215.1,214.9,213.8,214.2,215.0,214.5]
+          }
+        }
+      },
+      BNBUSDT: {
+        snapshots: {
+          "2026-12-25": {
+            price: 712.0, change: 0.94, low: 702.0, high: 718.5,
+            rsi: 53.6, rsiDelta: "+1.1", funding: 0.011, fundingDelta: "+0.001%",
+            oi: "$1.4B", oiDelta: "+0.8%", ls: "1.15", lsDelta: "+0.02",
+            verdict: {
+              RUS: "Спокойный боковик: волатильность сжата, цена балансирует рядом с Pivot.",
+              ENG: "Quiet range: volatility is compressed, price balances near Pivot.",
+              UKR: "Спокійний боковик: волатильність стиснута, ціна балансує біля Pivot."
+            },
+            spark: [705,706,704,707,709,708,710,711,709,710,711,712]
+          }
+        }
+      },
+      XRPUSDT: {
+        snapshots: {
+          "2026-12-25": {
+            price: 2.38, change: 4.18, low: 2.24, high: 2.43,
+            rsi: 68.2, rsiDelta: "+7.4", funding: 0.024, fundingDelta: "+0.008%",
+            oi: "$2.6B", oiDelta: "+6.2%", ls: "1.42", lsDelta: "+0.14",
+            verdict: {
+              RUS: "Импульсный рост на повышенном объёме: цена тестирует верхнюю границу диапазона, RSI близок к зоне перекупленности.",
+              ENG: "Momentum push on elevated volume: price tests upper range, RSI nears overbought territory.",
+              UKR: "Імпульсне зростання на підвищеному обсязі: ціна тестує верхню межу діапазону, RSI близько до перекупленості."
+            },
+            spark: [2.26,2.27,2.25,2.29,2.31,2.30,2.33,2.35,2.34,2.36,2.37,2.38]
+          }
+        }
+      },
+      ADAUSDT: {
+        snapshots: {
+          "2026-12-25": {
+            price: 0.94, change: -0.74, low: 0.91, high: 0.97,
+            rsi: 47.9, rsiDelta: "-2.3", funding: 0.007, fundingDelta: "-0.002%",
+            oi: "$0.82B", oiDelta: "-1.5%", ls: "1.04", lsDelta: "-0.05",
+            verdict: {
+              RUS: "Боковое движение с лёгким давлением продавцов: открытый интерес снижается, рынок ждёт импульс от BTC.",
+              ENG: "Sideways drift with mild seller pressure: open interest is easing while waiting for BTC direction.",
+              UKR: "Боковий рух із легким тиском продавців: відкритий інтерес знижується, ринок чекає імпульс від BTC."
+            },
+            spark: [0.96,0.955,0.95,0.952,0.945,0.938,0.941,0.935,0.932,0.936,0.939,0.94]
+          }
+        }
+      },
+      DOGEUSDT: {
+        snapshots: {
+          "2026-12-25": {
+            price: 0.34, change: 5.26, low: 0.31, high: 0.35,
+            rsi: 71.5, rsiDelta: "+9.1", funding: 0.031, fundingDelta: "+0.012%",
+            oi: "$2.1B", oiDelta: "+8.7%", ls: "1.56", lsDelta: "+0.19",
+            verdict: {
+              RUS: "Локальный перегрев: RSI выше 70 и повышенный лонговый funding указывают на риск резкого сквиза при откате.",
+              ENG: "Local overheat: RSI above 70 and elevated long funding raise squeeze risk on pullbacks.",
+              UKR: "Локальний перегрів: RSI вище 70 і підвищений лонговий funding вказують на ризик різкого сквізу при відкаті."
+            },
+            spark: [0.315,0.318,0.320,0.319,0.324,0.328,0.331,0.330,0.335,0.337,0.339,0.34]
+          }
+        }
+      },
+      AVAXUSDT: {
+        snapshots: {
+          "2026-12-25": {
+            price: 42.15, change: 1.82, low: 40.80, high: 42.90,
+            rsi: 56.4, rsiDelta: "+3.0", funding: 0.012, fundingDelta: "+0.002%",
+            oi: "$0.64B", oiDelta: "+2.4%", ls: "1.19", lsDelta: "+0.04",
+            verdict: {
+              RUS: "Умеренное восстановление: цена закрепилась выше Pivot, фьючерсный рынок без признаков перегрева.",
+              ENG: "Measured recovery: price holds above Pivot with no signs of futures overheating.",
+              UKR: "Помірне відновлення: ціна закріпилася вище Pivot, ф'ючерсний ринок без ознак перегріву."
+            },
+            spark: [41.1,41.2,41.0,41.35,41.5,41.45,41.7,41.85,41.9,42.0,42.08,42.15]
+          }
+        }
+      }
+    };
+
+    function normalizeLang(raw) {
+      if (!raw) return null;
+      const v = String(raw).trim().toUpperCase();
+      if (v === "UKR" || v.startsWith("UK") || v.startsWith("UA")) return "UKR";
+      if (v === "ENG" || v.startsWith("EN")) return "ENG";
+      if (v === "RUS" || v.startsWith("RU")) return "RUS";
+      return null;
+    }
+
+    function detectLang() {
+      const params = new URLSearchParams(window.location.search);
+      const qLang = normalizeLang(params.get("lang"));
+      if (qLang) {
+        localStorage.setItem("selectedLanguage", qLang);
+        return qLang;
+      }
+      const keys = ["selectedLanguage", "cryptostatix_lang", "lang", "language", "siteLang"];
+      for (const k of keys) {
+        const val = normalizeLang(localStorage.getItem(k));
+        if (val) return val;
+      }
+      return normalizeLang(navigator.language) || "RUS";
+    }
+
+    function pickLang(val, lang) {
+      if (val && typeof val === "object") return val[lang] || val.ENG || val.RUS || "";
+      return val ?? "";
+    }
+
+    let currentLang = detectLang();
+    let currentCoin = "BTCUSDT";
+    let currentDate = "2026-12-25";
+
+    const fmt = (n) => {
+      const decimals = n < 1 ? 4 : n < 10 ? 3 : 2;
+      return "$" + n.toLocaleString("en-US", { minimumFractionDigits: decimals, maximumFractionDigits: decimals });
+    };
+
+    function renderSparkline(data) {
+      const w = 520, h = 80, pad = 6;
+      const min = Math.min(...data), max = Math.max(...data);
+      const span = max - min || 1;
+      const pts = data.map((v, i) => {
+        const x = pad + (i / (data.length - 1)) * (w - pad * 2);
+        const y = h - pad - ((v - min) / span) * (h - pad * 2);
+        return `${x.toFixed(1)},${y.toFixed(1)}`;
+      });
+      const areaPts = `${pad},${h} ${pts.join(" ")} ${w - pad},${h}`;
+      return `
+        <svg viewBox="0 0 ${w} ${h}" preserveAspectRatio="none">
+          <defs>
+            <linearGradient id="sg" x1="0" y1="0" x2="0" y2="1">
+              <stop offset="0%" stop-color="#00ff88" stop-opacity="0.32"/>
+              <stop offset="100%" stop-color="#00ff88" stop-opacity="0"/>
+            </linearGradient>
+          </defs>
+          <polygon points="${areaPts}" fill="url(#sg)"/>
+          <polyline points="${pts.join(" ")}" fill="none" stroke="#00ff88" stroke-width="2.4" stroke-linejoin="round" stroke-linecap="round"/>
+        </svg>`;
+    }
+
+    function applyStaticI18n() {
+      const t = I18N[currentLang] || I18N.RUS;
+      document.documentElement.lang = t.htmlLang;
+      document.title = t.pageTitle;
+      document.getElementById("page-title").textContent = t.title;
+      document.getElementById("btn-home").textContent = t.home;
+      document.getElementById("btn-home").setAttribute("href", `/?lang=${currentLang}`);
+
+      document.getElementById("fgLabel").textContent = t.fgLabel;
+      document.getElementById("domLabel").textContent = t.domLabel;
+      document.getElementById("whaleLabel").textContent = t.whaleLabel;
+      document.getElementById("eventLabel").textContent = t.eventLabel;
+
+      document.getElementById("pivotS1Label").textContent = t.pivotS1;
+      document.getElementById("pivotPLabel").textContent = t.pivotP;
+      document.getElementById("pivotR1Label").textContent = t.pivotR1;
+      document.getElementById("sparkTitle").textContent = t.sparkTitle;
+      document.getElementById("verdictTitle").textContent = t.verdictTitle;
+      document.getElementById("apiNote").innerHTML = t.apiNote;
+
+      document.getElementById("kpiRsiLabel").textContent = t.kpiRsi;
+      document.getElementById("kpiFundingLabel").textContent = t.kpiFunding;
+      document.getElementById("kpiOiLabel").textContent = t.kpiOi;
+      document.getElementById("kpiLsLabel").textContent = t.kpiLs;
+
+      document.getElementById("archiveTitle").textContent = t.archiveTitle;
+      document.getElementById("thDate").textContent = t.thDate;
+      document.getElementById("thCoin").textContent = t.thCoin;
+      document.getElementById("thPrice").textContent = t.thPrice;
+      document.getElementById("thChange").textContent = t.thChange;
+      document.getElementById("thRsi").textContent = t.thRsi;
+      document.getElementById("thFunding").textContent = t.thFunding;
+    }
+
+    function renderMarketStrip(date) {
+      const t = I18N[currentLang] || I18N.RUS;
+      const m = MARKET_CONTEXT[date] || MARKET_CONTEXT["2026-12-25"];
+      const diff = m.fg - m.fgPrev;
+      const dir = diff >= 0 ? "up" : "down";
+
+      document.getElementById("fgValue").textContent = m.fg;
+      document.getElementById("fgStatus").textContent = pickLang(m.fgStatus, currentLang);
+      const fgDelta = document.getElementById("fgDelta");
+      fgDelta.textContent = t.fgDelta(diff, m.fgPrev);
+      fgDelta.className = `strip-sub ${dir}`;
+
+      document.getElementById("domValue").textContent = m.dom;
+      const domDelta = document.getElementById("domDelta");
+      domDelta.textContent = pickLang(m.domDelta, currentLang);
+      domDelta.className = `strip-sub ${m.domDir}`;
+
+      document.getElementById("whaleStatus").textContent = pickLang(m.whale, currentLang);
+      const whaleSub = document.getElementById("whaleSub");
+      whaleSub.textContent = pickLang(m.whaleSub, currentLang);
+      whaleSub.className = `strip-sub ${m.whaleDir}`;
+
+      document.getElementById("eventTitle").textContent = pickLang(m.event, currentLang);
+      document.getElementById("eventTime").textContent = pickLang(m.eventTime, currentLang);
+    }
+
+    function renderArchive() {
+      const tbody = document.getElementById("archiveBody");
+      const rows = [];
+      Object.keys(MOCK).forEach((coin) => {
+        Object.keys(MOCK[coin].snapshots).forEach((d) => {
+          const s = MOCK[coin].snapshots[d];
+          rows.push(`<tr class="archive-row" data-coin="${coin}" data-date="${d}">
+            <td class="mono">${d}</td>
+            <td class="mono">${coin}</td>
+            <td class="mono">${fmt(s.price)}</td>
+            <td class="mono" style="color:${s.change >= 0 ? "var(--accent)" : "var(--danger)"}">${s.change >= 0 ? "+" : ""}${s.change.toFixed(2)}%</td>
+            <td class="mono">${s.rsi}</td>
+            <td class="mono">${s.funding}%</td>
+          </tr>`);
+        });
+      });
+      tbody.innerHTML = rows.join("");
+    }
+
+    function render() {
+      applyStaticI18n();
+
+      const t = I18N[currentLang] || I18N.RUS;
+      const coinObj = MOCK[currentCoin];
+      const dates = Object.keys(coinObj.snapshots).sort().reverse();
+      if (!dates.includes(currentDate)) currentDate = dates[0];
+
+      renderMarketStrip(currentDate);
+
+      const s = coinObj.snapshots[currentDate];
+      document.getElementById("snapshotLabel").textContent = t.snapshot(`${currentDate.slice(8,10)}.${currentDate.slice(5,7)}`);
+
+      const dateSel = document.getElementById("dateSelect");
+      dateSel.innerHTML = dates.map((d) => `<option value="${d}" ${d === currentDate ? "selected" : ""}>${d}</option>`).join("");
+
+      document.getElementById("coinPrice").textContent = fmt(s.price);
+      const ch = document.getElementById("coinChange");
+      ch.textContent = `${s.change >= 0 ? "+" : ""}${s.change.toFixed(2)}%`;
+      ch.className = `delta-badge ${s.change >= 0 ? "up" : "down"}`;
+
+      const pct = Math.max(0, Math.min(100, Math.round(((s.price - s.low) / (s.high - s.low)) * 100)));
+      document.getElementById("lowLabel").textContent = t.low(fmt(s.low));
+      document.getElementById("highLabel").textContent = t.high(fmt(s.high));
+      document.getElementById("rangePctLabel").textContent = t.rangePct(pct);
+      document.getElementById("rangeFill").style.width = `${pct}%`;
+      document.getElementById("rangeThumb").style.left = `${pct}%`;
+
+      const pivot = (s.high + s.low + s.price) / 3;
+      const r1 = 2 * pivot - s.low;
+      const s1 = 2 * pivot - s.high;
+      document.getElementById("pivotS1").textContent = fmt(s1);
+      document.getElementById("pivotP").textContent = fmt(pivot);
+      document.getElementById("pivotR1").textContent = fmt(r1);
+
+      document.getElementById("sparkline").innerHTML = renderSparkline(s.spark);
+      document.getElementById("verdictText").textContent = pickLang(s.verdict, currentLang);
+
+      document.getElementById("kpiRsi").textContent = s.rsi;
+      document.getElementById("deltaRsi").textContent = t.vsYesterday(s.rsiDelta);
+      document.getElementById("kpiFunding").textContent = `${s.funding}%`;
+      document.getElementById("deltaFunding").textContent = t.vsYesterday(s.fundingDelta);
+      document.getElementById("kpiOi").textContent = s.oi;
+      document.getElementById("deltaOi").textContent = t.vsYesterday(s.oiDelta);
+      document.getElementById("kpiLs").textContent = s.ls;
+      document.getElementById("deltaLs").textContent = t.vsYesterday(s.lsDelta);
+
+      document.querySelectorAll(".coin-btn").forEach((btn) => {
+        btn.classList.toggle("active", btn.dataset.coin === currentCoin);
+      });
+    }
+
+    async function loadLiveIfEnabled() {
+      if (!USE_LIVE_API) return;
+      try {
+        const res = await fetch(`${API_ENDPOINT}?coin=${encodeURIComponent(currentCoin)}&date=${encodeURIComponent(currentDate)}&lang=${encodeURIComponent(currentLang)}`);
+        if (!res.ok) return;
+        const data = await res.json();
+        if (data && data.snapshot && MOCK[currentCoin]) {
+          MOCK[currentCoin].snapshots[currentDate] = data.snapshot;
+        }
+        if (data && data.marketContext) {
+          MARKET_CONTEXT[currentDate] = data.marketContext;
+        }
+      } catch (err) {
+        console.warn("Live API fallback to mock:", err);
+      }
+    }
+
+    async function init() {
+      window.addEventListener("storage", (e) => {
+        if (["selectedLanguage", "cryptostatix_lang", "lang", "language", "siteLang"].includes(e.key)) {
+          const next = normalizeLang(e.newValue);
+          if (next && next !== currentLang) { currentLang = next; render(); }
+        }
+      });
+
+      const tabs = document.getElementById("coinTabs");
+      tabs.innerHTML = Object.keys(MOCK).map((c) => `<button class="coin-btn" data-coin="${c}">${c}</button>`).join("");
+      tabs.addEventListener("click", async (e) => {
+        const btn = e.target.closest("[data-coin]");
+        if (btn) {
+          currentCoin = btn.dataset.coin;
+          await loadLiveIfEnabled();
+          render();
+        }
+      });
+
+      document.getElementById("dateSelect").addEventListener("change", async (e) => {
+        currentDate = e.target.value;
+        await loadLiveIfEnabled();
+        render();
+      });
+
+      renderArchive();
+      document.getElementById("archiveBody").addEventListener("click", async (e) => {
+        const tr = e.target.closest("tr");
+        if (tr) {
+          currentCoin = tr.dataset.coin;
+          currentDate = tr.dataset.date;
+          await loadLiveIfEnabled();
+          render();
+        }
+      });
+
+      function tick() {
+        try {
+          const t = I18N[currentLang] || I18N.RUS;
+          const now = new Date();
+          const next = new Date(now);
+          next.setUTCHours(7, 0, 0, 0);
+          if (now >= next) next.setUTCDate(next.getUTCDate() + 1);
+          const diff = Math.floor((next - now) / 1000);
+          const h = String(Math.floor(diff / 3600)).padStart(2, "0");
+          const m = String(Math.floor((diff % 3600) / 60)).padStart(2, "0");
+          const s = String(diff % 60).padStart(2, "0");
+          document.getElementById("countdown").textContent = t.countdown(h, m, s);
+        } catch (err) {
+          console.error("Countdown tick error:", err);
+        }
+      }
+      tick();
+      setInterval(tick, 1000);
+
+      await loadLiveIfEnabled();
+      render();
+    }
+
+    try {
+      init();
+    } catch (err) {
+      console.error("Init error:", err);
+    }
+  </script>
+</body>
+</html>
