@@ -5,6 +5,17 @@ const COINS = [
   "XRPUSDT", "ADAUSDT", "DOGEUSDT", "AVAXUSDT",
 ];
 
+const COINGECKO_IDS = {
+  BTCUSDT: "bitcoin",
+  ETHUSDT: "ethereum",
+  SOLUSDT: "solana",
+  BNBUSDT: "binancecoin",
+  XRPUSDT: "ripple",
+  ADAUSDT: "cardano",
+  DOGEUSDT: "dogecoin",
+  AVAXUSDT: "avalanche-2",
+};
+
 function calcRsi(closes, period = 14) {
   if (!Array.isArray(closes) || closes.length <= period) return 50;
   let gains = 0, losses = 0;
@@ -53,33 +64,92 @@ function mapFgStatus(classification, value) {
   return { RUS: "Нейтрально", ENG: "Neutral", UKR: "Нейтрально" };
 }
 
-async function collectCoin(symbol, updatedAt) {
-  const [tickerRes, klinesRes, fundingRes, oiRes] = await Promise.all([
-    fetch(`https://api.binance.com/api/v3/ticker/24hr?symbol=${symbol}`),
-    fetch(`https://api.binance.com/api/v3/klines?symbol=${symbol}&interval=1h&limit=48`),
-    fetch(`https://fapi.binance.com/fapi/v1/fundingRate?symbol=${symbol}&limit=1`),
-    fetch(`https://fapi.binance.com/fapi/v1/openInterest?symbol=${symbol}`),
-  ]);
-  const [ticker, klines, fundingArr, oiObj] = await Promise.all([
-    tickerRes.json(), klinesRes.json(), fundingRes.json(), oiRes.json(),
-  ]);
-  const closes = Array.isArray(klines) ? klines.map((k) => Number(k[4])) : [];
-  const price = Number(ticker.lastPrice);
-  const low = Number(ticker.lowPrice);
-  const high = Number(ticker.highPrice);
-  const change = Number(Number(ticker.priceChangePercent).toFixed(2));
-  const rsi = calcRsi(closes, 14);
-  const funding = fundingArr?.[0] ? Number((Number(fundingArr[0].fundingRate) * 100).toFixed(3)) : 0;
-  const oiUsd = oiObj?.openInterest ? Number(oiObj.openInterest) * price : 0;
-  const pivot = (high + low + price) / 3;
+async function fetchJson(url) {
+  const res = await fetch(url, {
+    headers: { "user-agent": "Mozilla/5.0", accept: "application/json" },
+  });
+  if (!res.ok) throw new Error(`${url} -> ${res.status}`);
+  return res.json();
+}
 
-  return {
-    updatedAt, price, change, low, high, rsi, rsiDelta: "0.0",
-    funding, fundingDelta: "0.000%", oi: formatOiUsd(oiUsd), oiDelta: "0.0%",
-    ls: "—", lsDelta: "—",
-    verdict: buildVerdict({ change, rsi, funding, price, pivot }),
-    spark: closes.length >= 2 ? closes.slice(-12) : [low, price, high],
-  };
+async function fetchCoinGeckoBatch() {
+  try {
+    const ids = Object.values(COINGECKO_IDS).join(",");
+    const rows = await fetchJson(
+      `https://api.coingecko.com/api/v3/coins/markets?vs_currency=usd&ids=${ids}&sparkline=true&price_change_percentage=24h`
+    );
+    const byId = {};
+    for (const row of Array.isArray(rows) ? rows : []) {
+      byId[row.id] = row;
+    }
+    return byId;
+  } catch {
+    return {};
+  }
+}
+
+async function collectCoin(symbol, updatedAt, cgById) {
+  try {
+    const [ticker, klines, fundingArr, oiObj] = await Promise.all([
+      fetchJson(`https://api.binance.com/api/v3/ticker/24hr?symbol=${symbol}`),
+      fetchJson(`https://api.binance.com/api/v3/klines?symbol=${symbol}&interval=1h&limit=48`),
+      fetchJson(`https://fapi.binance.com/fapi/v1/fundingRate?symbol=${symbol}&limit=1`).catch(() => []),
+      fetchJson(`https://fapi.binance.com/fapi/v1/openInterest?symbol=${symbol}`).catch(() => ({})),
+    ]);
+
+    const closes = Array.isArray(klines) ? klines.map((k) => Number(k[4])).filter(Number.isFinite) : [];
+    const price = Number(ticker.lastPrice);
+    const low = Number(ticker.lowPrice);
+    const high = Number(ticker.highPrice);
+    if (!Number.isFinite(price) || !Number.isFinite(low) || !Number.isFinite(high)) {
+      throw new Error("Invalid Binance prices");
+    }
+
+    const change = Number.isFinite(Number(ticker.priceChangePercent))
+      ? Number(Number(ticker.priceChangePercent).toFixed(2))
+      : 0;
+    const rsi = calcRsi(closes, 14);
+    const funding = fundingArr?.[0] && Number.isFinite(Number(fundingArr[0].fundingRate))
+      ? Number((Number(fundingArr[0].fundingRate) * 100).toFixed(3))
+      : 0;
+    const oiUsd = oiObj?.openInterest && Number.isFinite(Number(oiObj.openInterest))
+      ? Number(oiObj.openInterest) * price
+      : 0;
+    const pivot = (high + low + price) / 3;
+
+    return {
+      updatedAt, price, change, low, high, rsi, rsiDelta: "0.0",
+      funding, fundingDelta: "0.000%", oi: formatOiUsd(oiUsd), oiDelta: "0.0%",
+      ls: "—", lsDelta: "—",
+      verdict: buildVerdict({ change, rsi, funding, price, pivot }),
+      spark: closes.length >= 2 ? closes.slice(-12) : [low, price, high],
+    };
+  } catch {
+    const row = cgById[COINGECKO_IDS[symbol]];
+    const price = Number(row?.current_price);
+    const low = Number(row?.low_24h);
+    const high = Number(row?.high_24h);
+    if (!Number.isFinite(price)) throw new Error(`No data for ${symbol}`);
+
+    const safeLow = Number.isFinite(low) ? low : price;
+    const safeHigh = Number.isFinite(high) ? high : price;
+    const change = Number.isFinite(Number(row?.price_change_percentage_24h))
+      ? Number(Number(row.price_change_percentage_24h).toFixed(2))
+      : 0;
+    const sparkRaw = Array.isArray(row?.sparkline_in_7d?.price)
+      ? row.sparkline_in_7d.price.map(Number).filter(Number.isFinite).slice(-24)
+      : [];
+    const rsi = calcRsi(sparkRaw, 14);
+    const pivot = (safeHigh + safeLow + price) / 3;
+
+    return {
+      updatedAt, price, change, low: safeLow, high: safeHigh, rsi, rsiDelta: "0.0",
+      funding: 0, fundingDelta: "0.000%", oi: "—", oiDelta: "0.0%",
+      ls: "—", lsDelta: "—",
+      verdict: buildVerdict({ change, rsi, funding: 0, price, pivot }),
+      spark: sparkRaw.length >= 2 ? sparkRaw.slice(-12) : [safeLow, price, safeHigh],
+    };
+  }
 }
 
 export async function runSummaryCollection() {
@@ -90,7 +160,7 @@ export async function runSummaryCollection() {
 
   let fgValue = 50, fgPrev = 50, fgClassification = "Neutral";
   try {
-    const fngJson = await (await fetch("https://api.alternative.me/fng/?limit=2")).json();
+    const fngJson = await fetchJson("https://api.alternative.me/fng/?limit=2");
     if (Array.isArray(fngJson?.data) && fngJson.data.length >= 1) {
       fgValue = Number(fngJson.data[0].value) || fgValue;
       fgPrev = fngJson.data[1] ? Number(fngJson.data[1].value) : fgValue;
@@ -114,10 +184,11 @@ export async function runSummaryCollection() {
   await store.setJSON(`market:${today}`, marketContext);
   await store.setJSON("market:latest", marketContext);
 
+  const cgById = await fetchCoinGeckoBatch();
   const collectedCoins = [];
   for (const symbol of COINS) {
     try {
-      const snapshot = await collectCoin(symbol, updatedAt);
+      const snapshot = await collectCoin(symbol, updatedAt, cgById);
       await store.setJSON(`coin:${symbol}:${today}`, snapshot);
       await store.setJSON(`coin:${symbol}:latest`, snapshot);
       collectedCoins.push(symbol);
