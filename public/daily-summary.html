@@ -401,10 +401,7 @@
 
         <div class="strip-item">
           <div class="strip-label" id="eventLabel"></div>
-          <div class="strip-main">
-            <span class="strip-status" style="color: var(--warning);" id="eventTitle"></span>
-          </div>
-          <div class="strip-sub warn" id="eventTime"></div>
+          <div id="eventList" style="display:flex;flex-direction:column;gap:4px;font-size:0.82rem;color:var(--warning);"></div>
         </div>
       </section>
 
@@ -889,8 +886,25 @@
       whaleSub.textContent = pickLang(m.whaleSub, currentLang);
       whaleSub.className = `strip-sub ${m.whaleDir}`;
 
-      document.getElementById("eventTitle").textContent = pickLang(m.event, currentLang);
-      document.getElementById("eventTime").textContent = pickLang(m.eventTime, currentLang);
+      const eventListEl = document.getElementById("eventList");
+      if (eventListEl) {
+        const events = Array.isArray(m.events) ? m.events.slice(0, 3) : [];
+        if (events.length) {
+          eventListEl.innerHTML = events
+            .map((ev) => {
+              const title = pickLang(ev?.title ?? ev, currentLang);
+              const time = ev?.time ? ` <span class="strip-sub warn">${pickLang(ev.time, currentLang)}</span>` : "";
+              return `<div>• ${title}${time}</div>`;
+            })
+            .join("");
+        } else {
+          const fallbackTitle = pickLang(m.event, currentLang);
+          const fallbackTime = pickLang(m.eventTime, currentLang);
+          eventListEl.innerHTML =
+            `<div>${fallbackTitle || "—"}</div>` +
+            (fallbackTime ? `<div class="strip-sub warn">${fallbackTime}</div>` : "");
+        }
+      }
     }
 
 let LIVE_ARCHIVE = [];
@@ -955,6 +969,7 @@ let LIVE_ARCHIVE = [];
         MARKET_CONTEXT[targetDate] = data.marketContext;
       } else if (data.market) {
         const m = data.market;
+        const rawEvents = Array.isArray(m.events) ? m.events : Array.isArray(data.events) ? data.events : [];
         MARKET_CONTEXT[targetDate] = {
           fg: m.fg ?? 50,
           fgPrev: m.fgPrev ?? (m.fg ?? 50),
@@ -965,6 +980,7 @@ let LIVE_ARCHIVE = [];
           whale: m.whale || { RUS: "—", ENG: "—", UKR: "—" },
           whaleSub: m.whaleSub || { RUS: "", ENG: "", UKR: "" },
           whaleDir: m.whaleDir || "warn",
+          events: rawEvents,
           event: m.event || { RUS: "—", ENG: "—", UKR: "—" },
           eventTime: m.eventTime || { RUS: "", ENG: "", UKR: "" }
         };
