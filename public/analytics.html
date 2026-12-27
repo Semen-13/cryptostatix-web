@@ -115,6 +115,17 @@
             .grid-frame { grid-template-columns: 1fr; }
         }
     </style>
+    <script>
+    (function () {
+        const GA_ID = 'G-FGDBVKGMM5';
+        const isAdmin = window.location.search.includes('admin=true') || localStorage.getItem('skip_analytics') === 'true';
+        if (isAdmin) {
+            localStorage.setItem('skip_analytics', 'true');
+            window['ga-disable-' + GA_ID] = true;
+        }
+    })();
+    </script>
+
 </head>
 <body>
     <div class="wrap">

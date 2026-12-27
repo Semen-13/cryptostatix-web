@@ -176,21 +176,47 @@
         container.replaceChildren(title, meta, content);
       };
 
-      fetch(endpoint, { cache: 'no-store' })
-        .then(async (res) => {
-          const data = await res.json();
-          if (res.status === 404) {
+     async function fetchDrivers(url, attempts = 2) {
+        let lastError;
+        for (let attempt = 1; attempt <= attempts; attempt++) {
+          const controller = new AbortController();
+          const timer = setTimeout(() => controller.abort(), 3500);
+          try {
+            const res = await fetch(url, { cache: 'no-store', signal: controller.signal });
+            if (res.status === 404) {
+              return { notFound: true };
+            }
+            const data = await res.json();
+            if (res.status === 499 && attempt < attempts) {
+              throw new Error(`Server ${res.status}`);
+            }
+            if (!res.ok || !data.success || !data.article) {
+              throw new Error(data.error || `Server ${res.status}`);
+            }
+            return { article: data.article };
+          } catch (err) {
+            lastError = err;
+            if (attempt < attempts) {
+              await new Promise((r) => setTimeout(r, 400));
+            }
+          } finally {
+            clearTimeout(timer);
+          }
+        }
+        throw lastError;
+      }
+
+      fetchDrivers(endpoint, 2)
+        .then((result) => {
+          if (result.notFound) {
             container.innerHTML = `<p class="article-status">${copy.unavailable}</p>`;
             return;
           }
-          if (!res.ok || !data.success || !data.article) {
-            throw new Error(data.error || `Server ${res.status}`);
-          }
-          renderArticle(data.article, language);
+          renderArticle(result.article, language);
         })
         .catch((err) => {
           console.error('Market drivers article error:', err);
-          container.innerHTML = `<p class="article-status">${copy.error} ${err.message}</p>`;
+          container.innerHTML = `<p class="article-status">${copy.unavailable}</p>`;
         });
     })();
   </script>

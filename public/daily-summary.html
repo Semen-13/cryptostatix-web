@@ -888,14 +888,26 @@
       document.getElementById("eventTime").textContent = pickLang(m.eventTime, currentLang);
     }
 
-   let LIVE_ARCHIVE = [];
+let LIVE_ARCHIVE = [];
+
+    function getLatestDatesArchive(list, maxDays = 3) {
+      if (!Array.isArray(list)) return [];
+      const sorted = [...list].sort((a, b) => String(b.date).localeCompare(String(a.date)));
+      const allowedDates = new Set();
+      for (const item of sorted) {
+        if (item && item.date) allowedDates.add(String(item.date));
+        if (allowedDates.size >= maxDays) break;
+      }
+      return sorted.filter((item) => allowedDates.has(String(item.date)));
+    }
 
     function renderArchive() {
       const tbody = document.getElementById("archiveBody");
       const rows = [];
 
       if (Array.isArray(LIVE_ARCHIVE) && LIVE_ARCHIVE.length > 0) {
-        LIVE_ARCHIVE.forEach((item) => {
+        const sliced = getLatestDatesArchive(LIVE_ARCHIVE, 3);
+        sliced.forEach((item) => {
           const price = Number(item.price);
           const change = Number(item.change);
           const rsi = Number(item.rsi);
@@ -927,6 +939,31 @@
         });
       });
       tbody.innerHTML = rows.join("");
+    }
+
+    function applyReportPayload(data, targetDate) {
+      if (!data || typeof data !== "object") return;
+      if (data.snapshot && MOCK[currentCoin]) {
+        MOCK[currentCoin].snapshots[targetDate] = data.snapshot;
+      }
+      if (data.marketContext) {
+        MARKET_CONTEXT[targetDate] = data.marketContext;
+      } else if (data.market) {
+        const m = data.market;
+        MARKET_CONTEXT[targetDate] = {
+          fg: m.fg ?? 50,
+          fgPrev: m.fgPrev ?? (m.fg ?? 50),
+          fgStatus: m.fgStatus || { RUS: "—", ENG: "—", UKR: "—" },
+          dom: m.dom ?? "—",
+          domDelta: m.domDelta || { RUS: "", ENG: "", UKR: "" },
+          domDir: m.domDir || "warn",
+          whale: m.whale || { RUS: "—", ENG: "—", UKR: "—" },
+          whaleSub: m.whaleSub || { RUS: "", ENG: "", UKR: "" },
+          whaleDir: m.whaleDir || "warn",
+          event: m.event || { RUS: "—", ENG: "—", UKR: "—" },
+          eventTime: m.eventTime || { RUS: "", ENG: "", UKR: "" }
+        };
+      }
     }
 
     function render() {
@@ -981,22 +1018,38 @@
       });
     }
 
-    async function loadLiveIfEnabled() {
+    async function loadLiveIfEnabled(syncLatestOnInit = false) {
       if (!USE_LIVE_API) return;
       try {
         const res = await fetch(`/.netlify/functions/daily-report?coin=${encodeURIComponent(currentCoin)}&date=${encodeURIComponent(currentDate)}&lang=${encodeURIComponent(currentLang)}`);
         if (!res.ok) return;
         const data = await res.json();
+
         if (Array.isArray(data.archive) && data.archive.length > 0) {
-      LIVE_ARCHIVE = data.archive;
-      renderArchive();
-    }
-        if (data && data.snapshot && MOCK[currentCoin]) {
-          MOCK[currentCoin].snapshots[currentDate] = data.snapshot;
+          LIVE_ARCHIVE = data.archive;
+          renderArchive();
         }
-        if (data && data.marketContext) {
-          MARKET_CONTEXT[currentDate] = data.marketContext;
+
+        const latestDate =
+          data.latestDate ||
+          (Array.isArray(data.availableDates) && data.availableDates[0]) ||
+          getLatestDatesArchive(LIVE_ARCHIVE, 1)[0]?.date;
+
+        if (syncLatestOnInit && latestDate && latestDate !== currentDate) {
+          currentDate = latestDate;
+          const resLatest = await fetch(`/.netlify/functions/daily-report?coin=${encodeURIComponent(currentCoin)}&date=${encodeURIComponent(currentDate)}&lang=${encodeURIComponent(currentLang)}`);
+          if (resLatest.ok) {
+            const latestData = await resLatest.json();
+            if (Array.isArray(latestData.archive) && latestData.archive.length > 0) {
+              LIVE_ARCHIVE = latestData.archive;
+              renderArchive();
+            }
+            applyReportPayload(latestData, currentDate);
+            return;
+          }
         }
+
+        applyReportPayload(data, data.date || currentDate);
       } catch (err) {
         console.warn("Live API fallback to mock:", err);
       }
@@ -1016,14 +1069,14 @@
         const btn = e.target.closest("[data-coin]");
         if (btn) {
           currentCoin = btn.dataset.coin;
-          await loadLiveIfEnabled();
+          await loadLiveIfEnabled(false);
           render();
         }
       });
 
       document.getElementById("dateSelect").addEventListener("change", async (e) => {
         currentDate = e.target.value;
-        await loadLiveIfEnabled();
+        await loadLiveIfEnabled(false);
         render();
       });
 
@@ -1033,7 +1086,7 @@
         if (tr) {
           currentCoin = tr.dataset.coin;
           currentDate = tr.dataset.date;
-          await loadLiveIfEnabled();
+          await loadLiveIfEnabled(false);
           render();
         }
       });
@@ -1057,7 +1110,7 @@
       tick();
       setInterval(tick, 1000);
 
-      await loadLiveIfEnabled();
+      await loadLiveIfEnabled(true);
       render();
     }
 

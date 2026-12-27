@@ -16,6 +16,17 @@ const COINGECKO_IDS = {
   AVAXUSDT: "avalanche-2",
 };
 
+const OKX_INST_IDS = {
+  BTCUSDT: "BTC-USDT-SWAP",
+  ETHUSDT: "ETH-USDT-SWAP",
+  SOLUSDT: "SOL-USDT-SWAP",
+  BNBUSDT: "BNB-USDT-SWAP",
+  XRPUSDT: "XRP-USDT-SWAP",
+  ADAUSDT: "ADA-USDT-SWAP",
+  DOGEUSDT: "DOGE-USDT-SWAP",
+  AVAXUSDT: "AVAX-USDT-SWAP",
+};
+
 function calcRsi(closes, period = 14) {
   if (!Array.isArray(closes) || closes.length <= period) return 50;
   let gains = 0, losses = 0;
@@ -36,6 +47,43 @@ function calcRsi(closes, period = 14) {
 function formatOiUsd(oiUsd) {
   if (!Number.isFinite(oiUsd) || oiUsd <= 0) return "—";
   return oiUsd >= 1e9 ? `$${(oiUsd / 1e9).toFixed(2)}B` : `$${(oiUsd / 1e6).toFixed(0)}M`;
+}
+
+async function fetchDerivativesMetrics(symbol, price) {
+  const instId = OKX_INST_IDS[symbol];
+  if (!instId || !Number.isFinite(price) || price <= 0) {
+    return { oi: null, ls: null };
+  }
+
+  let oiUsd = null;
+  let lsRatio = null;
+
+  try {
+    const oiJson = await fetchJson(
+      `https://www.okx.com/api/v5/public/open-interest?instType=SWAP&instId=${instId}`
+    );
+    const row = oiJson?.data?.[0];
+    const oiCcy = Number(row?.oiCcy);
+    if (Number.isFinite(oiCcy) && oiCcy > 0) {
+      oiUsd = oiCcy * price;
+    }
+  } catch {}
+
+  try {
+    const lsJson = await fetchJson(
+      `https://www.okx.com/api/v5/rubik/stat/contracts/long-short-account-ratio?instId=${instId}&period=1H`
+    );
+    const latest = Array.isArray(lsJson?.data) ? lsJson.data[0] : null;
+    const ratio = Array.isArray(latest) ? Number(latest[1]) : Number(latest?.ratio);
+    if (Number.isFinite(ratio) && ratio > 0) {
+      lsRatio = ratio;
+    }
+  } catch {}
+
+  return {
+    oi: oiUsd ? formatOiUsd(oiUsd) : null,
+    ls: lsRatio ? lsRatio.toFixed(2) : null,
+  };
 }
 
 function buildVerdict({ change, rsi, funding, price, pivot }) {
@@ -117,10 +165,14 @@ async function collectCoin(symbol, updatedAt, cgById) {
       : 0;
     const pivot = (high + low + price) / 3;
 
+    const okxDeriv = await fetchDerivativesMetrics(symbol, price);
+    const oiFormatted = oiUsd > 0 ? formatOiUsd(oiUsd) : (okxDeriv.oi || "—");
+
     return {
       updatedAt, price, change, low, high, rsi, rsiDelta: "0.0",
-      funding, fundingDelta: "0.000%", oi: formatOiUsd(oiUsd), oiDelta: "0.0%",
-      ls: "—", lsDelta: "—",
+      funding, fundingDelta: "0.000%",
+      oi: oiFormatted, oiDelta: "0.0%",
+      ls: okxDeriv.ls || "—", lsDelta: "—",
       verdict: buildVerdict({ change, rsi, funding, price, pivot }),
       spark: closes.length >= 2 ? closes.slice(-12) : [low, price, high],
     };
@@ -141,11 +193,13 @@ async function collectCoin(symbol, updatedAt, cgById) {
       : [];
     const rsi = calcRsi(sparkRaw, 14);
     const pivot = (safeHigh + safeLow + price) / 3;
+    const deriv = await fetchDerivativesMetrics(symbol, price);
 
     return {
       updatedAt, price, change, low: safeLow, high: safeHigh, rsi, rsiDelta: "0.0",
-      funding: 0, fundingDelta: "0.000%", oi: "—", oiDelta: "0.0%",
-      ls: "—", lsDelta: "—",
+      funding: 0, fundingDelta: "0.000%",
+      oi: deriv.oi || "—", oiDelta: "0.0%",
+      ls: deriv.ls || "—", lsDelta: "—",
       verdict: buildVerdict({ change, rsi, funding: 0, price, pivot }),
       spark: sparkRaw.length >= 2 ? sparkRaw.slice(-12) : [safeLow, price, safeHigh],
     };

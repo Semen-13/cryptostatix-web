@@ -114,40 +114,62 @@
         ? `http://${window.location.hostname}:5174/.netlify/functions/generate-seo`
         : '/.netlify/functions/generate-seo';
 
-      fetch(endpoint)
-        .then((res) => {
-          if (!res.ok) throw new Error(`Server error: ${res.status}`);
-          return res.json();
-        })
-        .then((result) => {
-          if (!result.success || !result.data) {
-            container.innerHTML = `<p class="article-status">${copy.unavailable}</p>`;
-            return;
-          }
-          const article = result.data;
-          const localizedContent = article[language];
-          if (article.status === 'unavailable') {
-            container.innerHTML = localizedContent || `<p class="article-status">${copy.unavailable}</p>`;
-            return;
-          }
-          if (localizedContent && localizedContent.trim()) {
-            container.innerHTML = localizedContent;
-            return;
-          }
-          if (language !== 'en' && article.en && article.en.trim()) {
-            const notice = document.createElement('p');
-            notice.className = 'article-status';
-            notice.textContent = copy.translationUnavailable;
-            const btn = document.createElement('button');
-            btn.type = 'button';
-            btn.className = 'review-original-link';
-            btn.textContent = copy.viewEnglishOriginal;
-            btn.addEventListener('click', () => { container.innerHTML = article.en; });
-            container.replaceChildren(notice, btn);
-            return;
-          }
+     function renderResult(result) {
+        if (!result || !result.success || !result.data) {
           container.innerHTML = `<p class="article-status">${copy.unavailable}</p>`;
-        })
+          return;
+        }
+        const article = result.data;
+        const localizedContent = article[language];
+        if (article.status === 'unavailable') {
+          container.innerHTML = localizedContent || `<p class="article-status">${copy.unavailable}</p>`;
+          return;
+        }
+        if (localizedContent && localizedContent.trim()) {
+          container.innerHTML = localizedContent;
+          return;
+        }
+        if (language !== 'en' && article.en && article.en.trim()) {
+          const notice = document.createElement('p');
+          notice.className = 'article-status';
+          notice.textContent = copy.translationUnavailable;
+          const btn = document.createElement('button');
+          btn.type = 'button';
+          btn.className = 'review-original-link';
+          btn.textContent = copy.viewEnglishOriginal;
+          btn.addEventListener('click', () => { container.innerHTML = article.en; });
+          container.replaceChildren(notice, btn);
+          return;
+        }
+        container.innerHTML = `<p class="article-status">${copy.unavailable}</p>`;
+      }
+
+      async function fetchWithRetry(url, attempts = 2) {
+        let lastError;
+        for (let attempt = 1; attempt <= attempts; attempt++) {
+          const controller = new AbortController();
+          const timer = setTimeout(() => controller.abort(), 3500);
+          try {
+            const res = await fetch(url, { signal: controller.signal });
+            if (res.status === 499 && attempt < attempts) {
+              throw new Error(`Server error: ${res.status}`);
+            }
+            if (!res.ok) throw new Error(`Server error: ${res.status}`);
+            return await res.json();
+          } catch (err) {
+            lastError = err;
+            if (attempt < attempts) {
+              await new Promise((r) => setTimeout(r, 400));
+            }
+          } finally {
+            clearTimeout(timer);
+          }
+        }
+        throw lastError;
+      }
+
+      fetchWithRetry(endpoint, 2)
+        .then(renderResult)
         .catch((err) => {
           console.error('Ошибка загрузки обзора рынка:', err);
           container.innerHTML = `<p class="article-status">${copy.connectionError}</p>`;

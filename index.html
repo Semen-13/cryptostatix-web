@@ -29,32 +29,29 @@
   <meta name="twitter:title" content="CryptoStatix PRO" />
   <meta name="twitter:description" content="Next-gen Crypto Analytics: RSI, Dominance, and Whale Tracking." />
   <meta name="twitter:image" content="https://cryptostatix.pp.ua/logo.png" />
-    <script>
-        (function () {
-            const GA_ID = 'G-FGDBVKGMM5';
-            const isAdmin = window.location.search.includes('admin=true') || localStorage.getItem('skip_analytics') === 'true';
+  <script>
+(function () {
+    const GA_ID = 'G-FGDBVKGMM5';
+    const isAdmin = window.location.search.includes('admin=true') || localStorage.getItem('skip_analytics') === 'true';
+    if (isAdmin) {
+        localStorage.setItem('skip_analytics', 'true');
+        window['ga-disable-' + GA_ID] = true;
+        return;
+    }
+    const s = document.createElement('script');
+    s.async = true;
+    s.src = 'https://www.googletagmanager.com/gtag/js?id=' + GA_ID;
+    document.head.appendChild(s);
 
-            if (isAdmin) {
-                localStorage.setItem('skip_analytics', 'true');
-                console.log("Analytics blocked: Admin mode");
-                // Принудительно отключаем, если скрипт уже был в кэше
-                window['ga-disable-' + GA_ID] = true;
-            } else {
-                // Загружаем скрипт динамически только для обычных пользователей
-                var script = document.createElement('script');
-                script.async = true;
-                script.src = 'https://www.googletagmanager.com/gtag/js?id=' + GA_ID;
-                document.head.appendChild(script);
+    window.dataLayer = window.dataLayer || [];
+    function gtag(){dataLayer.push(arguments);}
+    window.gtag = gtag;
+    gtag('js', new Date());
+    gtag('config', GA_ID);
+})();
+</script>
 
-                window.dataLayer = window.dataLayer || [];
-                function gtag() { dataLayer.push(arguments); }
-                window.gtag = gtag;
 
-                gtag('js', new Date());
-                gtag('config', GA_ID);
-            }
-        })();
-    </script>
 <script>
   (function () {
     const params = new URLSearchParams(window.location.search);
