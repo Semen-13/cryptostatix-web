@@ -370,6 +370,7 @@
       <div class="meta-bar">
         <span class="pill" id="snapshotLabel"></span>
         <span class="pill countdown-pill" id="countdown"></span>
+        <span class="pill" id="sourceBadge"></span>
       </div>
 
       <section class="market-strip" id="marketStrip" aria-label="Market backdrop">
@@ -533,6 +534,7 @@
         vsYesterday: (d) => `${d} к вчера`,
         fgDelta: (diff, prev) => `${diff >= 0 ? "↑ +" : "↓ "}${diff} п. к вчера (${diff >= 0 ? "вырос" : "снизился"} с ${prev})`,
         archiveTitle: "Архив суточных сводок (кликните для просмотра)",
+        source: "Данные взяты с криптобиржи OKX",
         thDate: "Дата (UTC)", thCoin: "Монета", thPrice: "Цена", thChange: "24ч", thRsi: "RSI 14", thFunding: "Funding"
       },
       ENG: {
@@ -562,6 +564,7 @@
         vsYesterday: (d) => `${d} vs yesterday`,
         fgDelta: (diff, prev) => `${diff >= 0 ? "↑ +" : "↓ "}${diff} pts vs yesterday (${diff >= 0 ? "up" : "down"} from ${prev})`,
         archiveTitle: "Daily summary archive (click a row to inspect)",
+        source: "Data sourced from OKX exchange",
         thDate: "Date (UTC)", thCoin: "Coin", thPrice: "Price", thChange: "24h", thRsi: "RSI 14", thFunding: "Funding"
       },
       UKR: {
@@ -591,6 +594,7 @@
         vsYesterday: (d) => `${d} до вчора`,
         fgDelta: (diff, prev) => `${diff >= 0 ? "↑ +" : "↓ "}${diff} п. до вчора (${diff >= 0 ? "зріс" : "знизився"} з ${prev})`,
         archiveTitle: "Архів добових зведень (натисніть для перегляду)",
+        source: "Дані взято з криптобіржі OKX",
         thDate: "Дата (UTC)", thCoin: "Монета", thPrice: "Ціна", thChange: "24г", thRsi: "RSI 14", thFunding: "Funding"
       }
     };
@@ -854,6 +858,7 @@
       document.getElementById("kpiLsLabel").textContent = t.kpiLs;
 
       document.getElementById("archiveTitle").textContent = t.archiveTitle;
+      document.getElementById("sourceBadge").textContent = t.source;
       document.getElementById("thDate").textContent = t.thDate;
       document.getElementById("thCoin").textContent = t.thCoin;
       document.getElementById("thPrice").textContent = t.thPrice;

@@ -273,7 +273,20 @@ export async function runSummaryCollection() {
   } catch {}
 
   const prevMarket = await store.get("market:latest", { type: "json" });
-  const marketContext = {
+  let events = [];
+  try {
+    const res = await fetch("https://cryptostatix.pp.ua/data/weekly_headliners.txt");
+    if (res.ok) {
+      const text = await res.text();
+      events = text
+        .split(/\r?\n/)
+        .map((line) => line.trim())
+        .filter(Boolean)
+        .slice(0, 3)
+        .map((line) => ({ title: line }));
+    }
+  } catch {}
+ const marketContext = {
     updatedAt,
     fg: fgValue,
     fgPrev,
@@ -286,6 +299,7 @@ export async function runSummaryCollection() {
     whaleDir: prevMarket?.whaleDir || "warn",
     event: prevMarket?.event || { RUS: "Календарь", ENG: "Calendar", UKR: "Календар" },
     eventTime: prevMarket?.eventTime || { RUS: "См. вкладку", ENG: "See tab", UKR: "Див. вкладку" },
+    events,
   };
 
   await store.setJSON(`market:${today}`, marketContext);
