@@ -5,18 +5,18 @@ const COINS = [
   "XRPUSDT", "ADAUSDT", "DOGEUSDT", "AVAXUSDT",
 ];
 
-const COINGECKO_IDS = {
-  BTCUSDT: "bitcoin",
-  ETHUSDT: "ethereum",
-  SOLUSDT: "solana",
-  BNBUSDT: "binancecoin",
-  XRPUSDT: "ripple",
-  ADAUSDT: "cardano",
-  DOGEUSDT: "dogecoin",
-  AVAXUSDT: "avalanche-2",
+const OKX_SPOT_IDS = {
+  BTCUSDT: "BTC-USDT",
+  ETHUSDT: "ETH-USDT",
+  SOLUSDT: "SOL-USDT",
+  BNBUSDT: "BNB-USDT",
+  XRPUSDT: "XRP-USDT",
+  ADAUSDT: "ADA-USDT",
+  DOGEUSDT: "DOGE-USDT",
+  AVAXUSDT: "AVAX-USDT",
 };
 
-const OKX_INST_IDS = {
+const OKX_SWAP_IDS = {
   BTCUSDT: "BTC-USDT-SWAP",
   ETHUSDT: "ETH-USDT-SWAP",
   SOLUSDT: "SOL-USDT-SWAP",
@@ -26,6 +26,19 @@ const OKX_INST_IDS = {
   DOGEUSDT: "DOGE-USDT-SWAP",
   AVAXUSDT: "AVAX-USDT-SWAP",
 };
+
+const OKX_CCY = {
+  BTCUSDT: "BTC",
+  ETHUSDT: "ETH",
+  SOLUSDT: "SOL",
+  BNBUSDT: "BNB",
+  XRPUSDT: "XRP",
+  ADAUSDT: "ADA",
+  DOGEUSDT: "DOGE",
+  AVAXUSDT: "AVAX",
+};
+
+const sleep = (ms) => new Promise((resolve) => setTimeout(resolve, ms));
 
 function calcRsi(closes, period = 14) {
   if (!Array.isArray(closes) || closes.length <= period) return 50;
@@ -49,41 +62,11 @@ function formatOiUsd(oiUsd) {
   return oiUsd >= 1e9 ? `$${(oiUsd / 1e9).toFixed(2)}B` : `$${(oiUsd / 1e6).toFixed(0)}M`;
 }
 
-async function fetchDerivativesMetrics(symbol, price) {
-  const instId = OKX_INST_IDS[symbol];
-  if (!instId || !Number.isFinite(price) || price <= 0) {
-    return { oi: null, ls: null };
-  }
-
-  let oiUsd = null;
-  let lsRatio = null;
-
-  try {
-    const oiJson = await fetchJson(
-      `https://www.okx.com/api/v5/public/open-interest?instType=SWAP&instId=${instId}`
-    );
-    const row = oiJson?.data?.[0];
-    const oiCcy = Number(row?.oiCcy);
-    if (Number.isFinite(oiCcy) && oiCcy > 0) {
-      oiUsd = oiCcy * price;
-    }
-  } catch {}
-
-  try {
-    const lsJson = await fetchJson(
-      `https://www.okx.com/api/v5/rubik/stat/contracts/long-short-account-ratio?instId=${instId}&period=1H`
-    );
-    const latest = Array.isArray(lsJson?.data) ? lsJson.data[0] : null;
-    const ratio = Array.isArray(latest) ? Number(latest[1]) : Number(latest?.ratio);
-    if (Number.isFinite(ratio) && ratio > 0) {
-      lsRatio = ratio;
-    }
-  } catch {}
-
-  return {
-    oi: oiUsd ? formatOiUsd(oiUsd) : null,
-    ls: lsRatio ? lsRatio.toFixed(2) : null,
-  };
+function formatDeltaPct(curr, prev, decimals = 1) {
+  if (!Number.isFinite(curr) || !Number.isFinite(prev) || prev === 0) return "0.0%";
+  const pct = ((curr - prev) / Math.abs(prev)) * 100;
+  const sign = pct > 0 ? "+" : "";
+  return `${sign}${pct.toFixed(decimals)}%`;
 }
 
 function buildVerdict({ change, rsi, funding, price, pivot }) {
@@ -112,98 +95,165 @@ function mapFgStatus(classification, value) {
   return { RUS: "Нейтрально", ENG: "Neutral", UKR: "Нейтрально" };
 }
 
-async function fetchJson(url) {
-  const res = await fetch(url, {
-    headers: { "user-agent": "Mozilla/5.0", accept: "application/json" },
-  });
-  if (!res.ok) throw new Error(`${url} -> ${res.status}`);
-  return res.json();
+async function fetchJson(url, retries = 2) {
+  for (let attempt = 0; attempt <= retries; attempt++) {
+    try {
+      const res = await fetch(url, {
+        headers: { "user-agent": "Mozilla/5.0", accept: "application/json" },
+      });
+      const text = await res.text();
+      let json = null;
+      try {
+        json = JSON.parse(text);
+      } catch {
+        json = null;
+      }
+
+      const okxCode = json?.code;
+      const rateLimited = res.status === 429 || okxCode === "50011";
+      if (rateLimited && attempt < retries) {
+        await sleep(700 * (attempt + 1));
+        continue;
+      }
+
+      if (!res.ok) throw new Error(`${url} -> ${res.status}`);
+      if (okxCode !== undefined && okxCode !== "0") {
+        throw new Error(`${url} -> OKX code ${okxCode}`);
+      }
+      return json;
+    } catch (err) {
+      if (attempt < retries) {
+        await sleep(700 * (attempt + 1));
+        continue;
+      }
+      throw err;
+    }
+  }
 }
 
-async function fetchCoinGeckoBatch() {
+async function collectCoin(symbol, updatedAt, prevSnapshot) {
+  const spotId = OKX_SPOT_IDS[symbol];
+  const swapId = OKX_SWAP_IDS[symbol];
+  const ccy = OKX_CCY[symbol];
+
+  const tickerJson = await fetchJson(`https://www.okx.com/api/v5/market/ticker?instId=${spotId}`);
+  const ticker = tickerJson?.data?.[0];
+  const price = Number(ticker?.last);
+  const open24h = Number(ticker?.open24h);
+  const high = Number(ticker?.high24h);
+  const low = Number(ticker?.low24h);
+
+  if (!Number.isFinite(price) || price <= 0) {
+    throw new Error(`Invalid OKX spot price for ${symbol}`);
+  }
+
+  const safeLow = Number.isFinite(low) && low > 0 ? low : price;
+  const safeHigh = Number.isFinite(high) && high > 0 ? high : price;
+  const change = Number.isFinite(open24h) && open24h > 0
+    ? Number((((price - open24h) / open24h) * 100).toFixed(2))
+    : 0;
+
+  await sleep(250);
+
+  let closes = [];
   try {
-    const ids = Object.values(COINGECKO_IDS).join(",");
-    const rows = await fetchJson(
-      `https://api.coingecko.com/api/v3/coins/markets?vs_currency=usd&ids=${ids}&sparkline=true&price_change_percentage=24h`
+    const candlesJson = await fetchJson(
+      `https://www.okx.com/api/v5/market/candles?instId=${swapId}&bar=1H&limit=48`
     );
-    const byId = {};
-    for (const row of Array.isArray(rows) ? rows : []) {
-      byId[row.id] = row;
-    }
-    return byId;
-  } catch {
-    return {};
-  }
-}
+    const rows = Array.isArray(candlesJson?.data) ? [...candlesJson.data].reverse() : [];
+    closes = rows.map((r) => Number(r?.[4])).filter((n) => Number.isFinite(n) && n > 0);
+  } catch {}
 
-async function collectCoin(symbol, updatedAt, cgById) {
+  await sleep(250);
+
+  let funding = 0;
   try {
-    const [ticker, klines, fundingArr, oiObj] = await Promise.all([
-      fetchJson(`https://api.binance.com/api/v3/ticker/24hr?symbol=${symbol}`),
-      fetchJson(`https://api.binance.com/api/v3/klines?symbol=${symbol}&interval=1h&limit=48`),
-      fetchJson(`https://fapi.binance.com/fapi/v1/fundingRate?symbol=${symbol}&limit=1`).catch(() => []),
-      fetchJson(`https://fapi.binance.com/fapi/v1/openInterest?symbol=${symbol}`).catch(() => ({})),
-    ]);
-
-    const closes = Array.isArray(klines) ? klines.map((k) => Number(k[4])).filter(Number.isFinite) : [];
-    const price = Number(ticker.lastPrice);
-    const low = Number(ticker.lowPrice);
-    const high = Number(ticker.highPrice);
-    if (!Number.isFinite(price) || !Number.isFinite(low) || !Number.isFinite(high)) {
-      throw new Error("Invalid Binance prices");
+    const fundingJson = await fetchJson(
+      `https://www.okx.com/api/v5/public/funding-rate?instId=${swapId}`
+    );
+    const rate = Number(fundingJson?.data?.[0]?.fundingRate);
+    if (Number.isFinite(rate)) {
+      funding = Number((rate * 100).toFixed(3));
     }
+  } catch {}
 
-    const change = Number.isFinite(Number(ticker.priceChangePercent))
-      ? Number(Number(ticker.priceChangePercent).toFixed(2))
-      : 0;
-    const rsi = calcRsi(closes, 14);
-    const funding = fundingArr?.[0] && Number.isFinite(Number(fundingArr[0].fundingRate))
-      ? Number((Number(fundingArr[0].fundingRate) * 100).toFixed(3))
-      : 0;
-    const oiUsd = oiObj?.openInterest && Number.isFinite(Number(oiObj.openInterest))
-      ? Number(oiObj.openInterest) * price
-      : 0;
-    const pivot = (high + low + price) / 3;
+  await sleep(250);
 
-    const okxDeriv = await fetchDerivativesMetrics(symbol, price);
-    const oiFormatted = oiUsd > 0 ? formatOiUsd(oiUsd) : (okxDeriv.oi || "—");
+  let oiUsdNum = 0;
+  try {
+    const oiJson = await fetchJson(
+      `https://www.okx.com/api/v5/public/open-interest?instType=SWAP&instId=${swapId}`
+    );
+    const row = oiJson?.data?.[0];
+    const directUsd = Number(row?.oiUsd);
+    const oiCcy = Number(row?.oiCcy);
+    if (Number.isFinite(directUsd) && directUsd > 0) {
+      oiUsdNum = directUsd;
+    } else if (Number.isFinite(oiCcy) && oiCcy > 0) {
+      oiUsdNum = oiCcy * price;
+    }
+  } catch {}
 
-    return {
-      updatedAt, price, change, low, high, rsi, rsiDelta: "0.0",
-      funding, fundingDelta: "0.000%",
-      oi: oiFormatted, oiDelta: "0.0%",
-      ls: okxDeriv.ls || "—", lsDelta: "—",
-      verdict: buildVerdict({ change, rsi, funding, price, pivot }),
-      spark: closes.length >= 2 ? closes.slice(-12) : [low, price, high],
-    };
-  } catch {
-    const row = cgById[COINGECKO_IDS[symbol]];
-    const price = Number(row?.current_price);
-    const low = Number(row?.low_24h);
-    const high = Number(row?.high_24h);
-    if (!Number.isFinite(price)) throw new Error(`No data for ${symbol}`);
+  await sleep(250);
 
-    const safeLow = Number.isFinite(low) ? low : price;
-    const safeHigh = Number.isFinite(high) ? high : price;
-    const change = Number.isFinite(Number(row?.price_change_percentage_24h))
-      ? Number(Number(row.price_change_percentage_24h).toFixed(2))
-      : 0;
-    const sparkRaw = Array.isArray(row?.sparkline_in_7d?.price)
-      ? row.sparkline_in_7d.price.map(Number).filter(Number.isFinite).slice(-24)
-      : [];
-    const rsi = calcRsi(sparkRaw, 14);
-    const pivot = (safeHigh + safeLow + price) / 3;
-    const deriv = await fetchDerivativesMetrics(symbol, price);
+  let lsRatio = null;
+  try {
+    const lsJson = await fetchJson(
+      `https://www.okx.com/api/v5/rubik/stat/contracts/long-short-account-ratio?ccy=${ccy}&period=1H`
+    );
+    const latest = Array.isArray(lsJson?.data) ? lsJson.data[0] : null;
+    const ratio = Array.isArray(latest) ? Number(latest[1]) : Number(latest?.ratio);
+    if (Number.isFinite(ratio) && ratio > 0) {
+      lsRatio = ratio;
+    }
+  } catch {}
 
-    return {
-      updatedAt, price, change, low: safeLow, high: safeHigh, rsi, rsiDelta: "0.0",
-      funding: 0, fundingDelta: "0.000%",
-      oi: deriv.oi || "—", oiDelta: "0.0%",
-      ls: deriv.ls || "—", lsDelta: "—",
-      verdict: buildVerdict({ change, rsi, funding: 0, price, pivot }),
-      spark: sparkRaw.length >= 2 ? sparkRaw.slice(-12) : [safeLow, price, safeHigh],
-    };
-  }
+  const rsi = closes.length >= 15
+    ? calcRsi(closes, 14)
+    : (Number.isFinite(Number(prevSnapshot?.rsi)) ? Number(prevSnapshot.rsi) : 50);
+
+  const prevRsi = Number(prevSnapshot?.rsi);
+  const rsiDelta = Number.isFinite(prevRsi) ? (rsi - prevRsi).toFixed(1) : "0.0";
+
+  const prevFunding = Number(prevSnapshot?.funding);
+  const fundingDelta = Number.isFinite(prevFunding)
+    ? `${(funding - prevFunding) >= 0 ? "+" : ""}${(funding - prevFunding).toFixed(3)}%`
+    : "0.000%";
+
+  const prevOiUsd = Number(prevSnapshot?._oiUsdRaw);
+  const oiFormatted = oiUsdNum > 0 ? formatOiUsd(oiUsdNum) : (prevSnapshot?.oi || "—");
+  const oiDelta = oiUsdNum > 0 && Number.isFinite(prevOiUsd) && prevOiUsd > 0
+    ? formatDeltaPct(oiUsdNum, prevOiUsd, 1)
+    : (prevSnapshot?.oiDelta || "0.0%");
+
+  const prevLs = Number(prevSnapshot?._lsRaw);
+  const lsFormatted = lsRatio !== null ? lsRatio.toFixed(2) : (prevSnapshot?.ls || "—");
+  const lsDelta = lsRatio !== null && Number.isFinite(prevLs) && prevLs > 0
+    ? formatDeltaPct(lsRatio, prevLs, 1)
+    : (prevSnapshot?.lsDelta || "—");
+
+  const pivot = (safeHigh + safeLow + price) / 3;
+
+  return {
+    source: "okx",
+    updatedAt,
+    price,
+    change,
+    low: safeLow,
+    high: safeHigh,
+    rsi,
+    rsiDelta,
+    funding,
+    fundingDelta,
+    oi: oiFormatted,
+    oiDelta,
+    ls: lsFormatted,
+    lsDelta,
+    _oiUsdRaw: oiUsdNum > 0 ? oiUsdNum : prevOiUsd || null,
+    _lsRaw: lsRatio !== null ? lsRatio : (Number.isFinite(prevLs) ? prevLs : null),
+    verdict: buildVerdict({ change, rsi, funding, price, pivot }),
+    spark: closes.length >= 2 ? closes.slice(-12) : (prevSnapshot?.spark || [safeLow, price, safeHigh]),
+  };
 }
 
 export async function runSummaryCollection() {
@@ -214,7 +264,7 @@ export async function runSummaryCollection() {
 
   let fgValue = 50, fgPrev = 50, fgClassification = "Neutral";
   try {
-    const fngJson = await fetchJson("https://api.alternative.me/fng/?limit=2");
+    const fngJson = await fetchJson("https://api.alternative.me/fng/?limit=2", 1);
     if (Array.isArray(fngJson?.data) && fngJson.data.length >= 1) {
       fgValue = Number(fngJson.data[0].value) || fgValue;
       fgPrev = fngJson.data[1] ? Number(fngJson.data[1].value) : fgValue;
@@ -224,7 +274,10 @@ export async function runSummaryCollection() {
 
   const prevMarket = await store.get("market:latest", { type: "json" });
   const marketContext = {
-    updatedAt, fg: fgValue, fgPrev, fgStatus: mapFgStatus(fgClassification, fgValue),
+    updatedAt,
+    fg: fgValue,
+    fgPrev,
+    fgStatus: mapFgStatus(fgClassification, fgValue),
     dom: prevMarket?.dom || "—",
     domDelta: prevMarket?.domDelta || { RUS: "Обновляется", ENG: "Updating", UKR: "Оновлюється" },
     domDir: prevMarket?.domDir || "warn",
@@ -238,15 +291,21 @@ export async function runSummaryCollection() {
   await store.setJSON(`market:${today}`, marketContext);
   await store.setJSON("market:latest", marketContext);
 
-  const cgById = await fetchCoinGeckoBatch();
   const collectedCoins = [];
   for (const symbol of COINS) {
+    const prevSnapshot = await store.get(`coin:${symbol}:latest`, { type: "json" });
     try {
-      const snapshot = await collectCoin(symbol, updatedAt, cgById);
+      const snapshot = await collectCoin(symbol, updatedAt, prevSnapshot);
       await store.setJSON(`coin:${symbol}:${today}`, snapshot);
       await store.setJSON(`coin:${symbol}:latest`, snapshot);
       collectedCoins.push(symbol);
-    } catch {}
+    } catch {
+      if (prevSnapshot) {
+        await store.setJSON(`coin:${symbol}:${today}`, { ...prevSnapshot, updatedAt, stale: true });
+        collectedCoins.push(symbol);
+      }
+    }
+    await sleep(400);
   }
 
   const prevMeta = (await store.get("meta:latest", { type: "json" })) || { dates: [], coins: COINS };
