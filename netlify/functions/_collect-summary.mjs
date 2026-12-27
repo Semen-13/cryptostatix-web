@@ -38,6 +38,45 @@ const OKX_CCY = {
   AVAXUSDT: "AVAX",
 };
 
+const FALLBACK_EVENTS = [
+  {
+    title: {
+      RUS: "США: первичные заявки на пособия (Jobless Claims)",
+      ENG: "US: Initial Jobless Claims",
+      UKR: "США: первинні заявки на допомогу (Jobless Claims)",
+    },
+    time: {
+      RUS: "13:30 UTC • Высокая важность",
+      ENG: "13:30 UTC • High impact",
+      UKR: "13:30 UTC • Висока важливість",
+    },
+  },
+  {
+    title: {
+      RUS: "Экспирация опционов BTC / ETH (Deribit & OKX)",
+      ENG: "BTC / ETH Options Expiry (Deribit & OKX)",
+      UKR: "Експірація опціонів BTC / ETH (Deribit & OKX)",
+    },
+    time: {
+      RUS: "08:00 UTC • Средняя важность",
+      ENG: "08:00 UTC • Medium impact",
+      UKR: "08:00 UTC • Середня важливість",
+    },
+  },
+  {
+    title: {
+      RUS: "Публикация отчёта ФРС по ликвидности",
+      ENG: "Fed Liquidity Report Release",
+      UKR: "Публікація звіту ФРС щодо ліквідності",
+    },
+    time: {
+      RUS: "21:30 UTC • Мониторинг",
+      ENG: "21:30 UTC • Watch",
+      UKR: "21:30 UTC • Моніторинг",
+    },
+  },
+];
+
 const sleep = (ms) => new Promise((resolve) => setTimeout(resolve, ms));
 
 function calcRsi(closes, period = 14) {
@@ -273,20 +312,10 @@ export async function runSummaryCollection() {
   } catch {}
 
   const prevMarket = await store.get("market:latest", { type: "json" });
-  let events = [];
-  try {
-    const res = await fetch("https://cryptostatix.pp.ua/data/weekly_headliners.txt");
-    if (res.ok) {
-      const text = await res.text();
-      events = text
-        .split(/\r?\n/)
-        .map((line) => line.trim())
-        .filter(Boolean)
-        .slice(0, 3)
-        .map((line) => ({ title: line }));
-    }
-  } catch {}
- const marketContext = {
+  const prevEvents = Array.isArray(prevMarket?.events) ? prevMarket.events.filter(Boolean) : [];
+  const events = prevEvents.length > 0 ? prevEvents.slice(0, 3) : FALLBACK_EVENTS;
+
+  const marketContext = {
     updatedAt,
     fg: fgValue,
     fgPrev,
