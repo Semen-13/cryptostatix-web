@@ -309,7 +309,7 @@ function truncateAtWord(text, maxLen) {
   return `${cut.trimEnd()}...`;
 }
 
-function buildTelegramTeaser(htmlContent, maxLines = 4) {
+function buildTelegramTeaser(htmlContent, maxLines = 2) {
   const lines = htmlToPlainLines(htmlContent);
   const sentences = lines
     .join(' ')
@@ -323,7 +323,7 @@ function buildTelegramTeaser(htmlContent, maxLines = 4) {
   }
 
   return picked
-    .map((sentence) => `• ${escapeTelegramHtml(truncateAtWord(sentence, 140))}`)
+    .map((sentence) => `• ${escapeTelegramHtml(truncateAtWord(sentence, 90))}`)
     .join('\n');
 }
 
@@ -352,14 +352,14 @@ async function sendEnglishTrendToTelegram(htmlContent, ticker, priceChange, arti
     return;
   }
 
-  const teaser = buildTelegramTeaser(htmlContent, 4);
+  const teaser = buildTelegramTeaser(htmlContent, 2);
   const safeTicker = escapeTelegramHtml(ticker);
   const safeChange = escapeTelegramHtml(priceChange);
   const safeUrl = escapeHtmlAttr(articleUrl);
   const message =
-    `🔥 <b>TRENDING TOPIC: #${safeTicker} (${safeChange})</b>\n\n` +
-    `${teaser}\n\n` +
-    `🌐 <a href="${safeUrl}">Read full trend analysis on CryptoStatix</a>`;
+    `🔥 <b>#${safeTicker} (${safeChange})</b>\n` +
+    `${teaser}\n` +
+    `🌐 <a href="${safeUrl}">Читать разбор</a>`;
 
   try {
     const res = await axios.post(
@@ -529,7 +529,8 @@ Output ONLY raw HTML content without markdown formatting blocks like \`\`\`html.
               { role: 'user', content: englishPrompt }
             ],
             temperature: 0.4,
-            max_tokens: 5000
+            max_tokens: 8000,
+            reasoning: { effort: 'none' }
           },
           {
             headers: {

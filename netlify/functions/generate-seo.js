@@ -124,7 +124,7 @@ function truncateAtWord(text, maxLen) {
   return `${cut.trimEnd()}...`;
 }
 
-function buildTelegramTeaser(htmlContent, maxLines = 4) {
+function buildTelegramTeaser(htmlContent, maxLines = 2) {
   const lines = htmlToPlainLines(htmlContent);
   const sentences = lines
     .join(" ")
@@ -138,7 +138,7 @@ function buildTelegramTeaser(htmlContent, maxLines = 4) {
   }
 
   return picked
-    .map((sentence) => `• ${escapeTelegramHtml(truncateAtWord(sentence, 140))}`)
+    .map((sentence) => `• ${escapeTelegramHtml(truncateAtWord(sentence, 90))}`)
     .join("\n");
 }
 
@@ -151,12 +151,12 @@ async function sendEnglishReviewToTelegram(htmlContent, articleUrl = ARTICLE_URL
     return;
   }
 
-  const teaser = buildTelegramTeaser(htmlContent, 4);
+  const teaser = buildTelegramTeaser(htmlContent, 2);
   const safeUrl = escapeHtmlAttr(articleUrl);
   const message =
-    `📈 <b>DAILY CRYPTO MARKET REVIEW</b>\n\n` +
-    `${teaser}\n\n` +
-    `🌐 <a href="${safeUrl}">Read full market review on CryptoStatix</a>`;
+    `📈 <b>Обзор рынка</b>\n` +
+    `${teaser}\n` +
+    `🌐 <a href="${safeUrl}">Читать обзор</a>`;
 
   try {
     const res = await axios.post(
@@ -302,7 +302,8 @@ Output ONLY raw HTML content without markdown formatting blocks like \`\`\`html.
             { role: "user", content: englishPrompt }
           ],
           temperature: 0.4,
-          max_tokens: 5000
+          max_tokens: 8000,
+          reasoning: { effort: "none" }
         },
         {
           headers: {

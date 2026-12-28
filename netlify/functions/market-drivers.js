@@ -284,7 +284,8 @@ Strict factual & formatting rules:
             { role: 'user', content: englishPrompt }
           ],
           temperature: 0.35,
-          max_tokens: 4500
+          max_tokens: 8000,
+          reasoning: { effort: 'none' }
         },
         {
           headers: {
@@ -393,7 +394,7 @@ function truncateAtWord(text, maxLen) {
   return `${cut.trimEnd()}...`;
 }
 
-function buildDriverTeaser(htmlContent, maxLines = 4) {
+function buildDriverTeaser(htmlContent, maxLines = 2) {
   const lines = htmlToPlainLines(htmlContent);
   const sentences = lines
     .join(' ')
@@ -407,7 +408,7 @@ function buildDriverTeaser(htmlContent, maxLines = 4) {
   }
 
   return picked
-    .map((sentence) => `• ${escapeTelegramHtml(truncateAtWord(sentence, 140))}`)
+    .map((sentence) => `• ${escapeTelegramHtml(truncateAtWord(sentence, 90))}`)
     .join('\n');
 }
 
@@ -420,15 +421,15 @@ async function sendDriverToTelegram(htmlContent, driverCode, value, observationD
     return;
   }
 
-  const teaser = buildDriverTeaser(htmlContent, 4);
+  const teaser = buildDriverTeaser(htmlContent, 2);
   const safeCode = escapeTelegramHtml(driverCode);
   const safeValue = escapeTelegramHtml(value);
   const safeDate = escapeTelegramHtml(observationDate);
   const safeUrl = escapeHtmlAttr(articleUrl);
   const message =
-    `📊 <b>MARKET DRIVER UPDATE: ${safeCode}</b> (${safeValue} | ${safeDate})\n\n` +
-    `${teaser}\n\n` +
-    `🌐 <a href="${safeUrl}">Read full macro driver analysis on CryptoStatix</a>`;
+    `📊 <b>${safeCode}</b> (${safeValue} | ${safeDate})\n` +
+    `${teaser}\n` +
+    `🌐 <a href="${safeUrl}">Читать разбор</a>`;
 
   try {
     const res = await axios.post(
