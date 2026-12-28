@@ -359,7 +359,7 @@ async function sendEnglishTrendToTelegram(htmlContent, ticker, priceChange, arti
   const message =
     `🔥 <b>#${safeTicker} (${safeChange})</b>\n` +
     `${teaser}\n` +
-    `🌐 <a href="${safeUrl}">Читать разбор</a>`;
+    `🌐 <a href="${safeUrl}">Read full trend analysis on CryptoStatix</a>`;
 
   try {
     const res = await axios.post(

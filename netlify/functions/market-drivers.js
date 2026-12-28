@@ -429,7 +429,7 @@ async function sendDriverToTelegram(htmlContent, driverCode, value, observationD
   const message =
     `📊 <b>${safeCode}</b> (${safeValue} | ${safeDate})\n` +
     `${teaser}\n` +
-    `🌐 <a href="${safeUrl}">Читать разбор</a>`;
+    `🌐 <a href="${safeUrl}">Read full macro driver analysis on CryptoStatix</a>`;
 
   try {
     const res = await axios.post(

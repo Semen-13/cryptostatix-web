@@ -156,7 +156,7 @@ async function sendEnglishReviewToTelegram(htmlContent, articleUrl = ARTICLE_URL
   const message =
     `📈 <b>Обзор рынка</b>\n` +
     `${teaser}\n` +
-    `🌐 <a href="${safeUrl}">Читать обзор</a>`;
+    `🌐 <a href="${safeUrl}">Read full market review on CryptoStatix</a>`;
 
   try {
     const res = await axios.post(
