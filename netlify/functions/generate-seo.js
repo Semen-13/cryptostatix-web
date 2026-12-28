@@ -153,11 +153,10 @@ async function sendEnglishReviewToTelegram(htmlContent, articleUrl = ARTICLE_URL
 
   const teaser = buildTelegramTeaser(htmlContent, 2);
   const safeUrl = escapeHtmlAttr(articleUrl);
-  const message =
-    `📈 <b>Обзор рынка</b>\n` +
+const message =
+    `📈 <b>DAILY CRYPTO MARKET REVIEW</b>\n` +
     `${teaser}\n` +
     `🌐 <a href="${safeUrl}">Read full market review on CryptoStatix</a>`;
-
   try {
     const res = await axios.post(
       `https://api.telegram.org/bot${token}/sendMessage`,
