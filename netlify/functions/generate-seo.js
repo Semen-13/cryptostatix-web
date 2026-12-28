@@ -11,6 +11,7 @@ const MAX_ENGLISH_RETRIES = 3;
 const TRANSLATION_ATTEMPTS = 5;
 const RETRY_DELAYS_MS = [2000, 5000, 10000];
 const OPENROUTER_TIMEOUT_MS = 60000;
+const ARTICLE_URL = "https://cryptostatix.pp.ua/daily-review.html";
 
 export function getRetryDelayMs(failedAttempt) {
   return RETRY_DELAYS_MS[Math.min(failedAttempt - 1, RETRY_DELAYS_MS.length - 1)];
@@ -54,8 +55,6 @@ function getReviewStore(required = false) {
 }
 
 async function saveReview(articlesData, store = getReviewStore()) {
-  const currentDate = new Date().toISOString().split('T')[0];
-
   if (!store) {
     throw new Error("Netlify Blobs store is required to save the market review");
   }
@@ -85,34 +84,65 @@ function decodeHtmlEntities(str = "") {
     .replace(/&nbsp;/g, " ");
 }
 
-function htmlToTelegramText(html = "") {
+function escapeHtmlAttr(str = "") {
+  return String(str)
+    .replace(/&/g, "&amp;")
+    .replace(/"/g, "&quot;")
+    .replace(/</g, "&lt;")
+    .replace(/>/g, "&gt;");
+}
+
+function escapeTelegramHtml(str = "") {
+  return decodeHtmlEntities(String(str))
+    .replace(/&/g, "&amp;")
+    .replace(/</g, "&lt;")
+    .replace(/>/g, "&gt;");
+}
+
+function htmlToPlainLines(html = "") {
   return decodeHtmlEntities(
     String(html)
       .replace(/<style[\s\S]*?<\/style>/gi, "")
       .replace(/<script[\s\S]*?<\/script>/gi, "")
       .replace(/<br\s*\/?>/gi, "\n")
-      .replace(/<\/(p|div|h[1-6]|li|tr)>/gi, "\n\n")
-      .replace(/<li[^>]*>/gi, "• ")
-      .replace(/<\/?(strong|b)>/gi, "<b>")
-      .replace(/<\/?(em|i)>/gi, "<i>")
-      .replace(/<(?!\/?(b|i|u|s|code|pre|a)\b)[^>]+>/gi, "")
-      .replace(/\n{3,}/g, "\n\n")
+      .replace(/<\/(p|div|h[1-6]|li|tr)>/gi, "\n")
+      .replace(/<[^>]+>/g, " ")
+      .replace(/[ \t]+/g, " ")
+      .replace(/\n{2,}/g, "\n")
       .trim()
-  );
+  )
+    .split("\n")
+    .map((line) => line.trim())
+    .filter(Boolean);
 }
 
-function truncateTelegramBody(text, maxLength) {
-  if (text.length <= maxLength) {
-    return text;
+function truncateAtWord(text, maxLen) {
+  if (text.length <= maxLen) return text;
+  const sliced = text.slice(0, Math.max(0, maxLen - 3));
+  const lastSpace = sliced.lastIndexOf(" ");
+  const cut = lastSpace > maxLen * 0.6 ? sliced.slice(0, lastSpace) : sliced;
+  return `${cut.trimEnd()}...`;
+}
+
+function buildTelegramTeaser(htmlContent, maxLines = 4) {
+  const lines = htmlToPlainLines(htmlContent);
+  const sentences = lines
+    .join(" ")
+    .split(/(?<=[.!?])\s+/)
+    .map((s) => s.trim())
+    .filter((s) => s.length >= 20);
+
+  const picked = sentences.slice(0, maxLines);
+  if (picked.length === 0 && lines.length > 0) {
+    picked.push(lines[0]);
   }
 
-  const sliced = text.slice(0, Math.max(0, maxLength - 3));
-  const lastSpace = sliced.lastIndexOf(" ");
-  const cleanCut = lastSpace > maxLength * 0.7 ? sliced.slice(0, lastSpace) : sliced;
-  return `${cleanCut.trimEnd()}...`;
+  return picked
+    .map((sentence) => `• ${escapeTelegramHtml(truncateAtWord(sentence, 140))}`)
+    .join("\n");
 }
 
-async function sendEnglishReviewToTelegram(htmlContent) {
+async function sendEnglishReviewToTelegram(htmlContent, articleUrl = ARTICLE_URL) {
   const token = process.env.TELEGRAM_TOKEN;
   const chatId = process.env.TELEGRAM_CHAT_ID || process.env.CHAT_ID;
 
@@ -121,13 +151,12 @@ async function sendEnglishReviewToTelegram(htmlContent) {
     return;
   }
 
-  const cleanText = htmlToTelegramText(htmlContent);
-  const footer = `\n\n🌐 <a href="https://cryptostatix.pp.ua">Read full market review on CryptoStatix</a>`;
-  const header = `📈 <b>DAILY CRYPTO MARKET REVIEW</b>\n\n`;
-  const maxBodyLength = 4000 - header.length - footer.length;
-
-  const shortText = truncateTelegramBody(cleanText, maxBodyLength);
-  const message = `${header}${shortText}${footer}`;
+  const teaser = buildTelegramTeaser(htmlContent, 4);
+  const safeUrl = escapeHtmlAttr(articleUrl);
+  const message =
+    `📈 <b>DAILY CRYPTO MARKET REVIEW</b>\n\n` +
+    `${teaser}\n\n` +
+    `🌐 <a href="${safeUrl}">Read full market review on CryptoStatix</a>`;
 
   try {
     const res = await axios.post(
@@ -143,7 +172,7 @@ async function sendEnglishReviewToTelegram(htmlContent) {
     );
 
     if (res.data?.ok) {
-      console.log("Английский обзор отправлен в Telegram!");
+      console.log("Тизер обзора отправлен в Telegram!");
     } else {
       console.error("Ошибка Telegram:", res.data);
     }
@@ -151,7 +180,6 @@ async function sendEnglishReviewToTelegram(htmlContent) {
     console.error("Ошибка соединения с Telegram:", err.response?.data || err.message);
   }
 }
-
 
 async function translateReview(englishContent, targetLanguage) {
   const systemPrompt = `You are a professional translator. Translate the provided English cryptocurrency market review into professional ${targetLanguage}. Preserve all facts, HTML tags, numbers, prices, percentages, tickers, and important details. Output ONLY the translated HTML string. Do NOT include markdown code blocks, introductory phrases, analysis, or thinking process. Start directly with the HTML tags and complete the entire text without cutting it off.`;
@@ -321,7 +349,6 @@ Output ONLY raw HTML content without markdown formatting blocks like \`\`\`html.
     throw new Error(`Failed to generate a complete English market review: ${englishGenerationError?.message || "unknown error"}`);
   }
   console.log("Английская версия успешно подготовлена. Длина текста:", getVisibleTextLength(englishContent));
-  await sendEnglishReviewToTelegram(englishContent);
 
   console.log("Ожидание перед переводом на русский...");
   await sleep(5000);
@@ -349,7 +376,12 @@ Output ONLY raw HTML content without markdown formatting blocks like \`\`\`html.
     }
   };
 
+  // Сначала сохраняем полный многоязычный обзор в Netlify Blobs
   await saveReview(articlesData, store);
+
+  // Затем отправляем в Telegram короткий тизер со ссылкой на отдельную страницу статьи
+  await sendEnglishReviewToTelegram(englishContent, ARTICLE_URL);
+
   return articlesData;
 }
 

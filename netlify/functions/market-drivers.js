@@ -3,6 +3,7 @@ import axios from 'axios';
 import { submitToGoogleIndex } from '../../src/utils/indexer.js';
 
 const driversStoreName = 'market-drivers';
+const DRIVER_ARTICLE_URL = 'https://cryptostatix.pp.ua/market-drivers.html';
 
 const MACRO_DRIVERS = [
   { code: 'US_CPI', name: 'US Consumer Price Index (CPI)', seriesId: 'CPIAUCSL' },
@@ -352,39 +353,65 @@ function decodeHtmlEntities(str = '') {
     .replace(/&nbsp;/g, ' ');
 }
 
-function escapeTelegramHtml(str = '') {
+function escapeHtmlAttr(str = '') {
   return String(str)
+    .replace(/&/g, '&amp;')
+    .replace(/"/g, '&quot;')
+    .replace(/</g, '&lt;')
+    .replace(/>/g, '&gt;');
+}
+
+function escapeTelegramHtml(str = '') {
+  return decodeHtmlEntities(String(str))
     .replace(/&/g, '&amp;')
     .replace(/</g, '&lt;')
     .replace(/>/g, '&gt;');
 }
 
-function htmlToTelegramText(html = '') {
-  const prepared = String(html)
-    .replace(/<style[\s\S]*?<\/style>/gi, '')
-    .replace(/<script[\s\S]*?<\/script>/gi, '')
-    .replace(/<h[1-6][^>]*>([\s\S]*?)<\/h[1-6]>/gi, (_, inner) => `\n\n<b>${inner.trim()}</b>\n`)
-    .replace(/<br\s*\/?>/gi, '\n')
-    .replace(/<\/(p|div|li|tr)>/gi, '\n\n')
-    .replace(/<li[^>]*>/gi, '• ')
-    .replace(/<(strong|b)>/gi, '<b>')
-    .replace(/<\/(strong|b)>/gi, '</b>')
-    .replace(/<(em|i)>/gi, '<i>')
-    .replace(/<\/(em|i)>/gi, '</i>')
-    .replace(/<(?!\/?(b|i|u|s|code|pre|a)\b)[^>]+>/gi, '');
-
-  const decoded = decodeHtmlEntities(prepared);
-  const safeText = escapeTelegramHtml(decoded)
-    .replace(/&lt;(\/?(?:b|i|u|s|code|pre))&gt;/gi, '<$1>')
-    .replace(/&lt;(a\b[^&]*?)&gt;/gi, (_, attrs) => `<${attrs.replace(/&quot;/g, '"')}>`)
-    .replace(/&lt;\/a&gt;/gi, '</a>');
-
-  return safeText
-    .replace(/\n{3,}/g, '\n\n')
-    .trim();
+function htmlToPlainLines(html = '') {
+  return decodeHtmlEntities(
+    String(html)
+      .replace(/<style[\s\S]*?<\/style>/gi, '')
+      .replace(/<script[\s\S]*?<\/script>/gi, '')
+      .replace(/<br\s*\/?>/gi, '\n')
+      .replace(/<\/(p|div|h[1-6]|li|tr)>/gi, '\n')
+      .replace(/<[^>]+>/g, ' ')
+      .replace(/[ \t]+/g, ' ')
+      .replace(/\n{2,}/g, '\n')
+      .trim()
+  )
+    .split('\n')
+    .map((line) => line.trim())
+    .filter(Boolean);
 }
 
-async function sendDriverToTelegram(htmlContent, driverCode, value, observationDate) {
+function truncateAtWord(text, maxLen) {
+  if (text.length <= maxLen) return text;
+  const sliced = text.slice(0, Math.max(0, maxLen - 3));
+  const lastSpace = sliced.lastIndexOf(' ');
+  const cut = lastSpace > maxLen * 0.6 ? sliced.slice(0, lastSpace) : sliced;
+  return `${cut.trimEnd()}...`;
+}
+
+function buildDriverTeaser(htmlContent, maxLines = 4) {
+  const lines = htmlToPlainLines(htmlContent);
+  const sentences = lines
+    .join(' ')
+    .split(/(?<=[.!?])\s+/)
+    .map((s) => s.trim())
+    .filter((s) => s.length >= 20);
+
+  const picked = sentences.slice(0, maxLines);
+  if (picked.length === 0 && lines.length > 0) {
+    picked.push(lines[0]);
+  }
+
+  return picked
+    .map((sentence) => `• ${escapeTelegramHtml(truncateAtWord(sentence, 140))}`)
+    .join('\n');
+}
+
+async function sendDriverToTelegram(htmlContent, driverCode, value, observationDate, articleUrl = DRIVER_ARTICLE_URL) {
   const token = process.env.TELEGRAM_TOKEN;
   const chatId = process.env.TELEGRAM_CHAT_ID || process.env.CHAT_ID;
 
@@ -393,16 +420,15 @@ async function sendDriverToTelegram(htmlContent, driverCode, value, observationD
     return;
   }
 
-  const cleanText = htmlToTelegramText(htmlContent);
-  const footer = '\n\n🌐 <a href="https://cryptostatix.pp.ua">Read full macro driver analysis on CryptoStatix</a>';
-  const header = `📊 <b>MARKET DRIVER UPDATE: ${driverCode}</b> (${value} | ${observationDate})\n\n`;
-  const maxBodyLength = 4000 - header.length - footer.length;
-
-  const shortText = cleanText.length > maxBodyLength
-    ? cleanText.slice(0, maxBodyLength).trimEnd() + '...'
-    : cleanText;
-
-  const message = `${header}${shortText}${footer}`;
+  const teaser = buildDriverTeaser(htmlContent, 4);
+  const safeCode = escapeTelegramHtml(driverCode);
+  const safeValue = escapeTelegramHtml(value);
+  const safeDate = escapeTelegramHtml(observationDate);
+  const safeUrl = escapeHtmlAttr(articleUrl);
+  const message =
+    `📊 <b>MARKET DRIVER UPDATE: ${safeCode}</b> (${safeValue} | ${safeDate})\n\n` +
+    `${teaser}\n\n` +
+    `🌐 <a href="${safeUrl}">Read full macro driver analysis on CryptoStatix</a>`;
 
   try {
     const res = await axios.post(
@@ -418,7 +444,7 @@ async function sendDriverToTelegram(htmlContent, driverCode, value, observationD
     );
 
     if (res.data?.ok) {
-      console.log(`Английский разбор драйвера (${driverCode}) отправлен в Telegram.`);
+      console.log(`Тизер драйвера (${driverCode}) отправлен в Telegram.`);
     } else {
       console.error('Ошибка Telegram:', res.data);
     }
@@ -426,7 +452,6 @@ async function sendDriverToTelegram(htmlContent, driverCode, value, observationD
     console.error('Ошибка соединения с Telegram:', err.response?.data || err.message);
   }
 }
-
 
 async function translateDriverArticle(englishContent, targetLanguage) {
   const openRouterApiKey = process.env.OPENROUTER_API_KEY;
@@ -597,13 +622,6 @@ export async function runDriverCheck(externalStore = null) {
 
   console.log('EN сводная статья сгенерирована, длина текста:', getVisibleTextLength(englishContent));
 
-  await sendDriverToTelegram(
-    englishContent,
-    codesLabel,
-    summaryValues,
-    primaryDate
-  );
-
   const russianContent = await translateDriverArticle(englishContent, 'Russian');
   const ukrainianContent = await translateDriverArticle(englishContent, 'Ukrainian');
   const primaryMetric = updatedDrivers[0].verified;
@@ -646,6 +664,7 @@ export async function runDriverCheck(externalStore = null) {
     }
   };
 
+  // 1. Сначала сохраняем полный разбор (EN/RU/UA) в Netlify Blobs и пингуем индекс
   await saveDriverArticle(store, articlePayload);
 
   for (const item of updatedDrivers) {
@@ -657,6 +676,15 @@ export async function runDriverCheck(externalStore = null) {
       current: item.raw
     });
   }
+
+  // 2. Затем отправляем в Telegram короткий тизер со ссылкой на страницу драйверов
+  await sendDriverToTelegram(
+    englishContent,
+    codesLabel,
+    summaryValues,
+    primaryDate,
+    DRIVER_ARTICLE_URL
+  );
 
   return {
     triggered: true,

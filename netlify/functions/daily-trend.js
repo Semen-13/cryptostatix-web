@@ -1,6 +1,5 @@
 import { getStore } from '@netlify/blobs';
 import axios from 'axios';
-import { submitToGoogleIndex } from '../../src/utils/indexer.js';
 
 const sleep = (ms) => new Promise((resolve) => setTimeout(resolve, ms));
 const trendStoreName = 'trending-topics';
@@ -11,6 +10,7 @@ const MAX_ARTICLE_RETRIES = 3;
 const TRANSLATION_ATTEMPTS = 5;
 const RETRY_DELAYS_MS = [2000, 5000, 10000];
 const OPENROUTER_TIMEOUT_MS = 35000;
+const TOPIC_URL = 'https://cryptostatix.pp.ua/topic-day.html';
 
 function getRetryDelayMs(failedAttempt) {
   return RETRY_DELAYS_MS[Math.min(failedAttempt - 1, RETRY_DELAYS_MS.length - 1)];
@@ -32,6 +32,31 @@ function formatReadableUtcDate(isoString) {
   });
 
   return `${formatted} UTC`;
+}
+
+function decodeHtmlEntities(str = '') {
+  return String(str)
+    .replace(/&amp;/g, '&')
+    .replace(/&lt;/g, '<')
+    .replace(/&gt;/g, '>')
+    .replace(/&quot;/g, '"')
+    .replace(/&#39;/g, "'")
+    .replace(/&nbsp;/g, ' ');
+}
+
+function escapeHtmlAttr(str = '') {
+  return String(str)
+    .replace(/&/g, '&amp;')
+    .replace(/"/g, '&quot;')
+    .replace(/</g, '&lt;')
+    .replace(/>/g, '&gt;');
+}
+
+function escapeTelegramHtml(str = '') {
+  return decodeHtmlEntities(String(str))
+    .replace(/&/g, '&amp;')
+    .replace(/</g, '&lt;')
+    .replace(/>/g, '&gt;');
 }
 
 function getVisibleTextLength(html = '') {
@@ -218,78 +243,88 @@ function buildCompactPromptMarketData(marketData) {
 function getTrendStore(required = false) {
   const siteID = process.env.NETLIFY_SITE_ID;
   const token = process.env.NETLIFY_AUTH_TOKEN;
-  const hasNetlifyContext = Boolean(
-    process.env.NETLIFY_BLOBS_CONTEXT || globalThis.netlifyBlobsContext
-  );
 
   if (siteID && token) {
     return getStore({ name: trendStoreName, siteID, token });
   }
 
-  if (hasNetlifyContext) {
+  try {
     return getStore(trendStoreName);
+  } catch (err) {
+    if (required) {
+      throw new Error(`Unable to initialize Netlify Blobs store "${trendStoreName}": ${err.message}`);
+    }
+    return null;
   }
-
-  if (required) {
-    throw new Error('NETLIFY_SITE_ID and NETLIFY_AUTH_TOKEN are required to save the topic to Netlify Blobs');
-  }
-
-  return null;
 }
 
 async function saveTopic(topic, store) {
-  if (!store) {
+  const targetStore = store || getTrendStore(true);
+  if (!targetStore) {
     throw new Error('Netlify Blobs store is required to save the trending topic');
   }
 
-  await store.setJSON('latest', topic);
-  await store.setJSON(`history/${topic.date}`, topic);
+  await targetStore.setJSON('latest', topic);
+  await targetStore.setJSON(`history/${topic.date}`, topic);
   console.log('Тема дня сохранена в Netlify Blobs.');
 }
 
-async function readTopic(store = getTrendStore()) {
-  if (store) {
-    return await store.get('latest', { type: 'json' }) || null;
+async function readTopic(store = getTrendStore(true)) {
+  if (!store) {
+    throw new Error('Netlify Blobs store is unavailable');
   }
 
-  return null;
+  const raw = await store.get('latest', { type: 'text' });
+  if (!raw) return null;
+
+  try {
+    return JSON.parse(raw);
+  } catch (err) {
+    throw new Error(`Invalid JSON in Netlify Blobs "latest": ${err.message}`);
+  }
 }
 
-function decodeHtmlEntities(str = '') {
-  return String(str)
-    .replace(/&amp;/g, '&')
-    .replace(/&lt;/g, '<')
-    .replace(/&gt;/g, '>')
-    .replace(/&quot;/g, '"')
-    .replace(/&#39;/g, "'")
-    .replace(/&nbsp;/g, ' ');
-}
-
-function htmlToTelegramText(html = '') {
+function htmlToPlainLines(html = '') {
   return decodeHtmlEntities(
     String(html)
       .replace(/<style[\s\S]*?<\/style>/gi, '')
       .replace(/<script[\s\S]*?<\/script>/gi, '')
       .replace(/<br\s*\/?>/gi, '\n')
-      .replace(/<\/(p|div|h[1-6]|li|tr)>/gi, '\n\n')
-      .replace(/<li[^>]*>/gi, '• ')
-      .replace(/<\/?(strong|b)>/gi, '<b>')
-      .replace(/<\/?(em|i)>/gi, '<i>')
-      .replace(/<(?!\/?(b|i|u|s|code|pre|a)\b)[^>]+>/gi, '')
-      .replace(/\n{3,}/g, '\n\n')
+      .replace(/<\/(p|div|h[1-6]|li|tr)>/gi, '\n')
+      .replace(/<[^>]+>/g, ' ')
+      .replace(/[ \t]+/g, ' ')
+      .replace(/\n{2,}/g, '\n')
       .trim()
-  );
+  )
+    .split('\n')
+    .map((line) => line.trim())
+    .filter(Boolean);
 }
 
-function truncateTelegramBody(text, maxLength) {
-  if (text.length <= maxLength) {
-    return text;
+function truncateAtWord(text, maxLen) {
+  if (text.length <= maxLen) return text;
+  const sliced = text.slice(0, Math.max(0, maxLen - 3));
+  const lastSpace = sliced.lastIndexOf(' ');
+  const cut = lastSpace > maxLen * 0.6 ? sliced.slice(0, lastSpace) : sliced;
+  return `${cut.trimEnd()}...`;
+}
+
+function buildTelegramTeaser(htmlContent, maxLines = 4) {
+  const lines = htmlToPlainLines(htmlContent);
+  const sentences = lines
+    .join(' ')
+    .split(/(?<=[.!?])\s+/)
+    .map((s) => s.trim())
+    .filter((s) => s.length >= 20);
+
+  const picked = sentences.slice(0, maxLines);
+  if (picked.length === 0 && lines.length > 0) {
+    picked.push(lines[0]);
   }
 
-  const sliced = text.slice(0, Math.max(0, maxLength - 3));
-  const lastSpace = sliced.lastIndexOf(' ');
-  const cleanCut = lastSpace > maxLength * 0.7 ? sliced.slice(0, lastSpace) : sliced;
-  return `${cleanCut.trimEnd()}...`;
+  return picked
+    .map((sentence) => `• ${escapeTelegramHtml(truncateAtWord(sentence, 140))}`)
+    .join('\n');
 }
 
 function buildTopicTitles(ticker, priceChange, isPositive) {
@@ -308,7 +343,7 @@ function buildTopicTitles(ticker, priceChange, isPositive) {
   };
 }
 
-async function sendEnglishTrendToTelegram(htmlContent, ticker, priceChange) {
+async function sendEnglishTrendToTelegram(htmlContent, ticker, priceChange, articleUrl = TOPIC_URL) {
   const token = process.env.TELEGRAM_TOKEN;
   const chatId = process.env.TELEGRAM_CHAT_ID || process.env.CHAT_ID;
 
@@ -317,13 +352,14 @@ async function sendEnglishTrendToTelegram(htmlContent, ticker, priceChange) {
     return;
   }
 
-  const cleanText = htmlToTelegramText(htmlContent);
-  const footer = `\n\n🌐 <a href="https://cryptostatix.pp.ua">Read full trend analysis on CryptoStatix</a>`;
-  const header = `🔥 <b>TRENDING TOPIC: #${ticker} (${priceChange})</b>\n\n`;
-  const maxBodyLength = 4000 - header.length - footer.length;
-
-  const shortText = truncateTelegramBody(cleanText, maxBodyLength);
-  const message = `${header}${shortText}${footer}`;
+  const teaser = buildTelegramTeaser(htmlContent, 4);
+  const safeTicker = escapeTelegramHtml(ticker);
+  const safeChange = escapeTelegramHtml(priceChange);
+  const safeUrl = escapeHtmlAttr(articleUrl);
+  const message =
+    `🔥 <b>TRENDING TOPIC: #${safeTicker} (${safeChange})</b>\n\n` +
+    `${teaser}\n\n` +
+    `🌐 <a href="${safeUrl}">Read full trend analysis on CryptoStatix</a>`;
 
   try {
     const res = await axios.post(
@@ -339,7 +375,7 @@ async function sendEnglishTrendToTelegram(htmlContent, ticker, priceChange) {
     );
 
     if (res.data?.ok) {
-      console.log(`Английский обзор тренда (${ticker}) отправлен в Telegram!`);
+      console.log(`Тизер тренда (${ticker}) отправлен в Telegram!`);
     } else {
       console.error('Ошибка Telegram:', res.data);
     }
@@ -347,7 +383,6 @@ async function sendEnglishTrendToTelegram(htmlContent, ticker, priceChange) {
     console.error('Ошибка соединения с Telegram:', err.response?.data || err.message);
   }
 }
-
 
 async function translateTopicArticle(englishContent, targetLanguage, apiKey = process.env.OPENROUTER_API_KEY) {
   const systemPrompt = `You are a professional crypto translator. Translate the provided English topic article into professional ${targetLanguage}. Preserve every number, price, percentage, ticker, HTML tag, and market fact exactly; do not add, remove, or recalculate any. Output ONLY the translated HTML string. Do NOT include markdown code blocks, introductory phrases, analysis, or thinking process. Start directly with the HTML tags and ensure you complete the entire text without cutting it off.`;
@@ -413,7 +448,7 @@ async function translateTopicArticle(englishContent, targetLanguage, apiKey = pr
   return null;
 }
 
-async function runGeneration(store = getTrendStore()) {
+export async function runGeneration(store = getTrendStore()) {
   try {
     console.log('🚀 Запуск автопилота: Топ тема дня...');
 
@@ -422,9 +457,6 @@ async function runGeneration(store = getTrendStore()) {
       throw new Error('OPENROUTER_API_KEY is missing; keeping previous topic in Netlify Blobs.');
     }
 
-    // ==========================================
-    // ШАГ 1: ДЕТЕКТОР ТРЕНДОВ (CoinGecko API)
-    // ==========================================
     console.log('Шаг 1: Поиск трендового актива через CoinGecko...');
 
     let selectedCoin = { id: 'bitcoin', symbol: 'BTC', name: 'Bitcoin' };
@@ -463,9 +495,6 @@ async function runGeneration(store = getTrendStore()) {
     const priceChange = `${isPositive ? '+' : ''}${marketData.change24hPct.toFixed(2)}%`;
     console.log(`Актуальная цена ${selectedTicker}: $${marketData.currentPriceUsd}; изменение за 24ч: ${priceChange}`);
 
-    // ==========================================
-    // ШАГ 2: ГЕНЕРАЦИЯ АНГЛИЙСКОЙ ВЕРСИИ ОБЗОРА
-    // ==========================================
     console.log(`Шаг 2: Генерация обзора ${selectedTicker} по актуальным рыночным данным...`);
 
     const snapshotTimeLabel = marketData.priceUpdatedAtReadable || marketData.fetchedAtReadable;
@@ -547,11 +576,7 @@ Output ONLY raw HTML content without markdown formatting blocks like \`\`\`html.
       throw new Error(`Failed to generate a complete English topic article: ${englishGenerationError?.message || 'unknown error'}`);
     }
     console.log('Английская версия успешно подготовлена. Длина текста:', getVisibleTextLength(englishContent));
-    await sendEnglishTrendToTelegram(englishContent, selectedTicker, priceChange);
 
-    // ==========================================
-    // ШАГ 3: ПЕРЕВОД НА РУССКИЙ
-    // ==========================================
     console.log('Ожидание перед переводом на русский...');
     await sleep(4000);
     const russianContent = await translateTopicArticle(englishContent, 'Russian', openRouterApiKey);
@@ -559,9 +584,6 @@ Output ONLY raw HTML content without markdown formatting blocks like \`\`\`html.
       console.warn('Не удалось подготовить русский перевод; используем английскую версию в качестве фолбэка.');
     }
 
-    // ==========================================
-    // ШАГ 4: ПЕРЕВОД НА УКРАИНСКИЙ
-    // ==========================================
     console.log('Ожидание перед переводом на украинский...');
     await sleep(4000);
     const ukrainianContent = await translateTopicArticle(englishContent, 'Ukrainian', openRouterApiKey);
@@ -569,9 +591,6 @@ Output ONLY raw HTML content without markdown formatting blocks like \`\`\`html.
       console.warn('Не удалось подготовить украинский перевод; используем английскую версию в качестве фолбэка.');
     }
 
-    // ==========================================
-    // ШАГ 5: СОХРАНЕНИЕ В NETLIFY BLOBS (стор "trending-topics")
-    // ==========================================
     const currentDate = new Date().toISOString().split('T')[0];
     const titles = buildTopicTitles(selectedTicker, priceChange, isPositive);
 
@@ -605,13 +624,20 @@ Output ONLY raw HTML content without markdown formatting blocks like \`\`\`html.
       }
     };
 
+    // 1. Сначала сохраняем тему дня (EN/RU/UA) в Netlify Blobs
     await saveTopic(finalPayload, store);
 
-    // Добавляем в sitemap и пингуем Google Indexing API
-    await submitToGoogleIndex("topic-day.html");
+    try {
+      const { submitToGoogleIndex } = await import('../../src/utils/indexer.js');
+      await submitToGoogleIndex('topic-day.html');
+    } catch (indexErr) {
+      console.warn('Не удалось отправить topic-day.html в Google Indexing API:', indexErr.message);
+    }
+
+    // 2. Затем отправляем в Telegram короткий тизер со ссылкой на страницу темы дня
+    await sendEnglishTrendToTelegram(englishContent, selectedTicker, priceChange, TOPIC_URL);
 
     console.log('✅ Топ тема дня успешно сформирована!');
-
     return finalPayload;
   } catch (error) {
     console.error('❌ Ошибка в daily-trend:', error.message);
@@ -621,7 +647,16 @@ Output ONLY raw HTML content without markdown formatting blocks like \`\`\`html.
 
 export default async () => {
   try {
-    const data = await readTopic();
+    const store = getTrendStore(true);
+    const data = await readTopic(store);
+
+    if (!data) {
+      return new Response(JSON.stringify({ success: false, error: 'Topic not found' }), {
+        status: 404,
+        headers: { 'Content-Type': 'application/json' }
+      });
+    }
+
     return new Response(JSON.stringify({ success: true, data }), {
       headers: {
         'Content-Type': 'application/json',
@@ -629,7 +664,7 @@ export default async () => {
       }
     });
   } catch (error) {
-    console.error('❌ Ошибка чтения темы дня:', error.message);
+    console.error('❌ Ошибка чтения темы дня:', error);
     return new Response(JSON.stringify({ success: false, error: error.message }), {
       status: 500,
       headers: { 'Content-Type': 'application/json' }

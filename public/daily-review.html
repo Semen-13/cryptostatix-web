@@ -55,14 +55,31 @@
 
   <script>
     (function () {
+      const storage = {
+        get(key) {
+          try { return window.localStorage.getItem(key); } catch (_) { return null; }
+        },
+        set(key, value) {
+          try { window.localStorage.setItem(key, value); } catch (_) {}
+        }
+      };
+
       const params = new URLSearchParams(window.location.search);
       const rawLang = (params.get('lang') || '').toLowerCase();
-      const mapCode = { en: 'ENG', eng: 'ENG', ru: 'RUS', rus: 'RUS', uk: 'UKR', ua: 'UKR', ukr: 'UKR' };
-      const langCode = mapCode[rawLang]
-        ? (localStorage.setItem('selectedLanguage', mapCode[rawLang]), mapCode[rawLang])
-        : (localStorage.getItem('selectedLanguage') || 'RUS');
-      const language = langCode === 'ENG' ? 'en' : (langCode === 'UKR' ? 'ua' : 'ru');
-      document.documentElement.lang = language === 'ua' ? 'uk' : language;
+      const mapCode = {
+        en: 'ENG', eng: 'ENG',
+        ru: 'RUS', rus: 'RUS',
+        uk: 'UKR', ua: 'UKR', ukr: 'UKR'
+      };
+
+      let langCode = storage.get('selectedLanguage') || 'ENG';
+      if (mapCode[rawLang]) {
+        langCode = mapCode[rawLang];
+        storage.set('selectedLanguage', langCode);
+      }
+
+      const language = langCode === 'ENG' ? 'en' : (langCode === 'UKR' ? 'uk' : 'ru');
+      document.documentElement.lang = language;
 
       const copy = {
         en: {
@@ -73,8 +90,7 @@
           loading: 'Loading the latest market review...',
           unavailable: 'The market review is not available yet.',
           translationUnavailable: "Today's translation is unavailable. You can read the original in English.",
-          viewEnglishOriginal: 'View the English original',
-          connectionError: 'Unable to connect to the server.'
+          viewEnglishOriginal: 'View the English original'
         },
         ru: {
           docTitle: 'Ежедневный обзор рынка — CryptoStatix PRO',
@@ -84,10 +100,9 @@
           loading: 'Загрузка свежего обзора рынка...',
           unavailable: 'Статья пока недоступна.',
           translationUnavailable: 'Сегодня перевод недоступен. Вы можете прочитать оригинал на английском языке.',
-          viewEnglishOriginal: 'Посмотреть оригинал на английском',
-          connectionError: 'Ошибка соединения с сервером.'
+          viewEnglishOriginal: 'Посмотреть оригинал на английском'
         },
-        ua: {
+        uk: {
           docTitle: 'Щоденний огляд ринку — CryptoStatix PRO',
           title: 'Щоденний огляд ринку',
           subtitle: 'Аналітика та обробка даних: Swappy AI Assistant',
@@ -95,8 +110,7 @@
           loading: 'Завантаження свіжого огляду ринку...',
           unavailable: 'Стаття поки що недоступна.',
           translationUnavailable: 'Сьогодні переклад недоступний. Ви можете прочитати оригінал англійською мовою.',
-          viewEnglishOriginal: 'Переглянути оригінал англійською',
-          connectionError: 'Помилка з’єднання із сервером.'
+          viewEnglishOriginal: 'Переглянути оригінал англійською'
         }
       }[language];
 
@@ -105,7 +119,7 @@
       document.getElementById('page-subtitle').textContent = copy.subtitle;
       const homeLink = document.getElementById('btn-home');
       homeLink.textContent = copy.home;
-      homeLink.href = `/?lang=${language === 'ua' ? 'uk' : language}`;
+      homeLink.href = `/?lang=${language}`;
 
       const container = document.getElementById('article-container');
       container.innerHTML = `<p class="article-status">${copy.loading}</p>`;
@@ -114,13 +128,21 @@
         ? `http://${window.location.hostname}:5174/.netlify/functions/generate-seo`
         : '/.netlify/functions/generate-seo';
 
-     function renderResult(result) {
-        if (!result || !result.success || !result.data) {
+      function normalizeArticle(payload) {
+        if (!payload) return null;
+        if (payload.success && payload.data) return payload.data;
+        if (payload.en || payload.ru || payload.status) return payload;
+        return null;
+      }
+
+      function renderResult(result) {
+        const article = normalizeArticle(result);
+        if (!article) {
           container.innerHTML = `<p class="article-status">${copy.unavailable}</p>`;
           return;
         }
-        const article = result.data;
-        const localizedContent = article[language];
+
+        const localizedContent = article[language] || (language === 'uk' ? article.ru : '');
         if (article.status === 'unavailable') {
           container.innerHTML = localizedContent || `<p class="article-status">${copy.unavailable}</p>`;
           return;
@@ -144,7 +166,7 @@
         container.innerHTML = `<p class="article-status">${copy.unavailable}</p>`;
       }
 
-async function fetchWithRetry(url, attempts = 2) {
+      async function fetchWithRetry(url, attempts = 2) {
         let lastError;
         for (let attempt = 1; attempt <= attempts; attempt++) {
           const controller = new AbortController();
@@ -174,6 +196,7 @@ async function fetchWithRetry(url, attempts = 2) {
           console.warn('Обзор рынка временно не загрузился:', err);
           container.innerHTML = `<p class="article-status">${copy.unavailable}</p>`;
         });
+    })();
   </script>
 </body>
 </html>
