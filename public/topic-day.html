@@ -111,8 +111,8 @@
       container.innerHTML = `<p class="article-status">${copy.loading}</p>`;
 
       const endpoint = ['localhost', '127.0.0.1'].includes(window.location.hostname)
-        ? `http://${window.location.hostname}:5174/.netlify/functions/daily-trend`
-        : '/.netlify/functions/daily-trend';
+        ? `http://${window.location.hostname}:5174/.netlify/functions/daily-trend-latest`
+        : '/.netlify/functions/daily-trend-latest';
 
       const renderArticle = (selectedArticle) => {
         const title = document.createElement('h3');
