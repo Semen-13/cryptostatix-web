@@ -429,6 +429,7 @@ async function sendDriverToTelegram(htmlContent, driverCode, value, observationD
   const message =
     `📊 <b>${safeCode}</b> (${safeValue} | ${safeDate})\n` +
     `${teaser}\n` +
+    `#Macro #Crypto #Bitcoin\n` +
     `🌐 <a href="${safeUrl}">Read full macro driver analysis on CryptoStatix</a>`;
 
   try {

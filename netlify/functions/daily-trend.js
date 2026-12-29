@@ -359,6 +359,7 @@ async function sendEnglishTrendToTelegram(htmlContent, ticker, priceChange, arti
   const message =
     `🔥 <b>#${safeTicker} (${safeChange})</b>\n` +
     `${teaser}\n` +
+    `#Trending #Crypto #${safeTicker}\n` +
     `🌐 <a href="${safeUrl}">Read full trend analysis on CryptoStatix</a>`;
 
   try {
