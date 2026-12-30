@@ -376,7 +376,10 @@ async function sendEnglishTrendToTelegram(htmlContent, ticker, priceChange, arti
     .trim();
 
   const xHeader = `🔥 $${cleanTicker} (${priceChange})\n`;
-  const xFooter = `\n#Trending #Crypto $${cleanTicker}\n🌐 ${articleUrl}`;
+  const xArticleUrl = articleUrl.includes('?')
+  ? `${articleUrl}&lang=en`
+  : `${articleUrl}?lang=en`;
+  const xFooter = `\n#Trending #Crypto $${cleanTicker}\n🌐 ${xArticleUrl}`;
   const xFooterCount = `\n#Trending #Crypto $${cleanTicker}\n🌐 https://t.co/12345678901234567`;
   const maxTeaserLen = Math.max(0, 280 - xHeader.length - xFooterCount.length);
 
