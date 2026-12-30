@@ -363,6 +363,31 @@ async function sendEnglishTrendToTelegram(htmlContent, ticker, priceChange, arti
     `#Trending #Crypto #${safeTicker}\n` +
     `🌐 <a href="${safeUrl}">Read full trend analysis on CryptoStatix</a>`;
 
+  // --- Формируем готовый текст и кнопку для X (лимит 280 символов) ---
+  const cleanTicker = String(ticker || '').replace(/^[$#]+/, '').toUpperCase();
+  const plainTeaser = teaser
+    .replace(/<[^>]+>/g, '')
+    .replace(/&amp;/g, '&')
+    .replace(/&lt;/g, '<')
+    .replace(/&gt;/g, '>')
+    .replace(/&quot;/g, '"')
+    .replace(/&#39;/g, "'")
+    .replace(/\s+/g, ' ')
+    .trim();
+
+  const xHeader = `🔥 $${cleanTicker} (${priceChange})\n`;
+  const xFooter = `\n#Trending #Crypto $${cleanTicker}\n🌐 ${articleUrl}`;
+  const xFooterCount = `\n#Trending #Crypto $${cleanTicker}\n🌐 https://t.co/12345678901234567`;
+  const maxTeaserLen = Math.max(0, 280 - xHeader.length - xFooterCount.length);
+
+  const shortTeaser = plainTeaser.length > maxTeaserLen
+    ? plainTeaser.slice(0, Math.max(0, maxTeaserLen - 1)).trimEnd() + '…'
+    : plainTeaser;
+
+  const xIntentText = `${xHeader}${shortTeaser}${xFooter}`;
+  const xPostUrl = `https://x.com/intent/post?text=${encodeURIComponent(xIntentText)}`;
+  // ------------------------------------------------------------------
+
   try {
     const res = await axios.post(
       `https://api.telegram.org/bot${token}/sendMessage`,
@@ -371,13 +396,23 @@ async function sendEnglishTrendToTelegram(htmlContent, ticker, priceChange, arti
         text: message,
         parse_mode: 'HTML',
         link_preview_options: { is_disabled: true },
-        disable_web_page_preview: true
+        disable_web_page_preview: true,
+        reply_markup: {
+          inline_keyboard: [
+            [
+              {
+                text: '🐦 Share on X',
+                url: xPostUrl
+              }
+            ]
+          ]
+        }
       },
       { timeout: 10000 }
     );
 
     if (res.data?.ok) {
-      console.log(`Тизер тренда (${ticker}) отправлен в Telegram!`);
+      console.log(`Тизер тренда (${ticker}) отправлен в Telegram с кнопкой для X!`);
     } else {
       console.error('Ошибка Telegram:', res.data);
     }
@@ -734,7 +769,7 @@ Output ONLY raw HTML content without markdown formatting blocks like \`\`\`html.
     await sendEnglishTrendToTelegram(englishContent, selectedTicker, priceChange, TOPIC_URL);
 
     // 3. Дублируем короткий тизер в X (сбой X не должен ломать Telegram и Blobs)
-    await sendEnglishTrendToX(englishContent, selectedTicker, priceChange, TOPIC_URL);
+   // await sendEnglishTrendToX(englishContent, selectedTicker, priceChange, TOPIC_URL);
 
     console.log('✅ Топ тема дня успешно сформирована!');
     return finalPayload;
