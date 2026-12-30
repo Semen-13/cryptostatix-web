@@ -1,5 +1,6 @@
 import { getStore } from '@netlify/blobs';
 import axios from 'axios';
+import crypto from 'node:crypto';
 
 const sleep = (ms) => new Promise((resolve) => setTimeout(resolve, ms));
 const trendStoreName = 'trending-topics';
@@ -385,6 +386,99 @@ async function sendEnglishTrendToTelegram(htmlContent, ticker, priceChange, arti
   }
 }
 
+function percentEncode(str) {
+  return encodeURIComponent(str).replace(/[!'()*]/g, (c) =>
+    '%' + c.charCodeAt(0).toString(16).toUpperCase()
+  );
+}
+
+function buildOAuthHeader(method, url, apiKey, apiSecret, accessToken, accessTokenSecret) {
+  const oauth = {
+    oauth_consumer_key: apiKey,
+    oauth_nonce: crypto.randomBytes(16).toString('hex'),
+    oauth_signature_method: 'HMAC-SHA1',
+    oauth_timestamp: Math.floor(Date.now() / 1000).toString(),
+    oauth_token: accessToken,
+    oauth_version: '1.0'
+  };
+
+  const paramString = Object.keys(oauth)
+    .sort()
+    .map((k) => `${percentEncode(k)}=${percentEncode(oauth[k])}`)
+    .join('&');
+
+  const signatureBase = `${method.toUpperCase()}&${percentEncode(url)}&${percentEncode(paramString)}`;
+  const signingKey = `${percentEncode(apiSecret)}&${percentEncode(accessTokenSecret)}`;
+  oauth.oauth_signature = crypto
+    .createHmac('sha1', signingKey)
+    .update(signatureBase)
+    .digest('base64');
+
+  const headerParts = Object.keys(oauth)
+    .sort()
+    .map((k) => `${percentEncode(k)}="${percentEncode(oauth[k])}"`)
+    .join(', ');
+
+  return `OAuth ${headerParts}`;
+}
+
+async function sendEnglishTrendToX(htmlContent, ticker, priceChange, articleUrl = TOPIC_URL) {
+  const apiKey = process.env.X_API_KEY;
+  const apiSecret = process.env.X_API_SECRET;
+  const accessToken = process.env.X_ACCESS_TOKEN;
+  const accessTokenSecret = process.env.X_ACCESS_TOKEN_SECRET;
+
+  if (!apiKey || !apiSecret || !accessToken || !accessTokenSecret) {
+    console.warn('Не заданы X API ключи — пропускаем публикацию в X');
+    return;
+  }
+
+  const cleanTicker = String(ticker || '').replace(/^[$#]+/, '').toUpperCase();
+  const teaser = buildTelegramTeaser(htmlContent, 2)
+    .replace(/<[^>]+>/g, '')
+    .replace(/&amp;/g, '&')
+    .replace(/&lt;/g, '<')
+    .replace(/&gt;/g, '>')
+    .replace(/&quot;/g, '"')
+    .replace(/&#39;/g, "'")
+    .replace(/\s+/g, ' ')
+    .trim();
+
+  const header = `🔥 $${cleanTicker} (${priceChange})\n`;
+  const footer = `\n#Trending #Crypto $${cleanTicker}\n🌐 ${articleUrl}`;
+
+  // X считает любой URL за 23 символа
+  const urlPlaceholder = 'https://t.co/12345678901234567';
+  const footerForCount = `\n#Trending #Crypto $${cleanTicker}\n🌐 ${urlPlaceholder}`;
+  const maxTeaserLen = Math.max(0, 280 - header.length - footerForCount.length);
+
+  let shortTeaser = teaser;
+  if (shortTeaser.length > maxTeaserLen) {
+    shortTeaser = shortTeaser.slice(0, Math.max(0, maxTeaserLen - 1)).trimEnd() + '…';
+  }
+
+  const text = `${header}${shortTeaser}${footer}`;
+  const url = 'https://api.x.com/2/tweets';
+  const authHeader = buildOAuthHeader('POST', url, apiKey, apiSecret, accessToken, accessTokenSecret);
+
+  try {
+    const res = await axios.post(
+      url,
+      { text },
+      {
+        headers: {
+          Authorization: authHeader,
+          'Content-Type': 'application/json'
+        },
+        timeout: 10000
+      }
+    );
+    console.log(`Тизер тренда (${ticker}) отправлен в X! id: ${res.data?.data?.id}`);
+  } catch (err) {
+    console.error('Ошибка отправки в X:', err.response?.data || err.message);
+  }
+}
+
 async function translateTopicArticle(englishContent, targetLanguage, apiKey = process.env.OPENROUTER_API_KEY) {
   const systemPrompt = `You are a professional crypto translator. Translate the provided English topic article into professional ${targetLanguage}. Preserve every number, price, percentage, ticker, HTML tag, and market fact exactly; do not add, remove, or recalculate any. Output ONLY the translated HTML string. Do NOT include markdown code blocks, introductory phrases, analysis, or thinking process. Start directly with the HTML tags and ensure you complete the entire text without cutting it off.`;
 
@@ -636,8 +730,11 @@ Output ONLY raw HTML content without markdown formatting blocks like \`\`\`html.
       console.warn('Не удалось отправить topic-day.html в Google Indexing API:', indexErr.message);
     }
 
-    // 2. Затем отправляем в Telegram короткий тизер со ссылкой на страницу темы дня
+  // 2. Затем отправляем в Telegram короткий тизер со ссылкой на страницу темы дня
     await sendEnglishTrendToTelegram(englishContent, selectedTicker, priceChange, TOPIC_URL);
+
+    // 3. Дублируем короткий тизер в X (сбой X не должен ломать Telegram и Blobs)
+    await sendEnglishTrendToX(englishContent, selectedTicker, priceChange, TOPIC_URL);
 
     console.log('✅ Топ тема дня успешно сформирована!');
     return finalPayload;
